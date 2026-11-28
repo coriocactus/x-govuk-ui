@@ -218,6 +218,15 @@ export function focusDocument(editor: LexicalEditor) {
   });
 }
 
+/**
+ * Whether a key belongs to an input method's composition, such as the Enter that confirms a word.
+ * Safari ends the composition before that Enter's keydown, so `isComposing` is false, and only
+ * keyCode 229 marks it. @internal
+ */
+export function composing(event: KeyboardEvent) {
+  return event.isComposing || event.keyCode === 229;
+}
+
 export function useEditorContext(part: string) {
   const context = useContext(EditorContext);
   if (!context) {

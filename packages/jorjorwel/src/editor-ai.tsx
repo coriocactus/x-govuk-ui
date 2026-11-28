@@ -52,7 +52,7 @@ import {
   useScopeSound,
 } from "x-govuk-ui";
 import { AutoHeight, chain, duration, Orb, useLatest } from "x-govuk-ui/internal";
-import { type EditorShared, focusDocument, useEditorContext } from "./editor-context";
+import { composing, type EditorShared, focusDocument, useEditorContext } from "./editor-context";
 import { $getValue, parseHtml, pastedMarkdownToHtml } from "./editor-html";
 
 // Suggestions from a model for the selected text, as a feature of the Editor. A toolbar comes up
@@ -1281,7 +1281,7 @@ export function EditorAIPrompt({
         readOnly={working}
         prefix={icon === undefined ? <Orb state={working ? "working" : "listening"} /> : icon}
         onKeyDown={(event) => {
-          if (event.key !== "Enter" || event.nativeEvent.isComposing) {
+          if (event.key !== "Enter" || composing(event.nativeEvent)) {
             return;
           }
           // Enter would send the form around the editor.

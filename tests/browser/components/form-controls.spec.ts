@@ -147,6 +147,18 @@ async function paste(document: Locator, data: Record<string, string>) {
   }, data);
 }
 
+/**
+ * Presses the Enter that confirms an input method's word, as Safari reports it. Safari ends the
+ * composition before this keydown, so `isComposing` is false, and only keyCode 229 marks the key.
+ */
+async function confirmComposition(field: Locator) {
+  await field.evaluate((element) => {
+    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    Object.defineProperty(event, "keyCode", { value: 229 });
+    element.dispatchEvent(event);
+  });
+}
+
 /** Replaces the editor's document with HTML, written in its source as a user would write it. */
 async function writeSource(frame: Locator, html: string) {
   const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
@@ -641,8 +653,13 @@ test("the editor takes images and files: stored as they go in, in a gallery, wit
   const tools = frame.getByRole("toolbar", { name: "Attachment" });
   await expect(tools.getByRole("button", { name: "Remove" })).toBeVisible();
   await page.keyboard.press("Tab");
-  await expect(frame.getByRole("textbox", { name: "Image caption" })).toBeFocused();
-  await page.keyboard.type("The front of the form");
+  const captionField = frame.getByRole("textbox", { name: "Image caption" });
+  await expect(captionField).toBeFocused();
+  // The Enter that confirms an input method's word leaves the caption open, as it does the
+  // description and the AI prompt.
+  await page.keyboard.type("The front");
+  await confirmComposition(captionField);
+  await page.keyboard.type(" of the form");
   await page.keyboard.press("Enter");
   await expect(written).toHaveValue(
     /alt="" width="8" height="8"><figcaption>The front of the form<\/figcaption><\/figure>/u,
@@ -650,7 +667,10 @@ test("the editor takes images and files: stored as they go in, in a gallery, wit
   // Its description is written in a popover beneath it.
   await document.locator("figure img").first().click();
   await tools.getByRole("button", { name: "Alternative text" }).click();
-  await page.getByRole("textbox", { name: "Alternative text" }).fill("A filled-in form");
+  const altField = page.getByRole("textbox", { name: "Alternative text" });
+  await altField.fill("A filled-in");
+  await confirmComposition(altField);
+  await page.keyboard.type(" form");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(written).toHaveValue(
     /alt="A filled-in form" width="8" height="8"><figcaption>The front of the form/u,
@@ -1637,7 +1657,11 @@ test("the editor offers a model's suggestions for selected text, held as it is w
   // An instruction the example cannot follow says so, and Escape closes the toolbar.
   await selectText(document, "p", 0, 12, 0);
   await toolbar.getByRole("button", { name: "Ask AI" }).click();
-  await page.getByRole("textbox", { name: "Describe the change" }).fill("Translate to Welsh");
+  const prompt = page.getByRole("textbox", { name: "Describe the change" });
+  await prompt.fill("Translate to");
+  await confirmComposition(prompt);
+  await page.keyboard.type(" Welsh");
+  await expect(prompt).toHaveValue("Translate to Welsh");
   await page.getByRole("button", { name: "Request suggestion" }).click();
   await expect(toolbar.getByRole("alert")).toContainText("can only shorten text", {
     timeout: 5000,

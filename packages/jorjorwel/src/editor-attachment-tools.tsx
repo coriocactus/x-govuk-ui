@@ -21,7 +21,7 @@ import {
   EmbedNode,
 } from "./editor-attachments";
 import { $createNodeSelectionWith, $singleSelectedNode } from "./editor-commands";
-import { focusDocument, useEditorContext } from "./editor-context";
+import { composing, focusDocument, useEditorContext } from "./editor-context";
 import {
   EditorTool,
   type EditorToolPartProps,
@@ -262,7 +262,7 @@ function AltTextPopover({
                 value={text}
                 onChange={(event) => setText(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
+                  if (event.key === "Enter" && !event.shiftKey && !composing(event.nativeEvent)) {
                     event.preventDefault();
                     save();
                   }
@@ -388,7 +388,7 @@ function CaptionEditor() {
       }}
       onKeyDown={(event) => {
         event.stopPropagation();
-        if (event.nativeEvent.isComposing) {
+        if (composing(event.nativeEvent)) {
           return;
         }
         if (event.key !== "Enter" && event.key !== "Escape") {

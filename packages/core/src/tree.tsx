@@ -236,6 +236,10 @@ const drawLabel = () => <TreeItem />;
  */
 const TYPING = 500;
 
+/** What takes a press of its own, such as a field that a service puts in an item's row. */
+const CONTROL =
+  'a[href], button, input, select, textarea, label, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]';
+
 /**
  * Tree's control on its own, for a field composed from Field's parts, or for a tree outside a
  * form, such as a file browser. It is the tree, with every prop on its list.
@@ -381,16 +385,18 @@ export function TreeControl(given: TreeControlProps) {
 
   const root = useRef<HTMLUListElement>(null);
   const merged = useMergedRef(root, ref);
-  /** The node of the item an event came from, if the item is this tree's own. */
-  const itemOf = (target: EventTarget | null) => {
+  /** The item an event came from, if the item is this tree's own. */
+  const itemElementOf = (target: EventTarget | null) => {
     if (!(target instanceof Element)) {
       return null;
     }
     const item = target.closest('[role="treeitem"]');
-    if (!item || item.closest('[role="tree"]') !== root.current) {
-      return null;
-    }
-    return values.current.get(item) ?? null;
+    return item && item.closest('[role="tree"]') === root.current ? item : null;
+  };
+  /** The node of the item an event came from, if the item is this tree's own. */
+  const itemOf = (target: EventTarget | null) => {
+    const item = itemElementOf(target);
+    return item ? (values.current.get(item) ?? null) : null;
   };
 
   const typing = useRef({ text: "", at: Number.NEGATIVE_INFINITY });
@@ -435,12 +441,15 @@ export function TreeControl(given: TreeControlProps) {
     if (event.defaultPrevented) {
       return;
     }
+    const element = itemElementOf(event.target);
     const target = itemOf(event.target);
     if (target === null || disabled || event.altKey || event.ctrlKey || event.metaKey) {
       return;
     }
-    // A key that composes a character, as for Japanese, is the input method's.
-    if (event.nativeEvent.isComposing) {
+    // Only the item and its chevron take the tree's keys. A key from a field that a service puts
+    // in the row is the field's own, as are Tab and an input method's composition there. The item
+    // itself takes no typing, so no input method composes on it.
+    if (event.target !== element && !(event.target as Element).matches(".x-govuk-ui-tree-toggle")) {
       return;
     }
     const entry = shownIndex.get(target);
@@ -533,6 +542,13 @@ export function TreeControl(given: TreeControlProps) {
       return;
     }
     if (!(event.target instanceof Element) || !event.target.closest(".x-govuk-ui-tree-row")) {
+      return;
+    }
+    // A press on a field in the row is the field's own, as is the click that Space or Enter on it
+    // makes, such as a checkbox's.
+    const element = itemElementOf(event.target);
+    const control = event.target.closest(CONTROL);
+    if (control && control !== element && element?.contains(control)) {
       return;
     }
     const target = itemOf(event.target);

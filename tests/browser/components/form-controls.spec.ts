@@ -3400,6 +3400,65 @@ test("a tree moves by its keys as WAI-ARIA's tree does, opens its folders, and c
   await expect(frame.getByRole("status")).toHaveText("You chose ‘Applications’.");
 });
 
+test("a tree leaves the keys of a field in an item to the field, and keeps its own on the item", async ({
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  await open("tree");
+  const tree = frame.getByRole("tree", { name: "Which letter do you want to send?" });
+  const item = (name: string) => tree.getByRole("treeitem", { name, exact: true });
+  // A key on a branch's chevron is the item's, as a key on the item is.
+  await playground.set("choose", "Any");
+  await frame.getByRole("button", { name: "Expand Applications" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(item("Licences")).toBeFocused();
+  // A service puts fields in an item's row, as its TreeItem's children or badge. The example has
+  // none, so the test adds them.
+  await item("Licence issued")
+    .locator(":scope > .x-govuk-ui-tree-row > .x-govuk-ui-tree-content")
+    .evaluate((content) => {
+      const note = document.createElement("input");
+      note.setAttribute("aria-label", "Note");
+      const copies = document.createElement("select");
+      copies.setAttribute("aria-label", "Copies");
+      copies.append(new Option("1"), new Option("2"));
+      const urgent = document.createElement("input");
+      urgent.type = "checkbox";
+      urgent.setAttribute("aria-label", "Urgent");
+      content.append(note, copies, urgent);
+    });
+  const note = frame.getByRole("textbox", { name: "Note" });
+  const chosen = frame.getByRole("status");
+  // Letters, Space, Enter and the arrows go to the field, and a press on it chooses nothing.
+  await note.click();
+  await page.keyboard.type("rep ok");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Home");
+  await expect(note).toBeFocused();
+  await expect(note).toHaveValue("rep ok");
+  // So does the Enter that confirms an input method's word.
+  await confirmComposition(note);
+  await frame.getByRole("combobox", { name: "Copies" }).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(frame.getByRole("combobox", { name: "Copies" })).toBeFocused();
+  await frame.getByRole("checkbox", { name: "Urgent" }).focus();
+  await page.keyboard.press("Space");
+  await expect(frame.getByRole("checkbox", { name: "Urgent" })).toBeChecked();
+  await expect(chosen).toHaveText("");
+  // Focus in a field makes its item the tree's Tab stop, so Shift+Tab goes back to the item, whose
+  // keys are the tree's.
+  await note.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(item("Licence issued")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(chosen).toHaveText("You chose ‘Licence issued’.");
+  await page.keyboard.press("ArrowDown");
+  await expect(item("Senior licence issued")).toBeFocused();
+});
+
 test("a tree select finds an organisation by its name or abbreviation, and chooses it from its tree", async ({
   page,
   frame,

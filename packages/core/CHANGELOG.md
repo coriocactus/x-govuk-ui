@@ -22,6 +22,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed Rich text dropping the colours of inline code. The Editor writes them on the code, as in `<code style="background-color: #ffee80">`. Rich text now keeps a colour and a background colour on `<code>`, as it does on `<mark>` and `<span>`. A code block is still coloured only by its syntax.
 - Fixed Chat input sending the message on the Enter that confirms a word typed with an input method in Safari, as in Japanese. That Enter now only confirms the word.
 - Fixed Tree select's search moving focus into the tree on the Enter that confirms a word typed with an input method in Safari, as in Japanese. That Enter now only confirms the word, and focus stays in the search.
+- Fixed Tree taking the keys of a field in a TreeItem, such as an input or a select that a service puts in its `children` or `badge`. Letters moved focus to a node whose label starts with them, Space and Enter chose the item, and the arrow keys moved focus. A press on the field chose the item too, as did the click that Space makes on a checkbox. The field now keeps its own keys and presses. Keys on the item itself work as before. The tree in Tree select's popup is fixed too.
 
 ## [0.7.0] - 2026-11-13
 

@@ -994,6 +994,7 @@ test("the editor offers a model's suggestions for selected text, held as it is w
   });
   await page.keyboard.press("Escape");
   await expect(toolbar).toHaveCount(0);
+  // biome-ignore lint/nursery/noPlaywrightWaitForTimeout: Only time shows that it stays closed.
   await page.waitForTimeout(400);
   await expect(toolbar).toHaveCount(0);
 });
@@ -1331,6 +1332,7 @@ test("a long list's highlight follows the keys and the wheel, never against them
   });
   const phase = (name: string) =>
     page.evaluate((name) => Object.assign(window, { phase_: name }), name);
+  // biome-ignore-start lint/nursery/noPlaywrightWaitForTimeout: Keys are timed against the glide.
   // Keys pressed one by one down the list, faster than the highlight glides. It chases its row.
   await phase("down");
   for (let press = 0; press < 11; press++) {
@@ -1377,6 +1379,7 @@ test("a long list's highlight follows the keys and the wheel, never against them
     await page.waitForTimeout(60);
   }
   await page.waitForTimeout(200);
+  // biome-ignore-end lint/nursery/noPlaywrightWaitForTimeout: Keys are timed against the glide.
   const frames = await framesSoFar();
   const against: string[] = [];
   const off: string[] = [];
@@ -1655,6 +1658,7 @@ test("a tree moves by its keys as WAI-ARIA's tree does, opens its folders, and c
   await page.keyboard.press("l");
   await expect(item("Licence issued")).toBeFocused();
   // Letters typed together find a name that starts with them all. A pause starts the search again.
+  // biome-ignore lint/nursery/noPlaywrightWaitForTimeout: Tree's type-ahead resets after 500 ms.
   await page.waitForTimeout(600);
   await page.keyboard.type("rep", { delay: 20 });
   await expect(item("Replacement licence sent")).toBeFocused();

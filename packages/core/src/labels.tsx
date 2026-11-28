@@ -75,6 +75,7 @@ import type { TreeSelectLabels } from "./tree-select";
  * Each component's words are a map, typed in its own file, which its `labels` prop takes in part.
  * An extension adds its components' maps to this interface, by augmenting the `x-govuk-ui` module.
  */
+// biome-ignore lint/style/useConsistentTypeDefinitions: Extensions merge their words into it.
 export interface ComponentLabels {
   accordion: AccordionLabels;
   attachment: AttachmentLabels;

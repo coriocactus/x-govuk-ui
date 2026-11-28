@@ -12,6 +12,7 @@ declare module "x-govuk-ui" {
    * The charts' words, which a LabelsProvider or a chart's `labels` can change. Their language is
    * the provider's own `locale`, as every component's is.
    */
+  // biome-ignore lint/style/useConsistentTypeDefinitions: It augments core's interface.
   interface ComponentLabels {
     chart: Omit<ChartLabels, "locale">;
   }

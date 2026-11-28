@@ -44,6 +44,7 @@ export type EditorControlKind =
 
 declare module "x-govuk-ui" {
   /** The Editor's words, which a LabelsProvider or the Editor's `labels` can change. */
+  // biome-ignore lint/style/useConsistentTypeDefinitions: It augments core's interface.
   interface ComponentLabels {
     editor: EditorLabels;
   }

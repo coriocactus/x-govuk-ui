@@ -348,6 +348,7 @@ const gripDots = (
 
 declare module "x-govuk-ui" {
   /** Tiles' words, which a LabelsProvider or the Tiles' `labels` can change. */
+  // biome-ignore lint/style/useConsistentTypeDefinitions: It augments core's interface.
   interface ComponentLabels {
     tiles: TilesLabels;
   }

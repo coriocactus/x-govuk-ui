@@ -79,6 +79,7 @@ import {
   type PointType,
   type RangeSelection,
   type SiblingCaret,
+  type TextNode,
 } from "lexical";
 
 // The editing commands, and what the toolbar reads of the selection, after Lexxy's. Each runs
@@ -826,41 +827,61 @@ export function $toggleCode(editor: LexicalEditor) {
 
 export function $toggleInlineCode(editor: LexicalEditor, selection: RangeSelection) {
   if (!selection.isCollapsed()) {
-    const texts = selection.getNodes().filter($isTextNode);
+    const runs = $selectedRuns(selection);
     // Code has one typeface, so the words lose their other formatting and become one code element.
-    if (!texts.every((node) => node.hasFormat("code"))) {
-      $stripFormatting(selection, texts);
+    if (!runs.every(({ node }) => node.hasFormat("code"))) {
+      $stripFormatting(selection, runs);
     }
   }
   editor.dispatchCommand(FORMAT_TEXT_COMMAND, "code");
 }
 
-function $stripFormatting(selection: RangeSelection, texts: LexicalNode[]) {
+type SelectedRun = { node: TextNode; from: number; to: number };
+
+/**
+ * The selected texts, each with the offsets of its selected characters. A text that an end of the
+ * selection only touches is left out. Lexical moves an end at the start of a text onto the end of
+ * the text before, but not past a node that is not text, such as a mention.
+ */
+function $selectedRuns(selection: RangeSelection): SelectedRun[] {
+  const [start, end] = selection.isBackward()
+    ? [selection.focus, selection.anchor]
+    : [selection.anchor, selection.focus];
+  const texts = selection.getNodes().filter($isTextNode);
+  return texts
+    .map((node, index) => ({
+      node,
+      from: index === 0 && start.type === "text" ? start.offset : 0,
+      to:
+        index === texts.length - 1 && end.type === "text" ? end.offset : node.getTextContentSize(),
+    }))
+    .filter(({ from, to }) => from !== to);
+}
+
+function $stripFormatting(selection: RangeSelection, runs: SelectedRun[]) {
   const backward = selection.isBackward();
   const start = backward ? selection.focus : selection.anchor;
   const end = backward ? selection.anchor : selection.focus;
-  for (const [index, node] of texts.entries()) {
-    if (!$isTextNode(node) || node.getFormat() === 0) {
+  for (const { node, from, to } of runs) {
+    if (node.getFormat() === 0) {
       continue;
     }
-    const first = index === 0;
-    const last = index === texts.length - 1;
-    const from = first && start.type === "text" ? start.offset : 0;
-    const to = last && end.type === "text" ? end.offset : node.getTextContentSize();
     if (from === 0 && to === node.getTextContentSize()) {
       node.setFormat(0);
       continue;
     }
+    const holdsStart = start.type === "text" && start.key === node.getKey();
+    const holdsEnd = end.type === "text" && end.key === node.getKey();
     const parts = node.splitText(from, to);
     const target = from === 0 ? parts[0] : parts[1];
     if (!target) {
       continue;
     }
     target.setFormat(0);
-    if (first && start.type === "text") {
+    if (holdsStart) {
       start.set(target.getKey(), 0, "text");
     }
-    if (last && end.type === "text") {
+    if (holdsEnd) {
       end.set(target.getKey(), to - from, "text");
     }
   }

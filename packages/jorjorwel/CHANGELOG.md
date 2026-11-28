@@ -51,6 +51,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed images added to a list in the Editor. An image added in an item that held only a line break, made with Shift Enter, replaced the item. The item now stays, and the image goes after it. An image added inside a numbered list splits it, and the items after the image counted again from the list's first number. They now carry on from the items before the image, as `<ol start="3">` does.
 - Fixed the HTML the Editor writes for coloured text that is struck through or underlined. It put `<s>` and `<u>` around the colour's `<mark>`, so Rich text drew their lines in the colour of the text around it, not in the mark's colour as the editor draws them. They now go inside the mark, as in `<mark style="color: #ca3535"><s>Done</s></mark>`.
 - Fixed words in the Editor linked to the address of a link they start or end in. They became a second link to that address, beside the first. They now join it as one link. Links side by side with the same address and title, such as in a value or a paste, also become one link. Words linked to another address still leave the rest of the link at its own address.
+- Fixed the Editor's Code control on a selection that ends at the start of formatted text, such as bold text after a mention. Making the selection inline code took the formatting off that text, though none of it was selected. The text now keeps its formatting.
 
 ## [0.7.0] - 2026-11-13
 

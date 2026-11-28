@@ -114,9 +114,18 @@ import type * as LexicalList from "../../packages/jorjorwel/node_modules/@lexica
 import type * as LexicalRichText from "../../packages/jorjorwel/node_modules/@lexical/rich-text/dist/index.js";
 import type * as Lexical from "../../packages/jorjorwel/node_modules/lexical/dist/index.js";
 import { AttachmentNode } from "../../packages/jorjorwel/src/editor-attachments";
-import { $insertAtCursor, $toggleQuote } from "../../packages/jorjorwel/src/editor-commands";
+import {
+  $insertAtCursor,
+  $toggleInlineCode,
+  $toggleQuote,
+} from "../../packages/jorjorwel/src/editor-commands";
 import { controlIcons } from "../../packages/jorjorwel/src/editor-controls";
-import { matchPosition, punctuationChooses } from "../../packages/jorjorwel/src/editor-prompt";
+import {
+  $createMentionNode,
+  MentionNode,
+  matchPosition,
+  punctuationChooses,
+} from "../../packages/jorjorwel/src/editor-prompt";
 
 test("input connects labels, hints, errors and caller descriptions", () => {
   const html = renderToStaticMarkup(
@@ -1302,20 +1311,22 @@ const lexicalPackage = (name: string) =>
 
 /**
  * An editor with no DOM, to run the Editor's commands on. Each `update` is one of the editor's
- * updates, after which Lexical's transforms run, such as the one that numbers a list's items.
- * `html` writes the document as tags for a test to read, with a list's start, and each decorator,
- * such as an attachment, as a tag of its type.
+ * updates, after which Lexical's transforms run, such as the one that numbers a list's items. It
+ * takes Lexical's rich text commands, as the Editor does, such as formatting text. `html` writes the
+ * document as tags for a test to read, with a list's start, bold and code, and each decorator, such
+ * as an attachment, as a tag of its type.
  */
 async function headlessEditor() {
   const lexical: typeof Lexical = await lexicalPackage("lexical");
   const list: typeof LexicalList = await lexicalPackage("@lexical/list");
   const richText: typeof LexicalRichText = await lexicalPackage("@lexical/rich-text");
   const editor = lexical.createEditor({
-    nodes: [richText.QuoteNode, list.ListNode, list.ListItemNode, AttachmentNode],
+    nodes: [richText.QuoteNode, list.ListNode, list.ListItemNode, AttachmentNode, MentionNode],
     onError: (error) => {
       throw error;
     },
   });
+  richText.registerRichText(editor);
   const tags: Record<string, string> = { paragraph: "p", quote: "blockquote", listitem: "li" };
   const $html = (node: Lexical.LexicalNode): string => {
     if (lexical.$isLineBreakNode(node)) {
@@ -1323,6 +1334,16 @@ async function headlessEditor() {
     }
     if (lexical.$isDecoratorNode(node)) {
       return `<${node.getType()}>`;
+    }
+    if (lexical.$isTextNode(node)) {
+      let text = node.getTextContent();
+      for (const [format, tag] of [
+        ["bold", "strong"],
+        ["code", "code"],
+      ] as const) {
+        text = node.hasFormat(format) ? `<${tag}>${text}</${tag}>` : text;
+      }
+      return text;
     }
     if (!lexical.$isElementNode(node)) {
       return node.getTextContent();
@@ -1345,6 +1366,7 @@ async function headlessEditor() {
       .find((node) => node.getTextContent() === words)!;
   return {
     lexical,
+    editor,
     update: (change: () => void) => editor.update(change, { discrete: true }),
     html: () => editor.read(() => $html(lexical.$getRoot())),
     /** Replaces the document with the blocks. */
@@ -1353,8 +1375,15 @@ async function headlessEditor() {
         .$getRoot()
         .clear()
         .append(...blocks),
-    $paragraph: (words: string) =>
-      lexical.$createParagraphNode().append(lexical.$createTextNode(words)),
+    /** A paragraph of the words, or of the nodes, such as a mention or bold text. */
+    $paragraph: (...content: (string | Lexical.LexicalNode)[]) =>
+      lexical
+        .$createParagraphNode()
+        .append(
+          ...content.map((each) =>
+            typeof each === "string" ? lexical.$createTextNode(each) : each,
+          ),
+        ),
     $quote: (...blocks: Lexical.LexicalNode[]) => richText.$createQuoteNode().append(...blocks),
     /** A list with an item of each item's words, or an item that holds the node, such as a list. */
     $list: (type: LexicalList.ListType, ...items: (string | Lexical.LexicalNode)[]) =>
@@ -1373,6 +1402,7 @@ async function headlessEditor() {
       selection.anchor.set($text(anchor).getKey(), anchorOffset, "text");
       selection.focus.set($text(focus).getKey(), focusOffset, "text");
       lexical.$setSelection(selection);
+      return selection;
     },
   };
 }
@@ -1464,6 +1494,34 @@ test("an image put in a list keeps an item that holds only a line break, and the
   expect(atEndOf("One")).toBe(
     '<blockquote><blockquote><ol><li>One</li></ol></blockquote></blockquote><attachment><blockquote><blockquote><ol start="2"><li>Two</li></ol></blockquote></blockquote>',
   );
+});
+
+test("inline code leaves alone the text that a selection ends at the start of", async () => {
+  const { lexical, editor, update, html, $write, $paragraph, $select } = await headlessEditor();
+  // Lexical moves an end at the start of a text onto the end of the text before, but not past a
+  // mention.
+  update(() =>
+    $write(
+      $paragraph(
+        "ab ",
+        $createMentionNode("person", "chamberlain", "Neville Chamberlain"),
+        lexical.$createTextNode("cd").toggleFormat("bold"),
+      ),
+    ),
+  );
+  // The browser gives a selection the formats of the text it selects, without "cd", which its end
+  // only touches.
+  const toggle = () =>
+    update(() => {
+      const selection = $select("ab ", 0, "cd", 0);
+      selection.setFormat((selection.anchor.getNode() as Lexical.TextNode).getFormat());
+      $toggleInlineCode(editor, selection);
+    });
+  toggle();
+  expect(html()).toBe("<p><code>ab </code><mention><strong>cd</strong></p>");
+  // Code is removed when all the selected text is code, though the text after it is not.
+  toggle();
+  expect(html()).toBe("<p>ab <mention><strong>cd</strong></p>");
 });
 
 test("a labels provider gives every component inside it a service's words, and a component's own come first", () => {

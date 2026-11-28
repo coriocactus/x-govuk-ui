@@ -24,6 +24,7 @@ import {
   $isLineBreakNode,
   $isTextNode,
   type DOMExportOutput,
+  type ElementNode,
   getStyleObjectFromCSS,
   type LexicalEditor,
   type LexicalNode,
@@ -43,6 +44,9 @@ import type { EditorValueFormat } from "./editor-context";
 function exportText(editor: LexicalEditor, node: LexicalNode): DOMExportOutput {
   const text = node as TextNode;
   const element = text.createDOM(editor._config, editor);
+  // createDOM writes the text as one text node, inside any elements for its formats.
+  const content = document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode() as Text;
+  content.data = $encodeSpaces(content.data, text);
   // The browser writes a colour back as rgb(), so the style is kept as the node stores it.
   if (text.getStyle()) {
     element.setAttribute("style", text.getStyle());
@@ -81,6 +85,79 @@ function unwrapSpans(element: HTMLElement): Node {
     span.replaceWith(...span.childNodes);
   }
   return element;
+}
+
+// HTML collapses a run of spaces to one, and drops a space that starts a line. Lexical does the same
+// as it reads HTML. The value therefore writes each such space as a non-breaking space, as Lexxy
+// does, so the value reads back as it was typed. A run alternates non-breaking and plain spaces, so
+// its line can still wrap. A code block keeps its spaces as they are, because `<pre>` collapses none.
+
+const NBSP = "\u00a0";
+
+/** A text node's text, with the spaces HTML would collapse written as non-breaking spaces. */
+function $encodeSpaces(text: string, node: TextNode) {
+  if ($inCodeBlock(node)) {
+    return text;
+  }
+  const encoded = text.replace(/ {2,}/gu, (run) =>
+    `${NBSP} `.repeat(Math.ceil(run.length / 2)).slice(0, run.length),
+  );
+  return $startsCollapsed(node) ? encoded.replace(/^ /u, NBSP) : encoded;
+}
+
+/**
+ * Turns the non-breaking spaces that `$encodeSpaces` writes back into plain spaces, so they edit as
+ * typed spaces do. Those are the spaces of a run that has a plain space in it, and a non-breaking
+ * space where a plain one would collapse. A run of only non-breaking spaces, and a non-breaking
+ * space between words, belong to the text, so they stay. Pasted text with no block around it, such
+ * as a link, keeps its first non-breaking space too. It has no line yet to show whether a plain
+ * space there would collapse. @internal
+ */
+export function $decodeSpaces(nodes: LexicalNode[]) {
+  for (const node of nodes) {
+    if ($isTextNode(node)) {
+      const text = node.getTextContent();
+      let decoded = text.replace(/[ \u00a0]{2,}/gu, (run) =>
+        run.includes(" ") ? " ".repeat(run.length) : run,
+      );
+      if ($inLine(node) && $startsCollapsed(node)) {
+        decoded = decoded.replace(/^\u00a0/u, " ");
+      }
+      if (decoded !== text) {
+        node.setTextContent(decoded);
+      }
+    } else if ($isElementNode(node) && !$isCodeNode(node)) {
+      $decodeSpaces(node.getChildren());
+    }
+  }
+}
+
+/** Whether HTML would collapse a space at the node's start, at the start of a line or after a space. */
+function $startsCollapsed(node: LexicalNode) {
+  let current = node;
+  let parent = current.getParent();
+  // The first text in a link follows what comes before the link.
+  while (current.getPreviousSibling() === null && $isInlineElement(parent)) {
+    current = parent;
+    parent = current.getParent();
+  }
+  const previous = current.getPreviousSibling();
+  return (
+    previous === null || $isLineBreakNode(previous) || /[ \t\n]$/u.test(previous.getTextContent())
+  );
+}
+
+/** Whether the node is in a block, such as a paragraph, and not only in inline elements. */
+function $inLine(node: LexicalNode) {
+  let parent = node.getParent();
+  while ($isInlineElement(parent)) {
+    parent = parent.getParent();
+  }
+  return parent !== null;
+}
+
+function $isInlineElement(node: LexicalNode | null): node is ElementNode {
+  return $isElementNode(node) && node.isInline();
 }
 
 /** The HTML export of every node the editor writes as text. @internal */
@@ -250,6 +327,7 @@ export function $nodesFromHtml(editor: LexicalEditor, html: string) {
   const doc = parseHtml(html || "<p></p>");
   trimCodeBlockEnds(doc);
   const nodes = $generateNodesFromDOM(editor, doc);
+  $decodeSpaces(nodes);
   return nodes
     .filter(
       (node) =>

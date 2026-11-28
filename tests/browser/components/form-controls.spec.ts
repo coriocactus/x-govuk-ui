@@ -990,6 +990,40 @@ test("the editor reads pasted and written HTML as meant, in quotations and code 
   await expect(written).toHaveValue(
     "<pre>one\n\n</pre><p>After &lt;!-- draft --&gt;</p><pre>three</pre>",
   );
+  // Typed spaces that HTML would collapse, in a run or at the start of a line, are written as
+  // non-breaking spaces. Read back from the value, as Source does, they are the plain spaces that
+  // were typed. A code block's spaces, and non-breaking spaces the editor did not write, stay as
+  // they are.
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  await writeSource(frame, "<p>x</p><pre>  one  two</pre><p>10&nbsp;km, not&nbsp;&nbsp;2</p>");
+  await selectWhole(document, "p");
+  await page.keyboard.type("  Ring  back   today");
+  const typed =
+    "<p>&nbsp; Ring&nbsp; back&nbsp; &nbsp;today</p><pre>  one  two</pre><p>10&nbsp;km, not&nbsp;&nbsp;2</p>";
+  await expect(written).toHaveValue(typed);
+  await toolbar.getByRole("button", { name: "Source" }).click();
+  await toolbar.getByRole("button", { name: "Source" }).click();
+  await expect(written).toHaveValue(typed);
+  await expect(document.locator("p").first()).toHaveJSProperty(
+    "textContent",
+    "  Ring  back   today",
+  );
+  // Pasted, the editor's non-breaking spaces read back as plain spaces too. Pasted text with no
+  // block around it keeps a non-breaking space at its start.
+  await caretAtEnd(document, "p", 0);
+  await paste(document, { "text/html": "<p>, then&nbsp; call</p>", "text/plain": ", then  call" });
+  await expect(document.locator("p").first()).toHaveJSProperty(
+    "textContent",
+    "  Ring  back   today, then  call",
+  );
+  await caretAtEnd(document, "p", 1);
+  await paste(document, {
+    "text/html": '<a href="https://www.gov.uk/">&nbsp;by</a><strong>&nbsp;car</strong>',
+    "text/plain": " by car",
+  });
+  await expect(written).toHaveValue(
+    '<p>&nbsp; Ring&nbsp; back&nbsp; &nbsp;today, then&nbsp; call</p><pre>  one  two</pre><p>10&nbsp;km, not&nbsp;&nbsp;2<a href="https://www.gov.uk/">&nbsp;by</a><strong>&nbsp;car</strong></p>',
+  );
 });
 
 test("the editor offers a model's suggestions for selected text, held as it is written", async ({

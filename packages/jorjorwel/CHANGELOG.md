@@ -15,6 +15,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 ### Fixed
 
 - Fixed Backspace at the start of a list item that follows another in the Editor. It made the item a paragraph between two lists. It now joins the item to the end of the item before, as Lexxy does. An empty last item, which became a paragraph after the list, is now removed, and the caret goes to the end of the item before. Enter in an empty last item still leaves the list. Backspace at the start of the first item still makes it a paragraph, and an item of a nested list is still lifted out of it.
+- Fixed the Editor dropping a run of spaces, or a space that starts a line, whenever it read its HTML value back. That happened when a saved document was edited again, when Source closed, when its form reset and when `value` changed. The value now writes each such space as a non-breaking space, alternating with plain spaces, so two spaces between words are written as `&nbsp;` and a space. Rich text therefore shows the spaces too. The Editor reads them back as plain spaces, from its value and from pasted HTML. A code block's spaces stay as they are.
 
 ## [0.7.0] - 2026-11-13
 

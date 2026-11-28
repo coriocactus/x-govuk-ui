@@ -24,6 +24,7 @@ import { EmbedNode } from "./editor-attachments";
 import { $insertAtCursor, $insertBesideNestedBlock } from "./editor-commands";
 import type { EditorLinkPaste, EditorMarkdownPaste } from "./editor-context";
 import {
+  $decodeSpaces,
   $inCodeBlock,
   addBlockSpacing,
   formatPastedHtml,
@@ -118,6 +119,7 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
         // As its nodes read the HTML, they leave out what the editor does not take, such as
         // attachments without onUpload. Loose text stays loose, to join the line it goes into.
         const nodes = $generateNodesFromDOM(editor, doc);
+        $decodeSpaces(nodes);
         const selection = $getSelection();
         const handled =
           selection !== null &&

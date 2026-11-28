@@ -598,6 +598,12 @@ span.x-govuk-ui-editor-attachment-slot {
   max-width: 100%;
   height: auto;
 }
+/* The image cannot be selected, so Safari's Live Text finds no words in it to select. Older Safari
+   reads only the prefixed property. */
+.x-govuk-ui-editor-attachment-image {
+  user-select: none;
+  -webkit-user-select: none;
+}
 .x-govuk-ui-editor-attachment[data-uploading] .x-govuk-ui-editor-attachment-image {
   opacity: 0.6;
 }

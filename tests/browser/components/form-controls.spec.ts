@@ -944,7 +944,15 @@ test("the editor takes part in a Form: its popovers send nothing, it waits for f
   // An image removed while uploading stops its upload, and Undo brings it back to start again.
   await caretAtEnd(document, "p", 1);
   await addImage("back.png");
-  await document.locator("figure[data-uploading] img").click();
+  // The image being uploaded cannot be selected, so Safari's Live Text finds no words in it.
+  const uploading = document.locator("figure[data-uploading] img");
+  expect(
+    await uploading.evaluate((image) => {
+      const style = getComputedStyle(image);
+      return style.userSelect || style.webkitUserSelect;
+    }),
+  ).toBe("none");
+  await uploading.click();
   await frame
     .getByRole("toolbar", { name: "Attachment" })
     .getByRole("button", { name: "Remove" })

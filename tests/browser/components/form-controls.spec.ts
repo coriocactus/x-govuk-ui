@@ -1423,11 +1423,16 @@ test("closing punctuation chooses the prompt's highlighted suggestion, and follo
     });
   }
   await expect(team).toHaveCount(0);
-  // With nothing to choose, the menu closes and the punctuation is typed.
+  // With nothing to choose, the menu closes and the punctuation is typed. So is a space.
   await page.keyboard.type(" @Pitt");
   await expect(team).toHaveText("Nothing found");
   await page.keyboard.type(",");
   await expect(team).toHaveCount(0);
+  await page.keyboard.type(" @Eden");
+  await expect(team).toHaveText("Nothing found");
+  await page.keyboard.press("Space");
+  await expect(team).toHaveCount(0);
+  await page.keyboard.type("too,");
   // The menu's list can lag behind fast typing. Each script types letters and presses a comma at
   // once, before React shows the list for the letters. The list still highlights Neville
   // Chamberlain, as it does for an empty search. The comma chooses him only where he matches the
@@ -1450,8 +1455,17 @@ test("closing punctuation chooses the prompt's highlighted suggestion, and follo
   await typeAndComma("Nev");
   await expect(team).toHaveCount(0);
   await expect(written).toHaveValue(
-    `<p>Ask ${mention("law", "Bonar Law")}. ${mention("baldwin", "Stanley Baldwin")}'s turn ${mention("chamberlain", "Neville Chamberlain")}’s ${mention("macdonald", "Ramsay MacDonald")}: :thu: :) ${mention("chamberlain", "Neville Chamberlain")}, ${mention("baldwin", "Stanley Baldwin")}'s turn (${mention("law", "Bonar Law")}) see(@Bon ${mention("law", "Bonar Law")}; @Pitt, ${mention("macdonald", "Ramsay MacDonald")}, ${mention("chamberlain", "Neville Chamberlain")},</p>`,
+    `<p>Ask ${mention("law", "Bonar Law")}. ${mention("baldwin", "Stanley Baldwin")}'s turn ${mention("chamberlain", "Neville Chamberlain")}’s ${mention("macdonald", "Ramsay MacDonald")}: :thu: :) ${mention("chamberlain", "Neville Chamberlain")}, ${mention("baldwin", "Stanley Baldwin")}'s turn (${mention("law", "Bonar Law")}) see(@Bon ${mention("law", "Bonar Law")}; @Pitt, @Eden too, ${mention("macdonald", "Ramsay MacDonald")}, ${mention("chamberlain", "Neville Chamberlain")},</p>`,
   );
+  // Android's keyboard types a space with no key event that names it. The browser types it, and
+  // Lexical reads it from the input event. Chromium types the text of execCommand the same way.
+  if (browserName === "chromium") {
+    await page.keyboard.type(" @Peel");
+    await expect(team).toHaveText("Nothing found");
+    await document.evaluate(() => window.document.execCommand("insertText", false, " "));
+    await expect(team).toHaveCount(0);
+    await expect(written).toHaveValue(/, @Peel <\/p>$/u);
+  }
 });
 
 test("the editor reads pasted and written HTML as meant", async ({

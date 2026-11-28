@@ -696,10 +696,20 @@ export function EditorPrompt({
       ),
     ];
     if (!spaceInSearch) {
+      // With nothing to choose, such as when nothing matches, a space closes the menu and is typed.
+      // A chosen suggestion would have a space after it too. Enter and Tab only close the menu,
+      // because a new line or a move out of the document would not follow a choice.
+      const typesSpace = () => {
+        if (chosen()) {
+          return false;
+        }
+        close();
+        return true;
+      };
       registered.push(
         editor.registerCommand(
           KEY_SPACE_COMMAND,
-          handle(() => choose(chosen())),
+          (event) => !typesSpace() && handle(() => choose(chosen()))(event),
           COMMAND_PRIORITY_CRITICAL,
         ),
         // Android's keyboard types a space without a key event.
@@ -707,7 +717,7 @@ export function EditorPrompt({
           INPUT_COMMAND,
           (event) => {
             const input = event as InputEvent;
-            if (input.inputType !== "insertText" || input.data !== " ") {
+            if (input.inputType !== "insertText" || input.data !== " " || typesSpace()) {
               return false;
             }
             input.preventDefault();

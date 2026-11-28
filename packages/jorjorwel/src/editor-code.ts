@@ -14,13 +14,13 @@ import {
   $isLineBreakNode,
   $isRangeSelection,
   $isTabNode,
-  $isTextNode,
   $onUpdate,
   type LexicalEditor,
   type LexicalNode,
   TextNode,
 } from "lexical";
 import { codeTokens } from "x-govuk-ui/internal";
+import { $placeInCode, $setPointInCode } from "./editor-commands";
 import { EscapingCodeNode } from "./editor-nodes";
 
 // Code blocks coloured by their syntax with sugar-high, as Code block colours code.
@@ -54,8 +54,8 @@ function sameToken(a: LexicalNode | undefined, b: LexicalNode | undefined) {
 /**
  * Colours each code block by its syntax, with sugar-high, as Code block colours code, in the
  * language its fence or its picker names. As code is typed, the block's tokens are worked out
- * again and only those that changed are replaced, with the caret kept where it was, after
- * Lexical's Prism highlighter.
+ * again and only those that changed are replaced, with both ends of the selection kept where they
+ * were, after Lexical's Prism highlighter.
  */
 export function registerCodeColours(editor: LexicalEditor) {
   const busy = new Set<string>();
@@ -74,26 +74,11 @@ export function registerCodeColours(editor: LexicalEditor) {
       });
     }
     const selection = $getSelection();
-    let offset: number | null = null;
-    let onLineBreak: number | null = null;
-    if ($isRangeSelection(selection)) {
-      const anchor = selection.anchor;
-      const node = anchor.getNode();
-      if (node.is(code) || code.isParentOf(node)) {
-        if (
-          anchor.type === "element" &&
-          $isLineBreakNode(code.getChildAtIndex(anchor.offset - 1))
-        ) {
-          onLineBreak = anchor.offset;
-        } else {
-          offset =
-            anchor.offset +
-            node
-              .getPreviousSiblings()
-              .reduce((sum, sibling) => sum + sibling.getTextContentSize(), 0);
-        }
-      }
-    }
+    const held = $isRangeSelection(selection)
+      ? [selection.anchor, selection.focus].map(
+          (point) => [point, $placeInCode(code, point)] as const,
+        )
+      : [];
     const next = $tokenNodes(code.getTextContent(), code.getLanguage());
     const previous = code.getChildren();
     let from = 0;
@@ -110,33 +95,11 @@ export function registerCodeColours(editor: LexicalEditor) {
       return;
     }
     code.splice(from, previous.length - trailing - from, replacing);
-    if (onLineBreak !== null) {
-      code.select(onLineBreak, onLineBreak);
-      return;
-    }
-    if (offset === null) {
-      return;
-    }
-    let left = offset;
-    const children = code.getChildren();
-    for (let index = 0; index < children.length; index++) {
-      const child = children[index];
-      if ($isTextNode(child)) {
-        const size = child.getTextContentSize();
-        if (size >= left) {
-          child.select(left, left);
-          return;
-        }
-        left -= size;
-      } else if ($isLineBreakNode(child)) {
-        if (left === 0) {
-          code.select(index, index);
-          return;
-        }
-        left -= 1;
+    for (const [point, place] of held) {
+      if (place) {
+        $setPointInCode(code, point, place);
       }
     }
-    code.select(children.length, children.length);
   };
   const $text = (node: TextNode) => {
     const parent = node.getParent();

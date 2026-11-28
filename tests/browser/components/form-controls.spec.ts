@@ -969,6 +969,46 @@ test("the editor's block controls leave the caret and the selection where they w
   await expect(written).toHaveValue(/^<h4>Visit on the 4 October<\/h4>/u);
 });
 
+test("the editor's Code control leaves the caret and the selection where they were", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const code = frame.getByRole("toolbar", { name: "Formatting" }).getByRole("button", {
+    name: "Code",
+    exact: true,
+  });
+  const written = frame.locator('input[name="notes"]');
+  // A code block made with the caret in the middle of a line leaves the caret there, and so does
+  // making the code block a paragraph again.
+  await selectText(document, "p", 9, 9, 1);
+  await code.click();
+  await expect(document).toBeFocused();
+  await page.keyboard.type("now ");
+  await expect(written).toHaveValue(/<pre>In order now to process/u);
+  await code.click();
+  await expect(document).toBeFocused();
+  await page.keyboard.type("and ");
+  await expect(written).toHaveValue(/<p>In order now and to process/u);
+  // Words selected across two lines stay selected in the code block, so typing replaces them.
+  await document.evaluate((element) => {
+    const [heading, line] = ["h2", "p"].map(
+      (selector) =>
+        window.document
+          .createTreeWalker(element.querySelector(selector)!, NodeFilter.SHOW_TEXT)
+          .nextNode()!,
+    );
+    window.getSelection()!.setBaseAndExtent(heading!, 6, line!, 4);
+  });
+  await settled(document);
+  await code.click();
+  await expect(document).toBeFocused();
+  await page.keyboard.type("for the ");
+  await expect(written).toHaveValue(/^<pre>Visit for the applicant confirmed their/u);
+});
+
 test("the editor keeps the caret where it was for Tab back from a control run by a key", async ({
   page,
   frame,

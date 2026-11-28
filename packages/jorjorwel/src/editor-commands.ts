@@ -941,10 +941,49 @@ export function $toggleCodeBlock() {
   if ($insertIfAtRoot($createCodeNode())) {
     return;
   }
+  // The code's text is written anew, so an end of the selection in the lines is kept as an offset
+  // in their text. An end outside them is held as a caret, as $keepSelection holds it.
+  const kept = selection.clone();
+  const ends = [kept.anchor, kept.focus];
+  const carets = ends.map((point) => $caretFromPoint(point, "next"));
+  const $outside = (index: number) => {
+    const caret = carets[index];
+    const point = ends[index];
+    if (!caret?.origin.isAttached() || !point) {
+      return false;
+    }
+    $setPointFromCaret(point, caret);
+    return true;
+  };
   const blocks = $blocksIn(selection);
-  if (blocks.length > 0 && blocks.every($isCodeNode)) {
-    for (const node of blocks) {
-      $unwrapCodeBlock(node as CodeNode);
+  const codes = blocks.filter($isCodeNode);
+  if (codes.length > 0 && codes.length === blocks.length) {
+    const places = ends.map((point) => {
+      for (const code of codes) {
+        const offset = $textOffset(code, point);
+        if (offset !== null) {
+          return { code, before: code.getTextContent().slice(0, offset).split("\n") };
+        }
+      }
+      return null;
+    });
+    const paragraphs = new Map(codes.map((code) => [code, $unwrapCodeBlock(code)]));
+    const moved = ends.map((point, index) => {
+      const place = places[index];
+      if (!place) {
+        return $outside(index);
+      }
+      const line = paragraphs.get(place.code)?.[place.before.length - 1];
+      const text = line?.getFirstChild();
+      if ($isTextNode(text)) {
+        point.set(text.getKey(), place.before.at(-1)?.length ?? 0, "text");
+      } else if (line) {
+        point.set(line.getKey(), 0, "element");
+      }
+      return Boolean(line);
+    });
+    if (moved.every(Boolean)) {
+      $setSelection(kept);
     }
     return;
   }
@@ -952,6 +991,7 @@ export function $toggleCodeBlock() {
   // Each run of blocks between dividers or attachments becomes a code block of its own, so a
   // divider stays where it was.
   let code: CodeNode | null = null;
+  const places: ({ code: CodeNode; offset: number } | null)[] = [null, null];
   for (const elements of $blockRunsIn(selection).map($outermost)) {
     const last = elements.at(-1);
     if (!last) {
@@ -961,6 +1001,17 @@ export function $toggleCodeBlock() {
     last.insertAfter(block);
     // The lines become the code's text, with a line break between blocks.
     const lines = elements.map((element) => element.getTextContent());
+    for (const [index, point] of ends.entries()) {
+      let before = 0;
+      for (const [line, element] of elements.entries()) {
+        const offset = $textOffset(element, point);
+        if (offset !== null) {
+          places[index] = { code: block, offset: before + offset };
+          break;
+        }
+        before += (lines[line]?.length ?? 0) + 1;
+      }
+    }
     for (const [index, line] of lines.entries()) {
       if (index > 0) {
         block.append($createLineBreakNode());
@@ -974,19 +1025,119 @@ export function $toggleCodeBlock() {
     }
     code = block;
   }
-  code?.selectEnd();
+  const moved = ends.map((point, index) => {
+    const place = places[index];
+    if (!place) {
+      return $outside(index);
+    }
+    $setPointInCode(place.code, point, { offset: place.offset });
+    return true;
+  });
+  if (moved.every(Boolean)) {
+    $setSelection(kept);
+  } else {
+    code?.selectEnd();
+  }
 }
 
+/**
+ * Where a point is in a code block, as an offset in its text, where a line break counts as one
+ * character. A point just after a line break is kept as that, because the offset alone would put
+ * it at the start of the next line's text, which can differ, such as at the block's end.
+ */
+type CodePlace = { offset: number } | { afterLineBreak: number };
+
+/** Where a point is in a code block, or null when it is not in the block. */
+export function $placeInCode(code: CodeNode, point: PointType): CodePlace | null {
+  const node = point.getNode();
+  if (!node.is(code) && !code.isParentOf(node)) {
+    return null;
+  }
+  const size = (nodes: LexicalNode[]) =>
+    nodes.reduce((sum, each) => sum + each.getTextContentSize(), 0);
+  if (point.type === "text") {
+    return { offset: point.offset + size(node.getPreviousSiblings()) };
+  }
+  if ($isLineBreakNode(code.getChildAtIndex(point.offset - 1))) {
+    return { afterLineBreak: point.offset };
+  }
+  return { offset: size(code.getChildren().slice(0, point.offset)) };
+}
+
+/** Moves a point to a place in a code block. */
+export function $setPointInCode(code: CodeNode, point: PointType, place: CodePlace) {
+  if ("afterLineBreak" in place) {
+    point.set(code.getKey(), place.afterLineBreak, "element");
+    return;
+  }
+  let left = place.offset;
+  const children = code.getChildren();
+  for (const [index, child] of children.entries()) {
+    if ($isTextNode(child)) {
+      const size = child.getTextContentSize();
+      if (size >= left) {
+        point.set(child.getKey(), left, "text");
+        return;
+      }
+      left -= size;
+    } else if ($isLineBreakNode(child)) {
+      if (left === 0) {
+        point.set(code.getKey(), index, "element");
+        return;
+      }
+      left -= 1;
+    }
+  }
+  point.set(code.getKey(), children.length, "element");
+}
+
+/** Makes each line of a code block a paragraph, and gives the paragraphs back in order. */
 function $unwrapCodeBlock(code: CodeNode) {
   const lines = code.getTextContent().split("\n");
-  for (const line of lines) {
+  const paragraphs = lines.map((line) => {
     const paragraph = $createParagraphNode();
     if (line) {
       paragraph.append($createTextNode(line));
     }
     code.insertBefore(paragraph);
-  }
+    return paragraph;
+  });
   code.remove();
+  return paragraphs;
+}
+
+/**
+ * The offset of a point in an element's text, as `getTextContent` writes the text, or null when the
+ * point is not in the element. Blocks inside the element are apart by two line breaks.
+ */
+function $textOffset(element: ElementNode, point: PointType) {
+  const target = point.getNode();
+  if (!element.is(target) && !element.isParentOf(target)) {
+    return null;
+  }
+  let offset = 0;
+  const $walk = (node: ElementNode): boolean => {
+    const children = node.getChildren();
+    for (const [index, child] of children.entries()) {
+      if (node.is(target) && index === point.offset) {
+        return true;
+      }
+      if (child.is(target) && point.type === "text") {
+        offset += point.offset;
+        return true;
+      }
+      if ($isElementNode(child) && (child.is(target) || child.isParentOf(target))) {
+        return $walk(child);
+      }
+      offset += child.getTextContentSize();
+      if ($isElementNode(child) && !child.isInline() && index < children.length - 1) {
+        offset += 2;
+      }
+    }
+    return true;
+  };
+  $walk(element);
+  return offset;
 }
 
 /** Lexical's command that makes each kind of list. */

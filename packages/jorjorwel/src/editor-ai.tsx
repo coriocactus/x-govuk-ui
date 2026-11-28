@@ -53,7 +53,7 @@ import {
 } from "x-govuk-ui";
 import { AutoHeight, chain, composing, duration, Orb, useLatest } from "x-govuk-ui/internal";
 import { type EditorShared, focusDocument, useEditorContext } from "./editor-context";
-import { $getValue, parseHtml, pastedMarkdownToHtml } from "./editor-html";
+import { $getValue, parseHtml, pastedMarkdownToHtml, trimCodeBlockEnds } from "./editor-html";
 
 // Suggestions from a model for the selected text, as a feature of the Editor. A toolbar comes up
 // over the selection, with whatever tools are composed into it. The suggestion replaces the
@@ -960,10 +960,9 @@ export function EditorAI({ onRequestEdit, disabled: off = false, children }: Edi
         if (!selection) {
           return;
         }
-        const nodes = $generateNodesFromDOM(
-          editor,
-          parseHtml(pastedMarkdownToHtml(suggestion.markdown)),
-        );
+        const doc = parseHtml(pastedMarkdownToHtml(suggestion.markdown));
+        trimCodeBlockEnds(doc);
+        const nodes = $generateNodesFromDOM(editor, doc);
         selection.insertNodes(nodes);
         const after = $getSelection();
         if ($isRangeSelection(after)) {

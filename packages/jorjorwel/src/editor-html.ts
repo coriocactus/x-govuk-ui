@@ -362,8 +362,9 @@ export function $nodesFromHtml(editor: LexicalEditor, html: string) {
  * Removes the newline that ends a code block's text. Markdown renderers end each `<pre>` with one,
  * and Lexical would read it as a blank last line. The editor writes a blank last line of its own as
  * two newlines, so one is left. A newline followed by a `<br>` is a line of its own, and stays.
+ * @internal
  */
-function trimCodeBlockEnds(doc: Document) {
+export function trimCodeBlockEnds(doc: Document) {
   for (const pre of doc.querySelectorAll("pre")) {
     let last: Node = pre;
     while (last.lastChild) {

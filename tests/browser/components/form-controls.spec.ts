@@ -2509,6 +2509,29 @@ test("the editor offers a model's suggestions for selected text, held as it is w
   await expect(toolbar).toHaveCount(0);
 });
 
+test("the editor puts in a model's Markdown code block without a blank last line", async ({
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  await open("editor");
+  await playground.set("ai", true);
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  const toolbar = page.getByRole("group", { name: "Suggest an edit" });
+  // The example answers in Markdown, with a fence around the selection. Marked ends the code with
+  // a newline, which is no line of the code.
+  await selectWhole(document, "p", 1);
+  await toolbar.getByRole("button", { name: "Ask AI" }).click();
+  await page.getByRole("textbox", { name: "Describe the change" }).fill("Put this in a code block");
+  await page.getByRole("button", { name: "Request suggestion" }).click();
+  await toolbar.getByRole("button", { name: "Replace" }).click({ timeout: 5000 });
+  await expect(written).toHaveValue(
+    /<\/ul><pre>In order to process the claim, please provide the evidence by Friday\.<\/pre>$/u,
+  );
+});
+
 test("the editor keeps its toolbar to a row, edits its source, writes Markdown and takes one line", async ({
   page,
   frame,

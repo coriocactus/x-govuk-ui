@@ -5,7 +5,7 @@ import {
   $generateNodesFromSerializedNodes,
 } from "@lexical/clipboard";
 import { $generateNodesFromDOM } from "@lexical/html";
-import { $convertToMarkdownString } from "@lexical/markdown";
+import { $convertToMarkdownString, CHECK_LIST } from "@lexical/markdown";
 import {
   $createParagraphNode,
   $createRangeSelection,
@@ -960,7 +960,9 @@ export function EditorAI({ onRequestEdit, disabled: off = false, children }: Edi
         if (!selection) {
           return;
         }
-        const doc = parseHtml(pastedMarkdownToHtml(suggestion.markdown));
+        // The editor's Markdown has CHECK_LIST only with `checkLists`, as markdownTransformers says.
+        const checkLists = transformers.includes(CHECK_LIST);
+        const doc = parseHtml(pastedMarkdownToHtml(suggestion.markdown, checkLists));
         trimCodeBlockEnds(doc);
         const nodes = $generateNodesFromDOM(editor, doc);
         selection.insertNodes(nodes);

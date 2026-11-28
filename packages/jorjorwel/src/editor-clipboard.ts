@@ -54,6 +54,8 @@ import {
 
 type ClipboardOptions = {
   markdown: boolean;
+  /** Whether pasted Markdown's task lists become checklists. */
+  checkLists: boolean;
   attachments: boolean;
   /** Stores files and puts them at the caret, with a description for an image copied alone. */
   upload: (files: File[], altText?: string) => void;
@@ -220,7 +222,7 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
     if (!text) {
       return;
     }
-    const doc = parseHtml(pastedMarkdownToHtml(text));
+    const doc = parseHtml(pastedMarkdownToHtml(text, options.checkLists));
     // Markdown that writes nothing, such as a link's reference or a comment, goes in as its text.
     const empty = doc.body.children.length === 0 && !doc.body.textContent?.trim();
     if (empty || isPlainParagraph(doc)) {

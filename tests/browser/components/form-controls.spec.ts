@@ -2052,6 +2052,69 @@ test("the editor reads a ticked checklist item from its source as ticked, in eac
   await expect(written).toHaveValue("- [x] Call back\n- [ ] Write up");
 });
 
+test("the editor reads a task list pasted as Markdown as a checklist, and keeps its boxes as text without checklists", async ({
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  const pasteTasks = async () => {
+    await caretAtEnd(document, "p", 1);
+    await page.keyboard.press("Enter");
+    await paste(document, { "text/plain": "- [x] Done\n- [ ] To do" });
+  };
+  // Without checklists, each item keeps its box as text, as the Markdown value does.
+  await pasteTasks();
+  await expect(written).toHaveValue(
+    /Friday\.<\/p><ul><li>\[x\] Done<\/li><li>\[ \] To do<\/li><\/ul>$/u,
+  );
+  await playground.set("checkLists", true);
+  await pasteTasks();
+  await expect(written).toHaveValue(
+    /Friday\.<\/p><ul data-checklist=""><li aria-checked="true">Done<\/li><li aria-checked="false">To do<\/li><\/ul>$/u,
+  );
+});
+
+test("the editor reads pasted Markdown lists of task and other items as it reads them from its Markdown value", async ({
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  await open("editor");
+  await playground.set("checkLists", true);
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const markdown =
+    "- [x] Call back\n- Ask for the evidence\n- [ ] Write up\n\n1. [x] Send the letter\n2. Close the case";
+  // Each run of task items in a bulleted list is a checklist of its own. A numbered list has no
+  // checklist's items, so its items keep their boxes as text.
+  const expected = [
+    "UL true Call back",
+    "UL - Ask for the evidence",
+    "UL false Write up",
+    "OL - [x] Send the letter | - Close the case",
+  ];
+  const lists = () =>
+    document.evaluate((element) =>
+      [...element.querySelectorAll(":scope > ul, :scope > ol")].map(
+        (list) =>
+          `${list.tagName} ${[...list.children]
+            .map((item) => `${item.getAttribute("aria-checked") ?? "-"} ${item.textContent}`)
+            .join(" | ")}`,
+      ),
+    );
+  await caretAtEnd(document, "p", 1);
+  await page.keyboard.press("Enter");
+  await paste(document, { "text/plain": markdown });
+  await expect.poll(async () => (await lists()).slice(1)).toEqual(expected);
+  await playground.set("format", "Markdown");
+  await writeSource(frame, markdown);
+  await expect.poll(lists).toEqual(expected);
+});
+
 test("the editor reads Trix's and Outlook's blank lines as those apps show them", async ({
   frame,
   open,

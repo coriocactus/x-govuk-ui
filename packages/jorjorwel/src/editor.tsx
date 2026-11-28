@@ -1033,6 +1033,7 @@ function EditorCore({
         registerTables(editor),
         registerClipboard(editor, {
           markdown,
+          checkLists,
           attachments,
           upload: (files, altText) => upload.current(files, { altText }),
           onLinkPaste: (detail) => paste.current.onLinkPaste?.(detail),
@@ -1056,7 +1057,16 @@ function EditorCore({
       );
     }
     return mergeRegister(...registered);
-  }, [editor, richText, multiLine, markdown, attachments, allowedColours, transformers]);
+  }, [
+    editor,
+    richText,
+    multiLine,
+    markdown,
+    checkLists,
+    attachments,
+    allowedColours,
+    transformers,
+  ]);
 
   const toggleSource = useCallback(() => {
     if (source) {

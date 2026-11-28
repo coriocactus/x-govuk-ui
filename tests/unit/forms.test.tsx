@@ -1592,6 +1592,7 @@ test("the editor calls onLinkPaste once for each web address pasted or dropped a
   const heard: string[] = [];
   registerClipboard(editor, {
     markdown: true,
+    checkLists: false,
     attachments: false,
     upload: () => {},
     onLinkPaste: ({ url }) => heard.push(url),

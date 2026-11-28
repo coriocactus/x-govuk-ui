@@ -966,26 +966,70 @@ function rebuildOfficeLists(doc: Document) {
  * code to show, such as an embed code. Every piece of HTML in the paste then goes in as the text
  * copied. A block of it is a code block of HTML, which keeps its indents and spaces, and HTML within
  * a line is inline code. The Markdown around it is still read.
+ *
+ * A task list's items, as in `- [x] Done`, are read as the editor's Markdown value reads them,
+ * line by line. Where the editor takes checklists, each run of them in a bulleted list is a
+ * checklist of its own, with each item ticked or not, and the other items between them are
+ * bulleted lists. Anywhere else, such as in a numbered list, an item keeps its box as text.
  */
-const pasteMarked = new Marked({
-  breaks: true,
-  renderer: {
-    html: (token: Tokens.HTML | Tokens.Tag) => {
-      if (snippets.has(token)) {
-        return token.block
-          ? `<pre data-language="html"><code>${escapeHtml(token.text.replace(/\n+$/u, ""))}</code></pre>`
-          : `<code>${escapeHtml(token.text)}</code>`;
-      }
-      return token.text.replace(htmlTag, (lexeme, name: string) =>
-        knownElement(name) ? lexeme : escapeHtml(lexeme),
-      );
+function pasteMarked(checkLists: boolean) {
+  const marked: Marked = new Marked({
+    breaks: true,
+    renderer: {
+      html: (token: Tokens.HTML | Tokens.Tag) => {
+        if (snippets.has(token)) {
+          return token.block
+            ? `<pre data-language="html"><code>${escapeHtml(token.text.replace(/\n+$/u, ""))}</code></pre>`
+            : `<code>${escapeHtml(token.text)}</code>`;
+        }
+        return token.text.replace(htmlTag, (lexeme, name: string) =>
+          knownElement(name) ? lexeme : escapeHtml(lexeme),
+        );
+      },
+      // Marked draws the box as a disabled checkbox, which Lexical reads only in GitHub's markup.
+      checkbox: ({ raw }) => escapeHtml(raw),
+      list(token) {
+        if (!checkLists || token.ordered || !token.items.some((item) => item.task)) {
+          return false;
+        }
+        const runs: Tokens.ListItem[][] = [];
+        for (const item of token.items) {
+          const run = runs.at(-1);
+          if (run?.[0]?.task === item.task) {
+            run.push(item);
+          } else {
+            runs.push([item]);
+          }
+        }
+        const drawn = (item: Tokens.ListItem) =>
+          item.task
+            ? `<li aria-checked="${item.checked === true}">${this.parser.parse(withoutBox(item.tokens))}</li>\n`
+            : this.listitem(item);
+        return runs.map((run) => `<ul>\n${run.map(drawn).join("")}</ul>\n`).join("");
+      },
     },
-  },
-}).use({
-  extensions: [inlineSnippet()],
-  tokenizer: { code: () => undefined },
-  hooks: { processAllTokens: markSnippets },
-});
+  }).use({
+    extensions: [inlineSnippet()],
+    tokenizer: { code: () => undefined },
+    hooks: { processAllTokens: (tokens) => markSnippets(marked, tokens) },
+  });
+  return marked;
+}
+
+/** A task item's tokens without its box, which Marked puts first, or first in its paragraph. */
+function withoutBox(tokens: Token[]): Token[] {
+  const [first, ...rest] = tokens;
+  if (first?.type === "checkbox") {
+    return rest;
+  }
+  if (first && "tokens" in first && first.tokens?.[0]?.type === "checkbox") {
+    return [{ ...first, tokens: first.tokens.slice(1) } as Token, ...rest];
+  }
+  return tokens;
+}
+
+const pasteMarkdownPlain = pasteMarked(false);
+const pasteMarkdownChecklists = pasteMarked(true);
 
 const htmlTag = /<\/?(?<name>[a-zA-Z][a-zA-Z0-9-]*)(?:"[^"]*"|'[^']*'|[^'">])*>/gu;
 
@@ -1005,9 +1049,10 @@ const snippetElements = new Set([
 /** The HTML in a paste that holds a snippet, which goes in as the text copied. */
 const snippets = new WeakSet<Tokens.HTML | Tokens.Tag>();
 
-function markSnippets(tokens: Token[] | TokensList) {
+function markSnippets(marked: Marked, tokens: Token[] | TokensList) {
   const html: (Tokens.HTML | Tokens.Tag)[] = [];
-  pasteMarked.walkTokens(tokens, (token) => {
+  // The callback returns nothing, so there is no promise to wait for.
+  void marked.walkTokens(tokens, (token) => {
     if (token.type === "html") {
       html.push(token as Tokens.HTML | Tokens.Tag);
     }
@@ -1075,8 +1120,10 @@ function knownElement(name: string) {
   return !tag.includes("-") && !(document.createElement(tag) instanceof HTMLUnknownElement);
 }
 
-export function pastedMarkdownToHtml(text: string) {
-  return pasteMarked.parse(text, { async: false }) as string;
+/** Markdown as HTML, read as pasted Markdown is, with task lists as checklists if `checkLists`. */
+export function pastedMarkdownToHtml(text: string, checkLists: boolean) {
+  const marked = checkLists ? pasteMarkdownChecklists : pasteMarkdownPlain;
+  return marked.parse(text, { async: false }) as string;
 }
 
 /**

@@ -24,8 +24,8 @@ function hasColours(style: string | Record<string, string>) {
 /** Whether a text node was pasted with its colours, which are checked against the editor's. */
 const pastedStyles = new WeakSet<TextNode>();
 
-/** Marks text as pasted, for its colours to be checked. */
-function markPasted(node: TextNode) {
+/** Marks text as pasted, for its colours to be checked. @internal */
+export function markPasted(node: TextNode) {
   pastedStyles.add(node);
 }
 
@@ -83,7 +83,8 @@ function canonicaliser(property: "color" | "background-color", allowed: readonly
 /**
  * Coloured text is drawn as a mark, as Lexxy draws it, so the colours are written out on the mark.
  * The highlight format follows whether the text has colours. Pasted colours are kept only where the
- * editor offers or permits them, under the editor's name for each colour.
+ * editor offers or permits them, under the editor's name for each colour. Text copied within the
+ * editor keeps its colours.
  */
 export function registerColours(
   editor: LexicalEditor,

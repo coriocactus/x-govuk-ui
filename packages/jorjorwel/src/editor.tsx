@@ -1,5 +1,6 @@
 "use client";
 
+import { GetClipboardDataExtension } from "@lexical/clipboard";
 import { CodeHighlightNode, CodeNode, registerCodeIndentation } from "@lexical/code-core";
 import {
   effect,
@@ -78,7 +79,7 @@ import {
   registerSelectionLabel,
   registerTripleClick,
 } from "./editor-behaviour";
-import { registerClipboard } from "./editor-clipboard";
+import { clipboardExports, registerClipboard } from "./editor-clipboard";
 import { registerCodeColours } from "./editor-code";
 import { htmlImports, registerColours } from "./editor-colours";
 import { $readFormat, type EditorFormat, noFormat } from "./editor-commands";
@@ -502,6 +503,7 @@ function editorSetup(
         configExtension(HistoryExtension, { delay: 1000 }),
         // A press selects a divider, which has the theme's `hrSelected` class while it is selected.
         ...(richText ? [HorizontalRuleExtension] : []),
+        configExtension(GetClipboardDataExtension, { $exportMimeType: clipboardExports }),
       ],
     }),
   };

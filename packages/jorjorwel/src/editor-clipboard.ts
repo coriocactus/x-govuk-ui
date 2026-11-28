@@ -1,4 +1,4 @@
-import { $insertDataTransferForRichText } from "@lexical/clipboard";
+import { $insertDataTransferForRichText, type ExportMimeTypeConfig } from "@lexical/clipboard";
 import { $generateNodesFromDOM } from "@lexical/html";
 import { $createLinkNode, $isLinkNode, $toggleLink } from "@lexical/link";
 import { $descendantsMatching, $findMatchingParent, mergeRegister } from "@lexical/utils";
@@ -6,6 +6,7 @@ import {
   $createLineBreakNode,
   $createParagraphNode,
   $createTextNode,
+  $getEditor,
   // biome-ignore lint/suspicious/noDeprecatedImports: Lexical deprecates only the generic overload, which this file does not call.
   $getNodeByKey,
   $getSelection,
@@ -25,6 +26,7 @@ import {
 import { safeStyle } from "x-govuk-ui/internal";
 import { attachmentState, keepsPasted } from "./editor-attachment-state";
 import { $isAttachmentNode, type AttachmentNode, EmbedNode } from "./editor-attachments";
+import { markPasted } from "./editor-colours";
 import { $insertAtCursor, $insertBesideNestedBlock } from "./editor-commands";
 import type { EditorLinkPaste, EditorMarkdownPaste } from "./editor-context";
 import {
@@ -45,6 +47,28 @@ type ClipboardOptions = {
   upload: (files: File[], altText?: string) => void;
   onLinkPaste: (paste: EditorLinkPaste) => void;
   onMarkdownPaste: (paste: EditorMarkdownPaste) => void;
+};
+
+const LEXICAL_TYPE = "application/x-lexical-editor";
+
+/** The Lexical JSON each editor last copied, cut or dragged out, whose colours are its own. */
+const copiedJson = new WeakMap<LexicalEditor, string>();
+
+/**
+ * How the editor writes its text for the clipboard and for a drag. It writes Lexical's JSON as
+ * Lexical does, and remembers it, so it can tell a paste of its own text from another Editor's.
+ * @internal
+ */
+export const clipboardExports: ExportMimeTypeConfig = {
+  [LEXICAL_TYPE]: [
+    (_selection, next) => {
+      const json = next();
+      if (json) {
+        copiedJson.set($getEditor(), json);
+      }
+      return json;
+    },
+  ],
 };
 
 /**
@@ -158,6 +182,11 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
     pasteDocument(doc);
   };
 
+  // Whether the paste under way is Lexical JSON that this editor did not copy, whose colours are
+  // checked. The paste handler sets it as it leaves the paste to Lexical. Lexical then inserts the
+  // JSON's nodes through SELECTION_INSERT_CLIPBOARD_NODES_COMMAND, whose handler reads it.
+  let foreignJson = false;
+
   /** Keeps the page where it is, as Safari scrolls to the top after a pasted attachment. */
   const uploadKeepingScroll = (files: File[], altText?: string) => {
     const { scrollX, scrollY } = window;
@@ -177,7 +206,7 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
           return false;
         }
         const types = [...data.types];
-        const lexical = types.includes("application/x-lexical-editor");
+        const lexical = types.includes(LEXICAL_TYPE);
         const inCode = editor.read(() => {
           const selection = $getSelection();
           return $isRangeSelection(selection) && $inCodeBlock(selection.anchor.getNode());
@@ -236,14 +265,12 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
           pasteDocument(parseHtml(html));
           return true;
         }
-        if (!options.attachments) {
-          return false;
-        }
-        if (files.length) {
+        if (options.attachments && files.length) {
           event.preventDefault();
           uploadKeepingScroll(files);
           return true;
         }
+        foreignJson = lexical && data.getData(LEXICAL_TYPE) !== copiedJson.get(editor);
         return false;
       },
       COMMAND_PRIORITY_NORMAL,
@@ -255,7 +282,8 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
       SELECTION_INSERT_CLIPBOARD_NODES_COMMAND,
       ({ nodes, selection }) => {
         $removeRefusedAttachments(editor, nodes);
-        $keepOnlyColours(nodes);
+        $keepOnlyColours(nodes, foreignJson);
+        foreignJson = false;
         if (!$isRangeSelection(selection)) {
           return false;
         }
@@ -298,10 +326,17 @@ function $removeRefusedAttachments(editor: LexicalEditor, nodes: LexicalNode[]) 
  * Leaves pasted text only its colours, as Rich text keeps them. Lexical's JSON keeps a text's whole
  * style, and Lexical draws every property in it. Any page can put JSON in the Editor's namespace on
  * the clipboard, in its own copy event, with a style that loads an image or covers the page.
+ *
+ * With `foreign`, the colours are checked against the ones the editor offers or permits, as pasted
+ * HTML's are. JSON from another Editor can hold colours this editor does not offer. Text that the
+ * editor copied itself keeps its colours, because its value can give it colours it does not offer.
  */
-function $keepOnlyColours(nodes: LexicalNode[]) {
+function $keepOnlyColours(nodes: LexicalNode[], foreign: boolean) {
   for (const node of $descendantsMatching(nodes, $isTextNode)) {
     node.setStyle(safeStyle(node.getStyle()));
+    if (foreign) {
+      markPasted(node);
+    }
   }
 }
 

@@ -1478,6 +1478,45 @@ test("the editor reads pasted and written HTML as meant", async ({
         ]),
       ),
     ).toEqual(["color"]);
+    // Text copied within the editor keeps its colours, even one the editor does not offer, which its
+    // value can hold.
+    await writeSource(frame, '<p>Paid <mark style="color: #00703c">in full</mark></p><p>Owed:</p>');
+    await selectText(document, "mark", 0, 7);
+    const own = await document.evaluate((element) => {
+      const transfer = new DataTransfer();
+      element.dispatchEvent(
+        new ClipboardEvent("copy", { clipboardData: transfer, bubbles: true, cancelable: true }),
+      );
+      return Object.fromEntries(transfer.types.map((type) => [type, transfer.getData(type)]));
+    });
+    await caretAtEnd(document, "p", 1);
+    await paste(document, own);
+    const kept =
+      '<p>Paid <mark style="color: #00703c">in full</mark></p><p>Owed:<mark style="color: #00703c">in full</mark>';
+    await expect(written).toHaveValue(`${kept}</p>`);
+    // Every Editor writes Lexical's data in the same namespace. Text copied from another Editor,
+    // which may offer other colours, keeps only the colours this editor offers or permits, in this
+    // editor's notation, as pasted HTML does.
+    await paste(document, {
+      "application/x-lexical-editor": JSON.stringify({
+        namespace: "x-govuk-ui-editor",
+        nodes: [
+          {
+            type: "text",
+            version: 1,
+            text: " today",
+            format: 0,
+            detail: 0,
+            mode: "normal",
+            style: "color: #00703c; background-color: rgb(255, 238, 128)",
+          },
+        ],
+      }),
+      "text/plain": " today",
+    });
+    await expect(written).toHaveValue(
+      `${kept}<mark style="background-color: #ffee80"> today</mark></p>`,
+    );
   }
   // A code block's HTML often ends with a newline, as Markdown renderers write it, which is no line
   // of its own. Read from the source, or pasted as Markdown, it adds no blank last line. A blank

@@ -265,8 +265,8 @@ export type EditorPromptProps = Omit<ComponentPropsWithRef<"div">, "children"> &
    */
   onlyAt?: string;
   /**
-   * Where the menu opens. `auto` opens it below the caret unless there is no space. `top` and
-   * `bottom` always open it above or below.
+   * Where the menu opens. `auto` opens it below the caret, unless it would run off the window there
+   * and there is more room above. `top` and `bottom` always open it above or below.
    */
   placement?: "auto" | "top" | "bottom";
   /** Shown when nothing matches. By default, the editor's `labels.nothingFound`. */
@@ -711,10 +711,10 @@ export function EditorPrompt({
     return mergeRegister(...registered);
   });
 
-  // The menu goes at the caret, below it, or above it when there is no space or it is told to.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: The menu is placed again once its suggestions give it a height.
+  // The menu goes at the caret, below or above it. It is placed once its first suggestions are
+  // drawn, because its height is 0 until then. Later suggestions keep its place, so it never jumps.
   useLayoutEffect(() => {
-    if (!open) {
+    if (!open || results === null) {
       return;
     }
     const root = editor.getRootElement();
@@ -734,9 +734,13 @@ export function EditorPrompt({
       rect = range.getBoundingClientRect();
     }
     const height = popup.current?.offsetHeight ?? 0;
+    // As in Lexxy, the menu goes above only when it would run off the window below, and there is
+    // more room above the caret than below it.
     const above =
       placement === "top" ||
-      (placement === "auto" && rect.bottom + height + 8 > window.innerHeight && rect.top > height);
+      (placement === "auto" &&
+        rect.bottom + height + 8 > window.innerHeight &&
+        rect.top > window.innerHeight - rect.bottom);
     setPlace(
       (previous) => previous ?? { x: rect.left, y: above ? rect.top - 4 : rect.bottom + 4, above },
     );

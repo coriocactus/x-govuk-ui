@@ -913,6 +913,10 @@ test("the editor's prompt mentions a member of the team, and pasted Markdown and
   playground,
 }) => {
   await open("editor");
+  // Without the code panel, the example runs to the window's bottom, where a prompt's menu meets
+  // it.
+  await page.getByRole("button", { name: "Hide code panel" }).click();
+  await expect(page.locator("#code-panel")).toBeHidden();
   const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
   const written = frame.locator('input[name="notes"]');
   // @ opens the team, filtered by the start of the typed words, with the first one highlighted.
@@ -948,14 +952,27 @@ test("the editor's prompt mentions a member of the team, and pasted Markdown and
   );
   await page.keyboard.press("Escape");
   await expect(team).toHaveCount(0);
+  // In a window too short for the example, the caret is about 150px from the window's bottom. The
+  // menu would run off the window below, so it opens above, where there is more room, though not
+  // room for all of it. It keeps its place as typing filters it, so its bottom edge stays still.
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: viewport.width, height: 440 });
+  const line = (await document.locator("p").first().boundingBox())!;
+  const emoji = page.getByRole("listbox", { name: "Emoji" });
+  const emojiMenu = page.locator(".x-govuk-ui-editor-prompt", { has: emoji });
+  const menuBottom = () => emojiMenu.evaluate((menu) => menu.getBoundingClientRect().bottom);
   // A prompt can put in text, such as an emoji found by its name.
-  await page.keyboard.type(" :thu");
-  await expect(page.getByRole("listbox", { name: "Emoji" }).getByRole("option")).toHaveText([
-    "👍 Thumbs up",
-    "👎 Thumbs down",
-  ]);
+  await page.keyboard.type(" :");
+  await expect(emoji.getByRole("option")).toHaveCount(14);
+  await expect(emojiMenu).toHaveAttribute("data-above", "true");
+  const opened = await menuBottom();
+  expect(opened).toBeLessThan(line.y + line.height);
+  await page.keyboard.type("thu");
+  await expect(emoji.getByRole("option")).toHaveText(["👍 Thumbs up", "👎 Thumbs down"]);
+  expect(await menuBottom()).toBeCloseTo(opened, 0);
   await page.keyboard.press("Enter");
   await expect(written).toHaveValue(/@ 👍 about it\./u);
+  await page.setViewportSize(viewport);
   // Pasted plain text is read as Markdown, and a bare web address as a link.
   await caretAtEnd(document, "p", 1);
   await page.keyboard.press("Enter");

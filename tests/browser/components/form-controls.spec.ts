@@ -1013,6 +1013,95 @@ test("the editor's prompt mentions a member of the team, and pasted Markdown and
   );
 });
 
+test("closing punctuation chooses the prompt's highlighted suggestion, and follows it", async ({
+  browserName,
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  const team = page.getByRole("listbox", { name: "Team members" });
+  const emoji = page.getByRole("listbox", { name: "Emoji" });
+  const mention = (value: string, label: string) =>
+    `<span data-mention="person" data-value="${value}">${label}</span>`;
+  await writeSource(frame, "<p>Ask</p>");
+  await caretAtEnd(document, "p");
+  // The punctuation goes straight after the mention, so an apostrophe makes it possessive.
+  await page.keyboard.type(" @Bon");
+  await expect(team.getByRole("option")).toHaveText(["Bonar Law caseworker"]);
+  await page.keyboard.type(".");
+  await expect(team).toHaveCount(0);
+  await page.keyboard.type(" @Stan");
+  await expect(team.getByRole("option")).toHaveText(["Stanley Baldwin team leader"]);
+  await page.keyboard.type("'s turn");
+  // A curly apostrophe chooses too. Playwright types one with no key event, so a script presses it.
+  await page.keyboard.type(" @Nev");
+  await expect(team.getByRole("option")).toHaveText(["Neville Chamberlain caseworker"]);
+  await document.dispatchEvent("keydown", { key: "’", bubbles: true, cancelable: true });
+  await expect(team).toHaveCount(0);
+  await page.keyboard.type("s");
+  // Another prompt's trigger chooses, but a prompt's own trigger starts a new search.
+  await page.keyboard.type(" @Ram");
+  await expect(team.getByRole("option")).toHaveText(["Ramsay MacDonald decision maker"]);
+  await page.keyboard.type(":");
+  await expect(team).toHaveCount(0);
+  await page.keyboard.type(" :thu");
+  await expect(emoji.getByRole("option")).toHaveText(["👍 Thumbs up", "👎 Thumbs down"]);
+  await page.keyboard.type(":");
+  await expect(emoji.getByRole("option")).toHaveCount(14);
+  await page.keyboard.press("Escape");
+  // Punctuation pressed with Control is a shortcut, which chooses nothing. AltGr, which Windows
+  // reports as Control and Alt, types punctuation, which chooses. WebKit drops AltGr from an event
+  // made by a script.
+  await page.keyboard.type(" @Bon");
+  await expect(team.getByRole("option")).toHaveText(["Bonar Law caseworker"]);
+  await page.keyboard.press("Control+,");
+  if (browserName === "webkit") {
+    await page.keyboard.type(";");
+  } else {
+    await document.dispatchEvent("keydown", {
+      key: ";",
+      ctrlKey: true,
+      altKey: true,
+      modifierAltGraph: true,
+      bubbles: true,
+      cancelable: true,
+    });
+  }
+  await expect(team).toHaveCount(0);
+  // With nothing to choose, the menu closes and the punctuation is typed.
+  await page.keyboard.type(" @Pitt");
+  await expect(team).toHaveText("Nothing found");
+  await page.keyboard.type(",");
+  await expect(team).toHaveCount(0);
+  // The menu's list can lag behind fast typing. Each script types letters and presses a comma at
+  // once, before React shows the list for the letters. The list still highlights Neville
+  // Chamberlain, as it does for an empty search. The comma chooses him only where he matches the
+  // letters. A comma that a script presses types nothing, so the search goes on with the letters.
+  const typeAndComma = (letters: string) =>
+    document.evaluate((element, letters) => {
+      window.document.execCommand("insertText", false, letters);
+      element.dispatchEvent(
+        new KeyboardEvent("keydown", { key: ",", bubbles: true, cancelable: true }),
+      );
+    }, letters);
+  await page.keyboard.type(" @");
+  await expect(team.getByRole("option")).toHaveCount(4);
+  await typeAndComma("Ra");
+  await expect(team.getByRole("option")).toHaveText(["Ramsay MacDonald decision maker"]);
+  await page.keyboard.type(",");
+  await expect(team).toHaveCount(0);
+  await page.keyboard.type(" @");
+  await expect(team.getByRole("option")).toHaveCount(4);
+  await typeAndComma("Nev");
+  await expect(team).toHaveCount(0);
+  await expect(written).toHaveValue(
+    `<p>Ask ${mention("law", "Bonar Law")}. ${mention("baldwin", "Stanley Baldwin")}'s turn ${mention("chamberlain", "Neville Chamberlain")}’s ${mention("macdonald", "Ramsay MacDonald")}: :thu: ${mention("law", "Bonar Law")}; @Pitt, ${mention("macdonald", "Ramsay MacDonald")}, ${mention("chamberlain", "Neville Chamberlain")},</p>`,
+  );
+});
+
 test("the editor reads pasted and written HTML as meant, in quotations and code blocks", async ({
   browserName,
   page,

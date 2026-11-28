@@ -277,12 +277,17 @@ export type EditorPromptProps = Omit<ComponentPropsWithRef<"div">, "children"> &
   renderMention?: (mention: { value: string; label: string }) => ReactNode;
 };
 
-/** Text as it is compared, in lower case, without its accents. */
+/**
+ * Text as it is compared, in lower case, without its accents, and with a straight apostrophe for
+ * each curly one or modifier letter apostrophe. Keyboards that make quotes curly type ’, and some
+ * languages write names with ʼ.
+ */
 const normalise = (text: string) =>
   text
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/gu, "");
+    .replace(/[\u0300-\u036f]/gu, "")
+    .replace(/[’ʼ‘]/gu, "'");
 
 /** Where a search starts a word in text, or -1 where it starts none. */
 export function matchPosition(text: string, query: string) {
@@ -294,6 +299,38 @@ export function matchPosition(text: string, query: string) {
     new RegExp(`(?<![\\p{L}\\p{N}])${wanted.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}`, "u"),
   );
   return match?.index ?? -1;
+}
+
+/** Whether a search starts a word in a suggestion's label or its `search`. */
+const matches = (item: EditorPromptItem, query: string) =>
+  [item.label, item.search ?? ""].some((text) => matchPosition(text, query) >= 0);
+
+/** The punctuation that chooses the highlighted suggestion, and is typed after it. */
+const CLOSING = [",", ".", "!", "?", ";", ":", ")", "'", "’"];
+
+/**
+ * Whether punctuation typed after a prompt's search chooses the highlighted suggestion, as in
+ * Lexxy. The menu's list can lag behind the typing, as React shows it a moment later and a
+ * service's search waits for a pause. A list found for the typed search is trusted, as a service's
+ * search may match on other words. A list found for an older search is trusted only if its
+ * highlighted suggestion matches the typed search. The punctuation chooses nothing where it
+ * continues any of the `candidates`, as a full stop after "H" continues "H. H. Asquith". The
+ * `candidates` are every suggestion the list was found from, beyond the 100 that the menu shows.
+ * @internal
+ */
+export function punctuationChooses(
+  punctuation: string,
+  query: string,
+  menu: {
+    highlighted: EditorPromptItem;
+    shownFor: string;
+    candidates: readonly EditorPromptItem[];
+  },
+) {
+  return (
+    (menu.shownFor === query || matches(menu.highlighted, query)) &&
+    !menu.candidates.some((item) => matches(item, query + punctuation))
+  );
 }
 
 /** The most suggestions a menu shows. */
@@ -347,9 +384,11 @@ function $queryAt(trigger: string, spaces: boolean) {
 /**
  * A prompt, such as for mentions or commands, after Lexxy's. Typing its trigger at the start of a
  * line or after a space opens a menu of suggestions at the caret, which typing filters. Up and Down
- * move through them. Enter, Tab or Space chooses one. A comma also chooses one, and is typed after
- * it. Escape closes the menu. Focus stays in the document throughout, and screen readers hear the
- * highlighted suggestion. The suggestions come from `items`, or from a service's `search`.
+ * move through them. Enter, Tab or Space chooses one. Closing punctuation, such as a comma, a full
+ * stop or an apostrophe, also chooses one, and is typed straight after it. It searches on instead
+ * where it continues a suggestion, and the prompt's own trigger starts a new search. Escape closes
+ * the menu. Focus stays in the document throughout, and screen readers hear the highlighted
+ * suggestion. The suggestions come from `items`, or from a service's `search`.
  */
 export function EditorPrompt({
   trigger,
@@ -374,6 +413,8 @@ export function EditorPrompt({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<readonly EditorPromptItem[] | null>(null);
+  // The search that the results were found for, which can be older than the search typed.
+  const [shownFor, setShownFor] = useState("");
   const [active, setActive] = useState(0);
   const [place, setPlace] = useState<{ x: number; y: number; above: boolean } | null>(null);
   const popup = useRef<HTMLDivElement>(null);
@@ -382,7 +423,9 @@ export function EditorPrompt({
   const viewport = useRef<HTMLDivElement>(null);
   const viewportRef = useMergedRef(viewport, followHighlight);
   const loaded = useRef<readonly EditorPromptItem[] | null>(null);
-  const state = useLatest({ open, results, active, query });
+  // Every suggestion the results were found from, of which the menu shows the first 100.
+  const candidates = useRef<readonly EditorPromptItem[]>([]);
+  const state = useLatest({ open, results, shownFor, active, query });
   const settings = useLatest({ trigger, spaceInSearch, onlyAt, insert, name, items, search });
 
   useEffect(() => {
@@ -432,7 +475,10 @@ export function EditorPrompt({
         made = $inlineNodesFromHtml(editor, item.html);
       }
       const head = styled(text.slice(0, at.start));
-      const tail = styled(`${after}${rest || " "}`);
+      // Punctuation goes straight after the suggestion, as in "Stanley Baldwin's". With nothing
+      // after it, a space follows the suggestion, for the caret to go after.
+      const following = `${after}${rest}`;
+      const tail = styled(following || " ");
       node.replace(head);
       let previous: LexicalNode = head;
       for (const each of made) {
@@ -442,7 +488,7 @@ export function EditorPrompt({
       if (!head.getTextContent()) {
         head.remove();
       }
-      const offset = after.length + (rest ? 0 : 1);
+      const offset = following ? after.length : 1;
       tail.select(offset, offset);
     });
     editor.focus();
@@ -521,35 +567,37 @@ export function EditorPrompt({
         .slice(0, most)
         .map(({ item }) => item);
     };
-    const show = (found: readonly EditorPromptItem[]) => {
+    const show = (all: readonly EditorPromptItem[], found = filter(all)) => {
       if (controller.signal.aborted) {
         return;
       }
+      candidates.current = all;
       setResults(found);
+      setShownFor(query);
       setActive(0);
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
     if (find) {
       timer = setTimeout(() => {
         find(query, controller.signal).then(
-          (found) => show(found.slice(0, most)),
+          (found) => show(found, found.slice(0, most)),
           () => {},
         );
       }, SEARCH_MS);
     } else if (typeof source === "function") {
       if (loaded.current) {
-        show(filter(loaded.current));
+        show(loaded.current);
       } else {
         source().then(
           (all) => {
             loaded.current = all;
-            show(filter(all));
+            show(all);
           },
           () => show([]),
         );
       }
     } else {
-      show(filter(source ?? []));
+      show(source ?? []);
     }
     return () => {
       controller.abort();
@@ -608,11 +656,30 @@ export function EditorPrompt({
       editor.registerCommand(
         KEY_DOWN_COMMAND,
         (event) => {
-          if (event.key !== ",") {
+          // AltGr, which Windows reports as Control and Alt, types punctuation. Control or Command
+          // without it makes a shortcut.
+          const shortcut = (event.ctrlKey || event.metaKey) && !event.getModifierState("AltGraph");
+          // The trigger starts a new search, as the search runs from the last trigger.
+          if (!CLOSING.includes(event.key) || event.key === trigger || shortcut) {
+            return false;
+          }
+          const highlighted = chosen();
+          if (!highlighted) {
+            close();
+            return false;
+          }
+          // The search as the document has it now, which React's state can lag behind.
+          const typed = $queryAt(trigger, spaceInSearch)?.query ?? "";
+          const menu = {
+            highlighted,
+            shownFor: state.current.shownFor,
+            candidates: candidates.current,
+          };
+          if (!punctuationChooses(event.key, typed, menu)) {
             return false;
           }
           event.preventDefault();
-          choose(chosen(), ",");
+          choose(highlighted, event.key);
           return true;
         },
         COMMAND_PRIORITY_CRITICAL,

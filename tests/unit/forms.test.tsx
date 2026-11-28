@@ -111,7 +111,7 @@ import {
   visibleValues,
 } from "../../packages/core/src/tree-data";
 import { controlIcons } from "../../packages/jorjorwel/src/editor-controls";
-import { matchPosition } from "../../packages/jorjorwel/src/editor-prompt";
+import { matchPosition, punctuationChooses } from "../../packages/jorjorwel/src/editor-prompt";
 
 test("input connects labels, hints, errors and caller descriptions", () => {
   const html = renderToStaticMarkup(
@@ -1044,6 +1044,42 @@ test("a prompt finds what is typed where its words start, as Lexxy's does", () =
   expect(matchPosition("Neville Chamberlain", "ham")).toBe(-1);
   expect(matchPosition("Zoë Brown", "zoe")).toBe(0);
   expect(matchPosition("Anything", "")).toBe(0);
+  // Curly apostrophes and the modifier letter apostrophe match a straight one.
+  for (const typed of ["baldwin’s", "baldwinʼs", "baldwin‘s"]) {
+    expect(matchPosition("Stanley Baldwin's team", typed)).toBe(8);
+  }
+});
+
+test("closing punctuation chooses a prompt's highlighted suggestion, unless it continues one", () => {
+  // The Editor example's team, and a team named after one of them.
+  const chamberlain = {
+    value: "chamberlain",
+    label: "Neville Chamberlain",
+    search: "Neville Chamberlain caseworker",
+  };
+  const baldwin = {
+    value: "baldwin",
+    label: "Stanley Baldwin",
+    search: "Stanley Baldwin team leader",
+  };
+  const team = [chamberlain, baldwin, { value: "baldwin-team", label: "Stanley Baldwin's team" }];
+  const found = (highlighted: typeof baldwin, shownFor: string) => ({
+    highlighted,
+    shownFor,
+    candidates: team,
+  });
+  // A list found for what was typed is trusted, as a service's search may match on other words.
+  expect(punctuationChooses(",", "Stan", found(baldwin, "Stan"))).toBe(true);
+  expect(punctuationChooses(",", "boss", found(baldwin, "boss"))).toBe(true);
+  // A list found for an older search is trusted only where its highlighted suggestion matches.
+  expect(punctuationChooses(",", "Stan", found(chamberlain, ""))).toBe(false);
+  expect(punctuationChooses(",", "Nev", found(chamberlain, ""))).toBe(true);
+  // Punctuation that continues a suggestion keeps searching, typed straight or curly.
+  expect(punctuationChooses("'", "Baldwin", found(baldwin, "Baldwin"))).toBe(false);
+  expect(punctuationChooses("’", "Baldwin", found(baldwin, "Baldwin"))).toBe(false);
+  expect(punctuationChooses(".", "Baldwin", found(baldwin, "Baldwin"))).toBe(true);
+  // Punctuation straight after the trigger chooses too, as no suggestion starts with it.
+  expect(punctuationChooses("'", "", found(chamberlain, ""))).toBe(true);
 });
 
 test("dates, passwords, counts, uploads, search and comboboxes follow GOV.UK's names and ids", () => {

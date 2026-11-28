@@ -67,11 +67,11 @@
 }
 /* They stay borderless under the pointer and while open, where a field would darken its border. */
 .x-govuk-ui-calendar-select
-.x-govuk-ui-select-trigger.x-govuk-ui-input:is(
-  :hover,
-  [data-popup-open],
-  :focus:not(:focus-visible)
-) {
+  .x-govuk-ui-select-trigger.x-govuk-ui-input:is(
+    :hover,
+    [data-popup-open],
+    :focus:not(:focus-visible)
+  ) {
   border-color: transparent;
 }
 .x-govuk-ui-calendar-select .x-govuk-ui-select-trigger:is(:hover, [data-popup-open]) {

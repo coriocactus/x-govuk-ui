@@ -468,6 +468,7 @@ export function CalloutContent({
       ".x-govuk-ui-callout-title, .x-govuk-ui-callout-description",
     );
     const timer = setTimeout(
+      // biome-ignore lint/performance/useDomNodeTextContent: The region repeats the words as shown, without any part hidden by CSS.
       () => setHeard([...words].map((part) => (part as HTMLElement).innerText).join(". ")),
       150,
     );

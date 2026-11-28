@@ -450,7 +450,7 @@ export function EditorPrompt({
   // The trigger, typed where it is allowed, opens the menu. Once open, the menu follows the caret's
   // search, and closes when the caret leaves it.
   useEffect(() => {
-    // biome-ignore lint/nursery/useUnicodeRegex: The u flag would reject a service's onlyAt that is valid without it.
+    // biome-ignore lint/style/useUnicodeRegex: The u flag would reject a service's onlyAt that is valid without it.
     const pattern = () => new RegExp(`(?:${settings.current.onlyAt})$`);
     return editor.registerUpdateListener(({ editorState, tags }) => {
       if (tags.has(HISTORIC_TAG)) {

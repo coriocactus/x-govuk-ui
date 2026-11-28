@@ -78,7 +78,7 @@
    tick down to its foot, over the rail that its item draws, and the stretch of rail above the tick
    below draws the rest. */
 .x-govuk-ui-timeline-item[data-highlighted]:not(:has(+ [data-highlighted]))
-> .x-govuk-ui-timeline-event::before,
+  > .x-govuk-ui-timeline-event::before,
 .x-govuk-ui-timeline-item:not([data-highlighted]):has(+ [data-highlighted])
   > .x-govuk-ui-timeline-event::before {
   content: "";
@@ -99,7 +99,7 @@
    beneath the event's foot, so their background reaches that far beneath the box it is drawn in.
    The stretch of rail above that tick counts up from it too, so the two meet in step. */
 .x-govuk-ui-timeline-item[data-highlighted]:not(:has(+ [data-highlighted]))
-> .x-govuk-ui-timeline-event::before,
+  > .x-govuk-ui-timeline-event::before,
 .x-govuk-ui-timeline-item[data-highlighted] + :not([data-highlighted])::before {
   background-image: repeating-linear-gradient(
     to top,

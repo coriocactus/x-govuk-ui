@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
     "ignoreUnknown": true,
@@ -14,6 +14,7 @@
     ]
   },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "markdown": { "formatter": { "enabled": false } },
   "linter": {
     "enabled": true,
     "rules": {
@@ -23,32 +24,47 @@
           "level": "error",
           "options": { "hooks": [{ "name": "useLatest", "stableResult": true }] }
         },
+        "noComponentHookFactories": "error",
         "noGlobalDirnameFilename": "error",
+        "noJsxNamespace": "error",
         "noNestedComponentDefinitions": "error",
+        "noPlaywrightMissingAwait": "error",
         "noPrivateImports": "error",
         "noReactPropAssignments": "error",
         "noUnusedInstantiation": "error",
         "useJsonImportAttributes": "error",
+        "usePlaywrightValidDescribeCallback": "error",
         "useSingleJsDocAsterisk": "error"
       },
       "suspicious": {
         "noAlert": "error",
         "noConstantBinaryExpressions": "error",
         "noDuplicatedSpreadProps": "error",
+        "noDuplicateSelectors": "error",
         "noDuplicateTestHooks": "error",
         "noExportsInTest": "error",
         "noForIn": "error",
+        "noIdenticalTestTitle": "error",
         "noImportCycles": "error",
+        "noJsxLeakedDollar": "error",
+        "noLoopFunc": "error",
         "noMisplacedAssertion": "error",
         "noNestedPromises": "error",
         "noParametersOnlyUsedInRecursion": "error",
+        "noPlaywrightForceOption": "error",
+        "noPlaywrightNetworkidle": "error",
+        "noPlaywrightPagePause": "error",
+        "noPlaywrightWaitForNavigation": "error",
+        "noPlaywrightWaitForTimeout": "error",
         "noReactForwardRef": "error",
+        "noReactStringRefs": "error",
         "noReturnAssign": "error",
         "noUnassignedVariables": "error",
         "noUnknownAttribute": "error",
         "noUnusedExpressions": "error",
         "noVar": "error",
         "useErrorMessage": "error",
+        "useExpect": "error",
         "useNumberToFixedDigitsArgument": "error",
         "useStaticResponseMethods": "error"
       },
@@ -66,6 +82,9 @@
         "noNegationElse": "error",
         "noParameterAssign": "error",
         "noParameterProperties": "error",
+        "noPlaywrightElementHandle": "error",
+        "noPlaywrightEval": "error",
+        "noPlaywrightWaitForSelector": "error",
         "noShoutyConstants": "error",
         "noSubstr": "error",
         "noUnusedTemplateLiteral": "error",
@@ -82,12 +101,18 @@
         "useConsistentMemberAccessibility": "error",
         "useConsistentMethodSignatures": "error",
         "useConsistentObjectDefinitions": "error",
+        "useConsistentTestIt": {
+          "level": "error",
+          "options": { "function": "test", "withinDescribe": "test" }
+        },
         "useConsistentTypeDefinitions": { "level": "error", "options": { "style": "type" } },
         "useDefaultParameterLast": "error",
         "useErrorCause": "error",
         "useForOf": "error",
         "useFragmentSyntax": "error",
         "useGroupedAccessorPairs": "error",
+        "useImportsFirst": "error",
+        "useNamedCaptureGroup": "error",
         "useNumberNamespace": "error",
         "useNumericSeparators": "error",
         "useObjectSpread": "error",
@@ -95,81 +120,57 @@
           "level": "error",
           "options": { "checkAllProperties": true }
         },
+        "useReduceTypeParameter": "error",
         "useShorthandAssign": "error",
         "useSingleVarDeclarator": "error",
         "useSpreadOverApply": "error",
         "useSymbolDescription": "error",
+        "useTestHooksInOrder": "error",
+        "useTestHooksOnTop": "error",
         "useThrowNewError": "error",
         "useThrowOnlyError": "error",
-        "useTrimStartEnd": "error"
+        "useTrimStartEnd": "error",
+        "useUnicodeRegex": "error"
       },
       "complexity": {
         "noImportantStyles": "off",
         "noExcessiveNestedTestSuites": "error",
         "noForEach": "error",
         "noImplicitCoercions": "error",
+        "noPlaywrightUselessAwait": "error",
         "noRedundantDefaultExport": "error",
+        "noUnnecessaryTemplateExpression": "error",
         "noUselessCatchBinding": "error",
         "noUselessReturn": "error",
         "noUselessStringConcat": "error",
         "noUselessUndefined": "error",
         "useArrayFind": "error",
+        "useArraySome": "error",
+        "useRegexpTest": "error",
         "useWhile": "error"
       },
       "performance": {
         "noReExportAll": "error"
       },
       "nursery": {
-        "noComponentHookFactories": "error",
-        "noDuplicateSelectors": "error",
         "noExtendNative": "error",
         "noFloatingPromises": "error",
-        "noIdenticalTestTitle": "error",
         "noInvalidFileInputAccept": "error",
-        "noJsxLeakedDollar": "error",
-        "noJsxNamespace": "error",
-        "noLoopFunc": "error",
         "noMeaninglessVoidOperator": "error",
         "noMisusedPromises": "error",
         "noNegationInEqualityCheck": "error",
         "noNonScalableViewport": "error",
         "noObsoleteTags": "error",
-        "noPlaywrightElementHandle": "error",
-        "noPlaywrightEval": "error",
-        "noPlaywrightForceOption": "error",
-        "noPlaywrightMissingAwait": "error",
-        "noPlaywrightNetworkidle": "error",
-        "noPlaywrightPagePause": "error",
-        "noPlaywrightUselessAwait": "error",
-        "noPlaywrightWaitForNavigation": "error",
-        "noPlaywrightWaitForSelector": "error",
-        "noPlaywrightWaitForTimeout": "error",
-        "noReactStringRefs": "error",
         "noSelfImport": "error",
-        "noUnnecessaryTemplateExpression": "error",
         "noUnsafePlusOperands": "error",
         "noUselessTypeConversion": "error",
-        "useArraySome": "error",
         "useAwaitThenable": "error",
         "useBetterDomTraversing": "error",
-        "useConsistentTestIt": {
-          "level": "error",
-          "options": { "function": "test", "withinDescribe": "test" }
-        },
         "useExhaustiveSwitchCases": "error",
-        "useExpect": "error",
-        "useImportsFirst": "error",
         "useIncludes": "error",
-        "useNamedCaptureGroup": "error",
         "useNamedLayer": "error",
-        "usePlaywrightValidDescribeCallback": "error",
         "usePromiseRejectErrors": "error",
-        "useReduceTypeParameter": "error",
-        "useRegexpExec": "error",
-        "useRegexpTest": "error",
-        "useTestHooksInOrder": "error",
-        "useTestHooksOnTop": "error",
-        "useUnicodeRegex": "error"
+        "useRegexpExec": "error"
       }
     }
   },
@@ -197,7 +198,7 @@
       "includes": ["tests/**"],
       "linter": {
         "rules": {
-          "nursery": {
+          "correctness": {
             "noComponentHookFactories": "off"
           }
         }

@@ -37,27 +37,27 @@
 /* A part that sits in a line of text, such as a Tag, a link or a button, keeps its own width, as in
    a page's column. A column of flex items would stretch it across. */
 .x-govuk-ui-stack
-> :where(
-  a,
-  abbr,
-  b,
-  button,
-  code,
-  em,
-  i,
-  img,
-  kbd,
-  mark,
-  q,
-  s,
-  small,
-  span,
-  strong,
-  sub,
-  sup,
-  time,
-  u
-) {
+  > :where(
+    a,
+    abbr,
+    b,
+    button,
+    code,
+    em,
+    i,
+    img,
+    kbd,
+    mark,
+    q,
+    s,
+    small,
+    span,
+    strong,
+    sub,
+    sup,
+    time,
+    u
+  ) {
   align-self: flex-start;
 }
 /* A Skeleton's text and block stand in for content as wide as the column, so they fill it, where a

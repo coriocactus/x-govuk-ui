@@ -42,6 +42,7 @@ export function readableText(element: HTMLElement | null) {
   for (const part of skipped) {
     part.style.display = "none";
   }
+  // biome-ignore lint/performance/useDomNodeTextContent: innerText leaves out the parts hidden above, as textContent would not.
   const text = element.innerText;
   skipped.forEach((part, index) => {
     part.style.display = displays[index] ?? "";

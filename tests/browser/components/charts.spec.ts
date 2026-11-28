@@ -100,6 +100,7 @@ test("a chart set shares one scale, one key and one pointer, and its panels keep
   await page.mouse.move(panel.x + panel.width * 0.6, panel.y + panel.height / 2);
   await expect(frame.locator(".x-govuk-ui-chart-tooltip")).toHaveCount(4);
   await expect(frame.locator(".x-govuk-ui-chart-tooltip-label").first()).toHaveText(
+    // biome-ignore lint/performance/useDomNodeTextContent: This is Playwright's innerText, not the element's.
     await frame.locator(".x-govuk-ui-chart-tooltip-label").last().innerText(),
   );
   await frame.getByText("Show the figures as tables").click();

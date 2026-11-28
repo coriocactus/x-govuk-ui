@@ -45,9 +45,10 @@
    GOV.UK's focus below wins over each of them, as a keyboard user needs while the pointer rests on
    the tree. */
 :where(
-  .x-govuk-ui-tree:not([aria-disabled="true"])
-    .x-govuk-ui-tree-row:hover:not(:has(> button.x-govuk-ui-tree-toggle:hover))
-) > .x-govuk-ui-tree-content {
+    .x-govuk-ui-tree:not([aria-disabled="true"])
+      .x-govuk-ui-tree-row:hover:not(:has(> button.x-govuk-ui-tree-toggle:hover))
+  )
+  > .x-govuk-ui-tree-content {
   background: var(--x-govuk-ui-secondary);
 }
 :where(.x-govuk-ui-tree-item[data-selected] > .x-govuk-ui-tree-row) > .x-govuk-ui-tree-content {

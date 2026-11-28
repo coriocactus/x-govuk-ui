@@ -385,6 +385,7 @@ export function Tour({
     const words = [
       ...card.querySelectorAll(".x-govuk-ui-callout-title, .x-govuk-ui-callout-description"),
     ]
+      // biome-ignore lint/performance/useDomNodeTextContent: The region repeats the words as shown, without any part hidden by CSS.
       .map((part) => (part as HTMLElement).innerText)
       .join(". ");
     setHeard(`${stepLabel(step + 1, steps.length)}. ${words}`);

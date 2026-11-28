@@ -87,8 +87,9 @@
 }
 /* Consecutive bubbles from the user read as one run, as in a Bubble group. */
 .x-govuk-ui-conversation-message-row[data-role="user"]:has(
-  + .x-govuk-ui-conversation-message-row[data-role="user"]
-) .x-govuk-ui-conversation-message {
+    + .x-govuk-ui-conversation-message-row[data-role="user"]
+  )
+  .x-govuk-ui-conversation-message {
   margin-bottom: 6px;
 }
 .x-govuk-ui-conversation-message-row[data-role="user"]

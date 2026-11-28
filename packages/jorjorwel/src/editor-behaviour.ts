@@ -510,15 +510,46 @@ export function registerDecoratorSelection(editor: LexicalEditor) {
         undrawn ||= elsewhere();
       }
     }),
+    // Tab back to the document, such as from the toolbar after a control run by a key, finds the
+    // page's selection where the browser moved it. The next key would act there, and over a
+    // selection it would delete words that users never selected. The editor's own selection is
+    // drawn instead. Focus that comes any other way keeps the page's selection, which a press or a
+    // script has just set.
     editor.registerRootListener((root) => {
       if (!root) {
         return;
       }
-      const focus = () => {
-        undrawn = false;
+      const page = root.ownerDocument;
+      let tabbed = false;
+      const key = (event: KeyboardEvent) => {
+        tabbed = event.key === "Tab";
       };
+      const press = () => {
+        tabbed = false;
+      };
+      const focus = () => {
+        if (undrawn && tabbed) {
+          editor.update(
+            () => {
+              const selection = $getSelection();
+              if (selection) {
+                $setSelection(selection.clone());
+              }
+            },
+            { discrete: true },
+          );
+        }
+        undrawn = false;
+        tabbed = false;
+      };
+      page.addEventListener("keydown", key, true);
+      page.addEventListener("pointerdown", press, true);
       root.addEventListener("focus", focus);
-      return () => root.removeEventListener("focus", focus);
+      return () => {
+        page.removeEventListener("keydown", key, true);
+        page.removeEventListener("pointerdown", press, true);
+        root.removeEventListener("focus", focus);
+      };
     }),
     // Chrome sends the caret out of the editor when Up is pressed on Lexical's own caret beside a
     // decorator at the top. It goes to whatever is above. Down at the bottom sends it below.

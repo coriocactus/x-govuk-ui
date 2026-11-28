@@ -969,6 +969,43 @@ test("the editor's block controls leave the caret and the selection where they w
   await expect(written).toHaveValue(/^<h4>Visit on the 4 October<\/h4>/u);
 });
 
+test("the editor keeps the caret where it was for Tab back from a control run by a key", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const written = frame.locator('input[name="notes"]');
+  // Bold, run by a key over words on two lines, leaves them selected for Tab back, so typing
+  // replaces only them.
+  await writeSource(frame, "<p>Hello there world</p><p>Second line here</p>");
+  await document.evaluate((element) => {
+    const [first, second] = [...element.querySelectorAll("p")].map(
+      (line) => window.document.createTreeWalker(line, NodeFilter.SHOW_TEXT).nextNode()!,
+    );
+    window.getSelection()!.setBaseAndExtent(first!, 6, second!, 6);
+  });
+  await settled(document);
+  await toolbar.getByRole("button", { name: "Bold" }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(document).toBeFocused();
+  await page.keyboard.type("X");
+  await expect(written).toHaveValue("<p>Hello <strong>X</strong> line here</p>");
+  // A quotation, run by a key with the caret in the middle of a line, leaves the caret there.
+  await selectText(document, "p", 2, 2);
+  await toolbar.getByRole("button", { name: "Quotation" }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(document).toBeFocused();
+  await page.keyboard.type("y");
+  await expect(written).toHaveValue(
+    "<blockquote><p>Heyllo <strong>X</strong> line here</p></blockquote>",
+  );
+});
+
 test("the editor gives the caret back where it was after the formatting menu or a colour", async ({
   page,
   frame,

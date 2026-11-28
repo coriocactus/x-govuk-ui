@@ -22,6 +22,7 @@ import {
   type RangeSelection,
   SELECTION_INSERT_CLIPBOARD_NODES_COMMAND,
 } from "lexical";
+import { safeStyle } from "x-govuk-ui/internal";
 import { attachmentState, keepsPasted } from "./editor-attachment-state";
 import { $isAttachmentNode, type AttachmentNode, EmbedNode } from "./editor-attachments";
 import { $insertAtCursor, $insertBesideNestedBlock } from "./editor-commands";
@@ -254,6 +255,7 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
       SELECTION_INSERT_CLIPBOARD_NODES_COMMAND,
       ({ nodes, selection }) => {
         $removeRefusedAttachments(editor, nodes);
+        $keepOnlyColours(nodes);
         if (!$isRangeSelection(selection)) {
           return false;
         }
@@ -290,6 +292,17 @@ function $removeRefusedAttachments(editor: LexicalEditor, nodes: LexicalNode[]) 
     node.remove();
   }
   nodes.splice(0, nodes.length, ...nodes.filter((node) => !refused.has(node)));
+}
+
+/**
+ * Leaves pasted text only its colours, as Rich text keeps them. Lexical's JSON keeps a text's whole
+ * style, and Lexical draws every property in it. Any page can put JSON in the Editor's namespace on
+ * the clipboard, in its own copy event, with a style that loads an image or covers the page.
+ */
+function $keepOnlyColours(nodes: LexicalNode[]) {
+  for (const node of $descendantsMatching(nodes, $isTextNode)) {
+    node.setStyle(safeStyle(node.getStyle()));
+  }
 }
 
 /**

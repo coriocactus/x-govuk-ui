@@ -1419,6 +1419,36 @@ test("the editor reads pasted and written HTML as meant", async ({
     await expect(written).toHaveValue(
       "<p>One</p><p>Two</p><blockquote><p>QuotedOne</p><p>Two! words</p></blockquote>",
     );
+    // Any page can put Lexical's data in the editor's namespace on the clipboard, in its own copy
+    // event. The text keeps only its colours, so it cannot load an image or cover the page.
+    await writeSource(frame, "<p>Words</p>");
+    await caretAtEnd(document, "p");
+    await paste(document, {
+      "application/x-lexical-editor": JSON.stringify({
+        namespace: "x-govuk-ui-editor",
+        nodes: [
+          {
+            type: "text",
+            version: 1,
+            text: " pasted",
+            format: 0,
+            detail: 0,
+            mode: "normal",
+            style:
+              "background-image: url(https://www.gov.uk/pixel.gif); position: fixed; color: #ca3535",
+          },
+        ],
+      }),
+      "text/plain": " pasted",
+    });
+    await expect(written).toHaveValue('<p>Words<mark style="color: #ca3535"> pasted</mark></p>');
+    expect(
+      await document.evaluate((element) =>
+        [...element.querySelectorAll<HTMLElement>("[style]")].flatMap((styled) => [
+          ...styled.style,
+        ]),
+      ),
+    ).toEqual(["color"]);
   }
   // A code block's HTML often ends with a newline, as Markdown renderers write it, which is no line
   // of its own. Read from the source, or pasted as Markdown, it adds no blank last line. A blank

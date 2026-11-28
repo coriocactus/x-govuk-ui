@@ -1,7 +1,7 @@
 import { $insertDataTransferForRichText } from "@lexical/clipboard";
 import { $generateNodesFromDOM } from "@lexical/html";
 import { $createLinkNode, $isLinkNode, $toggleLink } from "@lexical/link";
-import { mergeRegister } from "@lexical/utils";
+import { $descendantsMatching, mergeRegister } from "@lexical/utils";
 import {
   $createLineBreakNode,
   $createParagraphNode,
@@ -20,7 +20,8 @@ import {
   PASTE_TAG,
   SELECTION_INSERT_CLIPBOARD_NODES_COMMAND,
 } from "lexical";
-import { EmbedNode } from "./editor-attachments";
+import { attachmentState, keepsPasted } from "./editor-attachment-state";
+import { $isAttachmentNode, type AttachmentNode, EmbedNode } from "./editor-attachments";
 import { $insertAtCursor, $insertBesideNestedBlock } from "./editor-commands";
 import type { EditorLinkPaste, EditorMarkdownPaste } from "./editor-context";
 import {
@@ -247,6 +248,7 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
     editor.registerCommand(
       SELECTION_INSERT_CLIPBOARD_NODES_COMMAND,
       ({ nodes, selection }) => {
+        $removeRefusedAttachments(editor, nodes);
         if (!$isRangeSelection(selection)) {
           return false;
         }
@@ -263,6 +265,26 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
       COMMAND_PRIORITY_NORMAL,
     ),
   );
+}
+
+/**
+ * Takes out of pasted nodes each attachment the editor does not keep, at any depth, as in a
+ * gallery. Every Editor shares one Lexical namespace. What one Editor copies, another therefore
+ * reads from Lexical's JSON, which skips the checks made as HTML is read. Lexical inserts this same
+ * array when no handler claims the paste, so the array is changed in place.
+ */
+function $removeRefusedAttachments(editor: LexicalEditor, nodes: LexicalNode[]) {
+  const state = attachmentState(editor);
+  const refused = new Set<LexicalNode>(
+    $descendantsMatching(
+      nodes,
+      (node): node is AttachmentNode => $isAttachmentNode(node) && !keepsPasted(state, node.__data),
+    ),
+  );
+  for (const node of refused) {
+    node.remove();
+  }
+  nodes.splice(0, nodes.length, ...nodes.filter((node) => !refused.has(node)));
 }
 
 /**

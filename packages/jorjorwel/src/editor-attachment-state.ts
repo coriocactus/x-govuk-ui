@@ -164,6 +164,25 @@ export function permits(state: AttachmentState, type: string) {
   );
 }
 
+/**
+ * Whether the editor keeps a pasted attachment. Its type must be permitted. A file with no type
+ * counts as `application/octet-stream`, as it did when it was stored. Any upload the attachment
+ * waits on must be this editor's own, because no other editor's upload can give it an address. An
+ * attachment copied while it was uploading in another editor would otherwise wait for ever, and
+ * never be in the value. @internal
+ */
+export function keepsPasted(
+  state: AttachmentState,
+  { contentType, upload }: Pick<AttachmentData, "contentType" | "upload">,
+) {
+  const own =
+    !upload ||
+    state.progress.get().has(upload) ||
+    state.results.has(upload) ||
+    state.stopped.has(upload);
+  return own && permits(state, contentType || "application/octet-stream");
+}
+
 /** Starts storing a file under a key, and shows it from the local file meanwhile. */
 export function beginUpload(state: AttachmentState, key: string, file: File) {
   const preview = isImageType(file.type) ? URL.createObjectURL(file) : null;

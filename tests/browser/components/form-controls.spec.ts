@@ -1116,6 +1116,74 @@ test("the editor reads pasted and written HTML as meant, in quotations and code 
   );
 });
 
+test("the editor leaves out copied attachments it does not take, and another editor's unfinished uploads", async ({
+  browserName,
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  test.skip(
+    browserName === "firefox",
+    "Firefox gives a copy event made by a script no clipboard to write to.",
+  );
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const written = frame.locator('input[name="notes"]');
+  const square =
+    "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAIAQMAAAD+wSzIAAAABlBMVEX///+/v7+jQ3Y5AAAADklEQVQI12P4AIX8EAgALgAD/aNpbtEAAAAASUVORK5CYII=";
+  const image = (name: string) =>
+    `<figure data-attachment data-content-type="image/png" data-filename="${name}"><img src="data:image/png;base64,${square}" alt=""></figure>`;
+  // A file, a gallery and an image still uploading are copied with the words around them. Between
+  // editors, they go as Lexical's JSON, not as HTML.
+  await writeSource(
+    frame,
+    `<p>Before</p><figure data-attachment data-content-type="application/pdf" data-filename="report.pdf"><a href="data:application/pdf;base64,JVBERi0xLjQ=">report.pdf</a></figure><div data-gallery>${image("front.png")}${image("back.png")}</div><p>After</p>`,
+  );
+  await caretAtEnd(document, "p", 1);
+  const chooser = page.waitForEvent("filechooser");
+  await toolbar.getByRole("button", { name: "Add an image or video" }).click();
+  await (await chooser).setFiles([
+    { name: "side.png", mimeType: "image/png", buffer: Buffer.from(square, "base64") },
+  ]);
+  await page.keyboard.press("ControlOrMeta+a");
+  const copied = await document.evaluate((element) => {
+    const transfer = new DataTransfer();
+    element.dispatchEvent(
+      new ClipboardEvent("copy", { clipboardData: transfer, bubbles: true, cancelable: true }),
+    );
+    return Object.fromEntries(transfer.types.map((type) => [type, transfer.getData(type)]));
+  });
+  await expect(document.locator("figure progress")).toHaveCount(1);
+  // Pasted in the same editor, they go in whole, and the copied image takes its upload's address.
+  await caretAtEnd(document, "p", 1);
+  await paste(document, copied);
+  await expect(document.locator("figure")).toHaveCount(8);
+  await expect(document.locator("figure progress")).toHaveCount(0, { timeout: 5000 });
+  await expect(written).toHaveValue(
+    /data-filename="side\.png"[^>]*><img src="data:image\/png[\s\S]*data-filename="side\.png"[^>]*><img src="data:image\/png/u,
+  );
+  // An editor that takes no attachments keeps only the words, with an empty line where the gallery
+  // was, as from pasted HTML.
+  await playground.set("attachments", false);
+  await caretAtEnd(document, "p", 1);
+  await paste(document, copied);
+  await expect(written).toHaveValue(/by Friday\.Before<\/p><p><br><\/p><p>After<\/p>$/u);
+  await expect(document.locator("figure")).toHaveCount(0);
+  // Started again, the example is another editor. Taking attachments, it takes the file and the
+  // gallery, but leaves out the image whose upload belongs to the editor it was copied from.
+  // Nothing would ever give that image an address.
+  await playground.set("attachments", true);
+  await caretAtEnd(document, "p", 1);
+  await paste(document, copied);
+  await expect(document.locator("figure")).toHaveCount(3);
+  await expect(document.locator("figure progress")).toHaveCount(0);
+  await expect(written).toHaveValue(
+    /by Friday\.Before<\/p><figure[^>]*data-filename="report\.pdf"[\s\S]*<div data-gallery="">[\s\S]*<\/div><p>After<\/p>$/u,
+  );
+});
+
 test("the editor offers a model's suggestions for selected text, held as it is written", async ({
   page,
   frame,

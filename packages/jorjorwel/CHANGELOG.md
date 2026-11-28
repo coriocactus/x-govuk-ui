@@ -70,6 +70,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed code blocks in a Markdown suggestion from EditorAI gaining a blank last line in the Editor once replaced. Markdown renderers end a code block's HTML with a newline, which the Editor read as a line of its own. The code block now ends with its last line of code, as pasted Markdown already did.
 - Fixed a task list pasted into the Editor as Markdown, as in `- [x] Done`, losing its boxes. A pasted list now comes in as the Editor reads the same Markdown as its value. With `checkLists`, each run of task items in a bulleted list is a checklist, with each item ticked or not as written, and the other items between them are a bulleted list. Without `checkLists`, and in a numbered list, each item keeps its box as text, as in `[x] Done`. A Markdown suggestion from EditorAI reads task lists the same way.
 - Fixed checklists in an Editor without `checkLists`, such as one read from its value, from Source or from pasted HTML. Each came in as a checklist that users could not tick. It now comes in as a bulleted list whose items keep their boxes as text, as in `[x] Done`. That is how the Editor reads `- [x] Done` from Markdown without `checkLists`.
+- Fixed the Editor's Checklist control in a quotation, in an Editor without `checkLists`. Elsewhere the control does nothing without `checkLists`, but in a quotation it made a checklist that users could not tick. It now does nothing there too.
 
 ## [0.7.0] - 2026-11-13
 

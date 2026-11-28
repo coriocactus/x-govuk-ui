@@ -2140,6 +2140,20 @@ test("the editor without checklists reads a checklist from HTML as a list that k
     "<ul><li>[x] Call back</li><li>[ ] Write up</li></ul><p>Then</p><ul><li>[x] Send the letter</li></ul>",
   );
   await expect(document.getByRole("checkbox")).toHaveCount(0);
+  // The Checklist control makes nothing, in a quotation as anywhere else.
+  await page
+    .getByRole("group", { name: "controls" })
+    .getByRole("checkbox", { name: "Checklist", exact: true })
+    .check();
+  const quoted = "<blockquote><p>Ring back</p><p>Then write</p></blockquote>";
+  await writeSource(frame, quoted);
+  await caretAtEnd(document, "blockquote p");
+  await frame
+    .getByRole("toolbar", { name: "Formatting" })
+    .getByRole("button", { name: "Checklist" })
+    .click();
+  await expect(document).toBeFocused();
+  await expect(written).toHaveValue(quoted);
 });
 
 test("the editor reads Trix's and Outlook's blank lines as those apps show them", async ({

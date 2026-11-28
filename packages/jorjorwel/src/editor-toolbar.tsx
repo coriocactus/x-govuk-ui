@@ -4,6 +4,7 @@ import { Menu } from "@base-ui/react/menu";
 import { Popover } from "@base-ui/react/popover";
 import { Toolbar } from "@base-ui/react/toolbar";
 import { $createHorizontalRuleNode } from "@lexical/extension";
+import { CHECK_LIST } from "@lexical/markdown";
 import { INSERT_TABLE_COMMAND } from "@lexical/table";
 import { $insertNodeToNearestRoot } from "@lexical/utils";
 import {
@@ -181,7 +182,14 @@ const controls: Record<EditorControlKind, ControlSpec> = {
     active: (state) => state.list === "number",
   },
   "check-list": {
-    run: update((editor) => $toggleList(editor, "check")),
+    // Without `checkLists`, nothing handles the command that makes a checklist, so the control does
+    // nothing. In a quotation, the editor makes the list itself, so the control first checks that
+    // the editor's Markdown has CHECK_LIST, which only `checkLists` adds.
+    run: (context) => {
+      if (context.transformers.includes(CHECK_LIST)) {
+        update((editor) => $toggleList(editor, "check"))(context);
+      }
+    },
     active: (state) => state.list === "check",
   },
   table: {

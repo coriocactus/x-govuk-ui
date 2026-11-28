@@ -1,7 +1,7 @@
 import { $insertDataTransferForRichText } from "@lexical/clipboard";
 import { $generateNodesFromDOM } from "@lexical/html";
 import { $createLinkNode, $isLinkNode, $toggleLink } from "@lexical/link";
-import { $descendantsMatching, mergeRegister } from "@lexical/utils";
+import { $descendantsMatching, $findMatchingParent, mergeRegister } from "@lexical/utils";
 import {
   $createLineBreakNode,
   $createParagraphNode,
@@ -11,6 +11,7 @@ import {
   $getSelection,
   $isParagraphNode,
   $isRangeSelection,
+  $isTextNode,
   $onUpdate,
   $setSelection,
   COMMAND_PRIORITY_NORMAL,
@@ -18,6 +19,7 @@ import {
   type LexicalNode,
   PASTE_COMMAND,
   PASTE_TAG,
+  type RangeSelection,
   SELECTION_INSERT_CLIPBOARD_NODES_COMMAND,
 } from "lexical";
 import { attachmentState, keepsPasted } from "./editor-attachment-state";
@@ -91,7 +93,7 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
     const href = /^www\./iu.test(url) ? `https://${url}` : url;
     editor.update(
       () => {
-        key = $linkSelection(href, url);
+        key = $linkSelection(href, url, options.markdown);
       },
       { tag: PASTE_TAG },
     );
@@ -256,7 +258,7 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
         if (!url) {
           return $insertBesideNestedBlock(selection, nodes);
         }
-        const key = $linkSelection(url, url, selection);
+        const key = $linkSelection(url, url, options.markdown, selection);
         if (key) {
           $onUpdate(() => linkPasted(key, url));
         }
@@ -289,10 +291,16 @@ function $removeRefusedAttachments(editor: LexicalEditor, nodes: LexicalNode[]) 
 
 /**
  * Links the selected words to an address. With nothing selected, it puts the address in as a link,
- * with `text` as its words. Returns the new link's key, or nothing where words were linked or there
- * was no selection.
+ * with `text` as its words. With `markdown` on, `text` goes in as text instead straight after a
+ * Markdown link's `[text](`. Lexical's link shortcut reads only text, so the `)` typed next makes
+ * the link. Returns the new link's key, or nothing where no link was put in.
  */
-function $linkSelection(href: string, text: string, selection = $getSelection()) {
+function $linkSelection(
+  href: string,
+  text: string,
+  markdown: boolean,
+  selection = $getSelection(),
+) {
   if (!$isRangeSelection(selection)) {
     return null;
   }
@@ -301,9 +309,26 @@ function $linkSelection(href: string, text: string, selection = $getSelection())
     $toggleLink(href);
     return null;
   }
+  if (markdown && $afterMarkdownLinkStart(selection)) {
+    selection.insertText(text);
+    return null;
+  }
   const link = $createLinkNode(href).append($createTextNode(text));
   $insertAtCursor([link]);
   return link.getKey();
+}
+
+/**
+ * Whether the caret follows a Markdown link's `[text](` in the same text. The text in the brackets
+ * is matched as Lexical's link shortcut matches it, with one level of brackets inside.
+ */
+function $afterMarkdownLinkStart(selection: RangeSelection) {
+  const node = selection.anchor.getNode();
+  if (!$isTextNode(node) || $findMatchingParent(node, $isLinkNode)) {
+    return false;
+  }
+  const before = node.getTextContent().slice(0, selection.anchor.offset);
+  return /\[[^[\]]*(?:\[[^[\]]*\][^[\]]*)*\]\($/u.test(before);
 }
 
 /** HTML from the page itself, as nodes, or whole as an embed that cannot be edited. */

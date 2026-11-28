@@ -906,6 +906,7 @@ test("the editor takes part in a Form: its popovers send nothing, it waits for f
 });
 
 test("the editor's prompt mentions a member of the team, and pasted Markdown and links are made good", async ({
+  browserName,
   page,
   frame,
   open,
@@ -1011,6 +1012,46 @@ test("the editor's prompt mentions a member of the team, and pasted Markdown and
   await expect(written).toHaveValue(
     /<p><strong>boldXYZ<\/strong><em>one<\/em><strong> text<\/strong><\/p>/u,
   );
+  // A web address pasted straight after a Markdown link's `[text](` stays text, so typing `)` makes
+  // the link. So does a link copied alone from the editor. After any other bracket, a pasted
+  // address is a link. Firefox gives a copy event made by a script no clipboard to write to.
+  const link = '<a href="https://www.gov.uk/browse">https://www.gov.uk/browse</a>';
+  await writeSource(frame, `<p>${link}</p><p>Read [the guidance](</p><p>See (</p>`);
+  await caretAtEnd(document, "p", 1);
+  await paste(document, { "text/plain": "https://www.gov.uk/browse" });
+  await expect(written).toHaveValue(
+    /<p>Read \[the guidance\]\(https:\/\/www\.gov\.uk\/browse<\/p>/u,
+  );
+  await page.keyboard.type(")");
+  await caretAtEnd(document, "p", 2);
+  await paste(document, { "text/plain": "https://www.gov.uk/browse" });
+  await expect(written).toHaveValue(
+    `<p>${link}</p><p>Read <a href="https://www.gov.uk/browse">the guidance</a></p><p>See (${link}</p>`,
+  );
+  if (browserName !== "firefox") {
+    await writeSource(frame, `<p>${link}</p><p>Read [the guidance](</p>`);
+    await selectWhole(document, "a");
+    const copied = await document.evaluate((element) => {
+      const transfer = new DataTransfer();
+      element.dispatchEvent(
+        new ClipboardEvent("copy", { clipboardData: transfer, bubbles: true, cancelable: true }),
+      );
+      return Object.fromEntries(transfer.types.map((type) => [type, transfer.getData(type)]));
+    });
+    expect(Object.keys(copied)).toContain("application/x-lexical-editor");
+    await caretAtEnd(document, "p", 1);
+    await paste(document, copied);
+    await page.keyboard.type(")");
+    await expect(written).toHaveValue(
+      `<p>${link}</p><p>Read <a href="https://www.gov.uk/browse">the guidance</a></p>`,
+    );
+  }
+  // With `markdown` off, the address is a link there too.
+  await playground.set("markdown", false);
+  await writeSource(frame, "<p>Read [the guidance](</p>");
+  await caretAtEnd(document, "p");
+  await paste(document, { "text/plain": "https://www.gov.uk/browse" });
+  await expect(written).toHaveValue(`<p>Read [the guidance](${link}</p>`);
 });
 
 test("closing punctuation chooses the prompt's highlighted suggestion, and follows it", async ({

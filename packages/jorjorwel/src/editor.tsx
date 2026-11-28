@@ -1,26 +1,30 @@
 "use client";
 
 import { CodeHighlightNode, CodeNode, registerCodeIndentation } from "@lexical/code-core";
-import { createEmptyHistoryState, type HistoryState } from "@lexical/history";
+import {
+  effect,
+  getExtensionDependencyFromEditor,
+  HorizontalRuleExtension,
+  HorizontalRuleNode,
+} from "@lexical/extension";
+import { HistoryExtension } from "@lexical/history";
 import { AutoLinkNode, LinkNode } from "@lexical/link";
 import { ListItemNode, ListNode } from "@lexical/list";
 import { registerMarkdownShortcuts } from "@lexical/markdown";
 import { CheckListPlugin } from "@lexical/react/LexicalCheckListPlugin";
-import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
-import { HorizontalRuleNode } from "@lexical/react/LexicalHorizontalRuleNode";
+import { LexicalExtensionComposer } from "@lexical/react/LexicalExtensionComposer";
 import { ListPlugin } from "@lexical/react/LexicalListPlugin";
 import { TablePlugin } from "@lexical/react/LexicalTablePlugin";
+import { type EditorChildrenComponentProps, ReactExtension } from "@lexical/react/ReactExtension";
 import { HeadingNode, type HeadingTagType, QuoteNode } from "@lexical/rich-text";
 import { TableCellNode, TableNode, TableRowNode } from "@lexical/table";
 import { mergeRegister } from "@lexical/utils";
 import {
   $getRoot,
-  CAN_REDO_COMMAND,
-  CAN_UNDO_COMMAND,
   CLEAR_HISTORY_COMMAND,
-  COMMAND_PRIORITY_LOW,
+  configExtension,
+  defineExtension,
   type EditorThemeClasses,
   type Klass,
   type LexicalEditor,
@@ -31,10 +35,12 @@ import {
 import {
   type ComponentPropsWithRef,
   type CSSProperties,
+  createContext,
   type ReactNode,
   type Ref,
   type RefObject,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useImperativeHandle,
@@ -289,6 +295,8 @@ const richNodes: readonly (Klass<LexicalNode> | LexicalNodeReplacement)[] = [
   },
   LinkNode,
   AutoLinkNode,
+  // `HorizontalRuleExtension` registers the divider's node too. The node stays in this list for
+  // `EditorAI`, which copies the selection into an editor with these nodes to write its Markdown.
   HorizontalRuleNode,
   EditorTableNode,
   { replace: TableNode, with: () => new EditorTableNode(), withKlass: EditorTableNode },
@@ -404,17 +412,43 @@ export function EditorRoot(props: EditorRootProps) {
   // A Form can give the document to start with, such as one kept from an earlier visit.
   const saved = useFormDefault(props.name)?.[0];
   const startWith = props.value ?? saved ?? props.defaultValue ?? "";
-  // Read once, because Lexical creates the editor once with its nodes, and the nodes decide what it
-  // can contain.
+  // Read once. The composer builds a new editor for each new extension, whose nodes decide what the
+  // editor can contain.
   const [setup] = useState(() => editorSetup(props, startWith));
+  // EditorContent places the document's ContentEditable, wherever a service puts it.
   return (
-    <LexicalComposer initialConfig={setup.config}>
-      <EditorCore {...props} setup={setup} initialValue={startWith} />
-    </LexicalComposer>
+    <EditorRootContext value={{ ...props, setup, initialValue: startWith }}>
+      <LexicalExtensionComposer extension={setup.extension} contentEditable={null}>
+        {props.children}
+      </LexicalExtensionComposer>
+    </EditorRootContext>
   );
 }
 
-/** How Lexical creates the editor, and the options fixed as it does. @internal */
+type EditorCoreProps = EditorRootProps & {
+  setup: ReturnType<typeof editorSetup>;
+  /** The document the editor started with, which a form's reset puts back. */
+  initialValue: string;
+};
+
+/**
+ * `EditorRoot`'s props, for `EditorFrame`. The editor's extension gives Lexical `EditorFrame` once,
+ * so `EditorFrame` reads the props of each render from here. @internal
+ */
+const EditorRootContext = createContext<EditorCoreProps | null>(null);
+
+/**
+ * What Lexical renders inside the composer, which is `EditorCore` around the editor's parts.
+ * Lexical renders what decorator nodes draw, such as attachments and mentions, beside the
+ * composer's children. What they draw reads `EditorContext`, which `EditorCore` gives.
+ * `EditorCore` therefore frames both. @internal
+ */
+function EditorFrame({ children }: EditorChildrenComponentProps) {
+  // Only EditorRoot builds an editor with this frame, inside its context.
+  return <EditorCore {...useContext(EditorRootContext)!}>{children}</EditorCore>;
+}
+
+/** The Lexical extension the editor is built from, and the options fixed as it is built. @internal */
 function editorSetup(
   {
     format = "html",
@@ -426,7 +460,7 @@ function editorSetup(
     permittedAttachmentTypes,
     checkLists = false,
     headings = defaultHeadings,
-    nodes = [],
+    nodes: ownNodes = [],
   }: EditorRootProps,
   startWith: string,
 ) {
@@ -438,25 +472,36 @@ function editorSetup(
     // Plain text has no Markdown, so what would make a heading stays as it was typed.
     transformers: richText ? markdownTransformers(headings, checkLists) : [],
   };
+  const nodes = richText ? [...richNodes, ...ownNodes] : [ProvisionalParagraphNode, ...ownNodes];
   return {
     ...options,
-    config: {
+    nodes,
+    extension: defineExtension({
+      name: "@x-govuk-ui/jorjorwel/Editor",
       namespace: "x-govuk-ui-editor",
       theme,
-      nodes: richText ? [...richNodes, ...nodes] : [ProvisionalParagraphNode, ...nodes],
+      nodes,
       editable: !disabled && !readOnly,
       onError: (error: Error) => {
         throw error;
       },
       html: { export: htmlExports, import: htmlImports },
-      editorState: (editor: LexicalEditor) => {
+      $initialEditorState: (editor: LexicalEditor) => {
         // What the document takes is known before the value is read into it.
         const state = attachmentState(editor);
         state.enabled = options.attachments;
         state.permitted = permittedAttachmentTypes ?? null;
         $setValue(editor, startWith, options.format, options.transformers);
       },
-    },
+      dependencies: [
+        configExtension(ReactExtension, { EditorChildrenComponent: EditorFrame }),
+        // Typing undoes as one step until it pauses for a second, as with Lexical's HistoryPlugin.
+        // HistoryExtension's own pause is 300ms.
+        configExtension(HistoryExtension, { delay: 1000 }),
+        // A press selects a divider, which has the theme's `hrSelected` class while it is selected.
+        ...(richText ? [HorizontalRuleExtension] : []),
+      ],
+    }),
   };
 }
 
@@ -621,7 +666,7 @@ function emit(emitted: RefObject<string[]>, next: string) {
 }
 
 /**
- * Everything inside the composer, which creates the editor. That is what the parts share, and the
+ * Everything inside the composer, which builds the editor. That is what the parts share, and the
  * behaviour registered on the editor. @internal
  */
 function EditorCore({
@@ -651,11 +696,7 @@ function EditorCore({
   editorRef,
   autoFocus = false,
   children,
-}: EditorRootProps & {
-  setup: ReturnType<typeof editorSetup>;
-  /** The document the editor started with, which a form's reset puts back. */
-  initialValue: string;
-}) {
+}: EditorCoreProps) {
   // A form sent while files are uploading is stopped, and the field says why.
   const [waiting, setWaiting] = useState(false);
   const labels = useLabels("editor", defaultEditorLabels, ownLabels);
@@ -677,7 +718,7 @@ function EditorCore({
   const change = useLatest(onValueChange);
   const [source, setSource] = useState(false);
   const { transformers, checkLists } = setup;
-  const nodes = setup.config.nodes;
+  const nodes = setup.nodes;
 
   // Kept while their contents are the same, because lists given inline are new at each render.
   const optionsKey = JSON.stringify([
@@ -718,7 +759,6 @@ function EditorCore({
   ]);
   const [format] = useState(() => createStore(noFormat));
   const [history] = useState(() => createStore({ undo: false, redo: false }));
-  const [historyState] = useState<HistoryState>(createEmptyHistoryState);
   const [link] = useState(() =>
     createStore<LinkState>({
       open: false,
@@ -881,6 +921,7 @@ function EditorCore({
       }
     };
     follow(editor.getEditorState().read(() => $readFormat(), { editor }));
+    const { canUndo, canRedo } = getExtensionDependencyFromEditor(editor, HistoryExtension).output;
     return mergeRegister(
       editor.registerUpdateListener(({ editorState, dirtyElements, dirtyLeaves, tags }) => {
         follow(editorState.read(() => $readFormat(), { editor }));
@@ -905,22 +946,9 @@ function EditorCore({
           flush();
         });
       }),
-      editor.registerCommand(
-        CAN_UNDO_COMMAND,
-        (undo) => {
-          history.set({ ...history.get(), undo });
-          return false;
-        },
-        COMMAND_PRIORITY_LOW,
-      ),
-      editor.registerCommand(
-        CAN_REDO_COMMAND,
-        (redo) => {
-          history.set({ ...history.get(), redo });
-          return false;
-        },
-        COMMAND_PRIORITY_LOW,
-      ),
+      effect(() => {
+        history.set({ undo: canUndo.value, redo: canRedo.value });
+      }),
     );
   }, [editor, format, history, flush]);
 
@@ -1117,7 +1145,6 @@ function EditorCore({
   return (
     <EditorContext value={shared}>
       {children}
-      <HistoryPlugin externalHistoryState={historyState} />
       {options.richText && (
         <>
           <ListPlugin />

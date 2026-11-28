@@ -3,7 +3,7 @@
 import { Menu } from "@base-ui/react/menu";
 import { Popover } from "@base-ui/react/popover";
 import { Toolbar } from "@base-ui/react/toolbar";
-import { $createHorizontalRuleNode } from "@lexical/react/LexicalHorizontalRuleNode";
+import { $createHorizontalRuleNode } from "@lexical/extension";
 import { INSERT_TABLE_COMMAND } from "@lexical/table";
 import { $insertNodeToNearestRoot } from "@lexical/utils";
 import {
@@ -24,11 +24,11 @@ import {
   Children,
   type ComponentPropsWithRef,
   type CSSProperties,
-  type FormEvent,
   Fragment,
   isValidElement,
   type MouseEvent,
   type ReactNode,
+  type SubmitEvent,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -976,7 +976,7 @@ export function LinkPopover() {
       ),
     [editor, context, disabled, readOnly],
   );
-  const apply = (event: FormEvent) => {
+  const apply = (event: SubmitEvent<HTMLFormElement>) => {
     // React sends a submit up through the portal, to a form around the editor, which would then be
     // sent.
     event.preventDefault();

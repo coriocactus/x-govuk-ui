@@ -183,8 +183,13 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
   // What was typed is its own step to undo and redo, and the selection's moves are not part of it.
   await page.keyboard.press("ControlOrMeta+z");
   await expect(written).toHaveValue(/by Friday\.<\/p>$/u);
+  await expect(toolbar.getByRole("button", { name: "Redo" })).toBeEnabled();
   await page.keyboard.press("ControlOrMeta+Shift+z");
   await expect(written).toHaveValue(/by Friday\.<(?:b|strong)> Urgent\.<\/(?:b|strong)><\/p>$/u);
+  await expect(toolbar.getByRole("button", { name: "Redo" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
   await toolbar.getByRole("button", { name: "Bold" }).click();
   await page.keyboard.press("Enter");
   await page.keyboard.type("- A bullet");
@@ -347,10 +352,14 @@ test("the editor holds tables, code coloured by its syntax and dividers, each wi
   await expect(written).toHaveValue(/<p>After the code<\/p><hr>/u);
   await toolbar.getByRole("button", { name: "Insert a divider" }).click();
   await expect(document.locator("hr")).toHaveCount(2);
-  // Typing with a divider selected types after it, and one Undo removes all that was typed.
-  await document.locator("hr").last().click();
+  // A pressed divider is selected, and typing with it selected types after it. One Undo removes all
+  // that was typed.
+  const rule = document.locator("hr").last();
+  await rule.click();
+  await expect(rule).toContainClass("x-govuk-ui-editor-selected");
   await page.keyboard.type("Next");
   await expect(written).toHaveValue(/<hr><p>Next<\/p>/u);
+  await expect(rule).not.toContainClass("x-govuk-ui-editor-selected");
   await page.keyboard.press("ControlOrMeta+z");
   await expect(written).not.toHaveValue(/Next/u);
   // A list item in a nested list lifts with Shift Tab, and the caret indents with Tab.

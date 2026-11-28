@@ -8,6 +8,10 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 - Added `@lexical/extension` 0.52.0 to the dependencies. Lexical's other packages, such as `@lexical/react`, already depend on that version, so a service installs no new package.
 
+### Changed
+
+- Changed the Editor to build its Lexical editor from Lexical's extensions, as Lexical 0.52 deprecates `LexicalComposer`. The component that a node of yours from `nodes` draws now renders inside the Editor, where `useEditor` works, but outside its bound Field, whose hooks no longer reach it. Through `editorRef`, `INSERT_HORIZONTAL_RULE_COMMAND` now inserts a divider, and Undo turns off once `CLEAR_EDITOR_COMMAND` empties the history.
+
 ## [0.7.0] - 2026-11-13
 
 ### Visual

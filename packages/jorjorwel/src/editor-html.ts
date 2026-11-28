@@ -1,4 +1,9 @@
 import { $isCodeNode, CodeHighlightNode } from "@lexical/code-core";
+import {
+  $createHorizontalRuleNode,
+  $isHorizontalRuleNode,
+  HorizontalRuleNode,
+} from "@lexical/extension";
 import { $generateHtmlFromNodes, $generateNodesFromDOM } from "@lexical/html";
 import {
   $convertFromMarkdownString,
@@ -10,11 +15,6 @@ import {
   TRANSFORMERS,
   type Transformer,
 } from "@lexical/markdown";
-import {
-  $createHorizontalRuleNode,
-  $isHorizontalRuleNode,
-  HorizontalRuleNode,
-} from "@lexical/react/LexicalHorizontalRuleNode";
 import { $createHeadingNode, type HeadingTagType } from "@lexical/rich-text";
 import {
   $createParagraphNode,

@@ -27,6 +27,7 @@ import {
   KEY_DOWN_COMMAND,
   KEY_TAB_COMMAND,
   type LexicalEditor,
+  type NodeKey,
   SKIP_DOM_SELECTION_TAG,
   SKIP_SCROLL_INTO_VIEW_TAG,
 } from "lexical";
@@ -59,6 +60,12 @@ type AttachmentBehaviour = {
   announce: (message: string) => void;
   labels: () => EditorLabels;
 };
+
+/** The key of the upload that an attachment waits on, found by the attachment's own key. */
+function $uploadOf(nodeKey: NodeKey) {
+  const node = $getNodeByKey(nodeKey);
+  return $isAttachmentNode(node) ? node.__data.upload : undefined;
+}
 
 /**
  * What attachments do as users write, after Lexxy's. An attachment that Lexical put in a paragraph
@@ -101,9 +108,7 @@ export function registerAttachments(editor: LexicalEditor, behaviour: Attachment
         // creates, an attachment that stayed in the document, and that attachment finds the
         // result too.
         if (mutation !== "destroyed") {
-          const upload = editor
-            .getEditorState()
-            .read(() => ($getNodeByKey(key) as AttachmentNode | null)?.__data.upload);
+          const upload = editor.getEditorState().read(() => $uploadOf(key));
           if (!upload || state.controllers.has(upload)) {
             continue;
           }
@@ -126,9 +131,7 @@ export function registerAttachments(editor: LexicalEditor, behaviour: Attachment
           }
           continue;
         }
-        const upload = prevEditorState.read(
-          () => ($getNodeByKey(key) as AttachmentNode | null)?.__data.upload,
-        );
+        const upload = prevEditorState.read(() => $uploadOf(key));
         if (!upload) {
           continue;
         }

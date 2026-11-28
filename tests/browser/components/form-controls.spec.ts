@@ -1169,6 +1169,21 @@ test("the editor reads pasted and written HTML as meant, in quotations and code 
   await expect(written).toHaveValue(
     "<pre>one\n\n</pre><p>After &lt;!-- draft --&gt;</p><pre>three</pre>",
   );
+  // A code block keeps its language as Markdown renderers write it, as a `language-` class on its
+  // `<code>` or as `lang` on the `<pre>`, under sugar-high's name for it. `data-language` comes
+  // first. A language that sugar-high does not colour is left out. A pasted fence keeps its
+  // language too.
+  await writeSource(
+    frame,
+    '<pre><code class="language-ruby">def hello\nend</code></pre><pre lang="py"><code>a = 1\nb = 2</code></pre><pre data-language="go"><code class="language-ruby">x := 1\ny := 2</code></pre><pre><code class="language-klingon">one\ntwo</code></pre><p>After</p>',
+  );
+  await expect(written).toHaveValue(
+    '<pre data-language="ruby">def hello\nend</pre><pre data-language="python">a = 1\nb = 2</pre><pre data-language="go">x := 1\ny := 2</pre><pre>one\ntwo</pre><p>After</p>',
+  );
+  await caretAtEnd(document, "p");
+  await page.keyboard.press("Enter");
+  await paste(document, { "text/plain": "```swift\nlet x = 1\n```" });
+  await expect(written).toHaveValue(/<p>After<\/p><pre data-language="swift">let x = 1<\/pre>$/u);
   // Typed spaces that HTML would collapse, in a run or at the start of a line, are written as
   // non-breaking spaces. Read back from the value, as Source does, they are the plain spaces that
   // were typed. A code block's spaces, and non-breaking spaces the editor did not write, stay as

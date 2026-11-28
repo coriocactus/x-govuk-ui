@@ -10,6 +10,7 @@ import {
   type TextFormatType,
   TextNode,
 } from "lexical";
+import { codeLanguage } from "x-govuk-ui/internal";
 
 // Colour, after Lexxy's. Text and its background take the colours the editor offers or permits.
 // They are drawn and written as a mark, and read back from the HTML of this editor and others.
@@ -173,7 +174,25 @@ function colouredText(always = false) {
 }
 
 /**
- * What the editor reads of HTML beyond Lexical's own, which is coloured text and Trix's code.
+ * A code block's language, written another way than Lexical's `data-language`. Trix writes it as
+ * `language` on the `<pre>`. Markdown renderers write it as `lang` on the `<pre>`, or as a
+ * `language-` class on its `<code>`, as Marked does. A renderer passes on any word after a fence,
+ * and `lang` may name a human language, so these are kept only where sugar-high colours them.
+ */
+function preLanguage(pre: HTMLElement) {
+  if (pre.hasAttribute("language")) {
+    return pre.getAttribute("language");
+  }
+  const code = pre.querySelector(":scope > code");
+  const named = [...(code?.classList ?? [])].find((name) => name.startsWith("language-"));
+  return (
+    codeLanguage(pre.getAttribute("lang")) ?? codeLanguage(named?.slice("language-".length)) ?? null
+  );
+}
+
+/**
+ * What the editor reads of HTML beyond Lexical's own. That is coloured text, and a code block's
+ * language as Trix and Markdown renderers write it.
  * @internal
  */
 export const htmlImports: DOMConversionMap = {
@@ -185,12 +204,10 @@ export const htmlImports: DOMConversionMap = {
   i: colouredText(),
   del: colouredText(true),
   pre: (element: HTMLElement) =>
-    element.hasAttribute("language")
+    !element.hasAttribute("data-language") && preLanguage(element)
       ? {
           priority: 2 as const,
-          conversion: (dom: HTMLElement) => ({
-            node: $createCodeNode(dom.getAttribute("language")),
-          }),
+          conversion: (dom: HTMLElement) => ({ node: $createCodeNode(preLanguage(dom)) }),
         }
       : null,
 };

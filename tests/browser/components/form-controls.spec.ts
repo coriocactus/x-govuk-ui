@@ -278,6 +278,45 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
   );
   await page.getByRole("menuitemradio", { name: "Normal" }).click();
   await expect(written).toHaveValue(/<p>The applicant <strong>confirmed<\/strong>/u);
+  // Colour from GOV.UK's palette, on a mark, written as the hex it was chosen as.
+  await selectText(document, "strong", 0, 9);
+  await toolbar.getByRole("button", { name: "Colour" }).click();
+  await page
+    .getByRole("group", { name: "Text colour" })
+    .getByRole("button", { name: "Red", exact: true })
+    .click();
+  await expect(written).toHaveValue(
+    /<mark style="color: #ca3535"><strong>confirmed<\/strong><\/mark>/u,
+  );
+  // Code around words on one line is inline, and a quotation wraps the line the caret is in.
+  await selectText(document, "li", 0, 3, 0);
+  await toolbar.getByRole("button", { name: "Code", exact: true }).click();
+  await expect(written).toHaveValue(/<li><code>the<\/code> <a/u);
+  await caretAtEnd(document, "p", 1);
+  await toolbar.getByRole("button", { name: "Quotation" }).click();
+  await expect(written).toHaveValue(/<blockquote><p>In order to process/u);
+  await expect(toolbar.getByRole("button", { name: "Quotation" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  // Markdown closed around words as it is typed formats them.
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Say **this** and `that` ");
+  await expect(written).toHaveValue(
+    /<p>Say <(?:b|strong)>this<\/(?:b|strong)> and <code>that<\/code> <\/p>/u,
+  );
+});
+
+test("the editor makes and changes links in a popover, and shows a link's address and tools under it", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const written = frame.locator('input[name="notes"]');
   // A link takes its address in a popover, and a bare domain is taken as a web page's address.
   await selectText(document, "li", 0, 4, 1);
   await toolbar.getByRole("button", { name: "Link", exact: true }).click();
@@ -309,34 +348,17 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
   await expect(linkTools.getByRole("link")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(document).toBeFocused();
-  // Colour from GOV.UK's palette, on a mark, written as the hex it was chosen as.
-  await selectText(document, "strong", 0, 9);
-  await toolbar.getByRole("button", { name: "Colour" }).click();
-  await page
-    .getByRole("group", { name: "Text colour" })
-    .getByRole("button", { name: "Red", exact: true })
-    .click();
-  await expect(written).toHaveValue(
-    /<mark style="color: #ca3535"><strong>confirmed<\/strong><\/mark>/u,
-  );
-  // Code around words on one line is inline, and a quotation wraps the line the caret is in.
-  await selectText(document, "li", 0, 3, 0);
-  await toolbar.getByRole("button", { name: "Code", exact: true }).click();
-  await expect(written).toHaveValue(/<li><code>the<\/code> <a/u);
-  await caretAtEnd(document, "p", 1);
-  await toolbar.getByRole("button", { name: "Quotation" }).click();
-  await expect(written).toHaveValue(/<blockquote><p>In order to process/u);
-  await expect(toolbar.getByRole("button", { name: "Quotation" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  // Markdown closed around words as it is typed formats them.
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("Enter");
-  await page.keyboard.type("Say **this** and `that` ");
-  await expect(written).toHaveValue(
-    /<p>Say <(?:b|strong)>this<\/(?:b|strong)> and <code>that<\/code> <\/p>/u,
-  );
+});
+
+test("the editor types plain text in the empty line that Enter leaves above formatted text", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const written = frame.locator('input[name="notes"]');
   // Enter at the start of text formatted from the toolbar moves the text down. Typing straight
   // after keeps its format. Typing in the empty paragraph above, reached by Up or a press, takes
   // neither the text's format nor its colour.
@@ -364,6 +386,14 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
   await expect(written).toHaveValue(
     '<p>Plain</p><p><mark style="color: #ca3535">Formatted</mark></p>',
   );
+});
+
+test("the editor writes strikethrough and underline inside a colour's mark, so their lines take its colour", async ({
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const written = frame.locator('input[name="notes"]');
   // Strikethrough and underline are written inside a colour's mark, so their lines take its colour,
   // as they do in the editor. A line is drawn in the colour of the element that declares it.
   await writeSource(
@@ -373,6 +403,17 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
   await expect(written).toHaveValue(
     '<p><i><mark style="color: #ca3535"><u><s><strong>Done</strong></s></u></mark></i> <u><s>Plain</s></u></p>',
   );
+});
+
+test("the editor joins words linked from inside a link to that link, when they share its address", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const written = frame.locator('input[name="notes"]');
   // Words linked from inside a link to the link's own address join it, as one link. Linked to
   // another address, they leave the rest of the link at its own.
   for (const [address, expected] of [
@@ -473,11 +514,9 @@ test("the editor joins links to one address where they meet, and the caret and s
 });
 
 test("the editor holds tables, code coloured by its syntax and dividers, each with its own keys", async ({
-  browserName,
   page,
   frame,
   open,
-  playground,
 }) => {
   await open("editor");
   const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
@@ -487,22 +526,6 @@ test("the editor holds tables, code coloured by its syntax and dividers, each wi
   await caretAtEnd(document, "p", 1);
   await toolbar.getByRole("button", { name: "Insert a table" }).click();
   await expect(document.locator("table tr")).toHaveCount(3);
-  // A drag from the first cell across the header row selects every cell it passes over, as it
-  // goes and once the button is let go. Linux's WebKit puts a caret in each cell the pointer
-  // enters, which must not move the drag's start.
-  const headers = document.locator("th");
-  const middle = async (nth: number) => {
-    const box = (await headers.nth(nth).boundingBox())!;
-    return [box.x + box.width / 2, box.y + box.height / 2] as const;
-  };
-  await page.mouse.move(...(await middle(0)));
-  await page.mouse.down();
-  await page.mouse.move(...(await middle(1)), { steps: 8 });
-  await page.mouse.move(...(await middle(2)), { steps: 8 });
-  await expect(document.locator(".x-govuk-ui-editor-selected-cell")).toHaveCount(3);
-  await page.mouse.up();
-  await expect(document.locator(".x-govuk-ui-editor-selected-cell")).toHaveCount(3);
-  await headers.first().click();
   await page.keyboard.type("Name");
   await page.keyboard.press("Tab");
   await page.keyboard.type("Role");
@@ -576,6 +599,44 @@ test("the editor holds tables, code coloured by its syntax and dividers, each wi
   );
   await page.keyboard.press("Shift+Tab");
   await expect(written).toHaveValue(/<li>when a decision will come<\/li><\/ul>/u);
+});
+
+test("the editor selects each table cell a drag passes over, both during the drag and after it", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  await caretAtEnd(document, "p", 1);
+  await toolbar.getByRole("button", { name: "Insert a table" }).click();
+  // A drag from the first cell across the header row selects every cell it passes over, as it
+  // goes and once the button is let go. Linux's WebKit puts a caret in each cell the pointer
+  // enters, which must not move the drag's start.
+  const headers = document.locator("th");
+  const middle = async (nth: number) => {
+    const box = (await headers.nth(nth).boundingBox())!;
+    return [box.x + box.width / 2, box.y + box.height / 2] as const;
+  };
+  await page.mouse.move(...(await middle(0)));
+  await page.mouse.down();
+  await page.mouse.move(...(await middle(1)), { steps: 8 });
+  await page.mouse.move(...(await middle(2)), { steps: 8 });
+  await expect(document.locator(".x-govuk-ui-editor-selected-cell")).toHaveCount(3);
+  await page.mouse.up();
+  await expect(document.locator(".x-govuk-ui-editor-selected-cell")).toHaveCount(3);
+});
+
+test("the editor leaves the caret above a table or divider inserted from the keyboard, so Down reaches it", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const written = frame.locator('input[name="notes"]');
   // A table or a divider inserted from the keyboard leaves the caret on the line above it, as
   // focus stays in the toolbar. After Tab back to the document, Down goes to the table's header
   // row, or selects the divider, as it would from that line.
@@ -596,6 +657,18 @@ test("the editor holds tables, code coloured by its syntax and dividers, each wi
   await insertByKey("Insert a divider");
   await page.keyboard.type("Next");
   await expect(written).toHaveValue("<p>Before the divider</p><hr><p>Next</p><p>After</p>");
+});
+
+test("the editor's scrolling body is no Tab stop of its own, so Tab goes straight to the document", async ({
+  browserName,
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
   // A document taller than its box scrolls to the caret, so Tab goes from the toolbar straight to
   // the document, and Shift Tab straight back. Firefox would stop at the box's scrolling body too.
   const body = frame.locator(".x-govuk-ui-editor-body");
@@ -635,10 +708,6 @@ test("the editor keeps dividers, tables and lists whole as blocks change around 
   const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
   const written = frame.locator('input[name="notes"]');
   const code = toolbar.getByRole("button", { name: "Code", exact: true });
-  const square = Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAIAQMAAAD+wSzIAAAABlBMVEX///+/v7+jQ3Y5AAAADklEQVQI12P4AIX8EAgALgAD/aNpbtEAAAAASUVORK5CYII=",
-    "base64",
-  );
   // Code and a quotation made across a divider leave the divider where it was, with the lines on
   // each side in blocks of their own.
   await writeSource(frame, "<p>Above</p><hr><p>Below</p>");
@@ -682,6 +751,22 @@ test("the editor keeps dividers, tables and lists whole as blocks change around 
   await expect.poll(selected).toBe("First cell");
   await document.locator("td li").first().click({ clickCount: 3 });
   await expect.poll(selected).toBe("Alpha beta");
+  // An item of a nested list made a paragraph is drawn flush with the text, as the value writes it.
+  await writeSource(frame, "<ul><li>One<ul><li>Nested</li></ul></li></ul>");
+  await caretAtEnd(document, "li li");
+  await toolbar.getByRole("button", { name: "Bulleted list" }).click();
+  await expect(written).toHaveValue("<ul><li>One</li></ul><p>Nested</p>");
+  await expect(document.locator("p")).toHaveCSS("padding-inline-start", "0px");
+});
+
+test("the editor's Backspace removes an empty list item, and joins an item to the line above it as Lexxy's does", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
   // Backspace in an empty list item between others removes the item, and the caret goes to the end
   // of the item before.
   await writeSource(frame, "<ul><li>One</li><li>Two</li><li>Three</li></ul>");
@@ -722,12 +807,21 @@ test("the editor keeps dividers, tables and lists whole as blocks change around 
   await expect(written).toHaveValue(
     "<ul><li>One<ul><li>Nested</li></ul></li><li>Lifted!Two</li></ul>",
   );
-  // An item of a nested list made a paragraph is drawn flush with the text, as the value writes it.
-  await writeSource(frame, "<ul><li>One<ul><li>Nested</li></ul></li></ul>");
-  await caretAtEnd(document, "li li");
-  await toolbar.getByRole("button", { name: "Bulleted list" }).click();
-  await expect(written).toHaveValue("<ul><li>One</li></ul><p>Nested</p>");
-  await expect(document.locator("p")).toHaveCSS("padding-inline-start", "0px");
+});
+
+test("the editor puts an image added in a quotation's last list item after the list, which stays whole", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const written = frame.locator('input[name="notes"]');
+  const square = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAIAQMAAAD+wSzIAAAABlBMVEX///+/v7+jQ3Y5AAAADklEQVQI12P4AIX8EAgALgAD/aNpbtEAAAAASUVORK5CYII=",
+    "base64",
+  );
   // An image added in the last item of a list in a quotation goes after the list, which stays
   // whole. Added in an empty last item, it takes the item's place, and leaves no empty quotation.
   const addImage = async (name: string) => {
@@ -1604,7 +1698,7 @@ test("closing punctuation chooses the prompt's highlighted suggestion, and follo
   }
 });
 
-test("the editor reads pasted and written HTML as meant", async ({
+test("the editor reads pasted and written HTML as meant, in quotations and code blocks", async ({
   browserName,
   page,
   frame,
@@ -1653,6 +1747,52 @@ test("the editor reads pasted and written HTML as meant", async ({
     await expect(written).toHaveValue(
       "<p>One</p><p>Two</p><blockquote><p>QuotedOne</p><p>Two! words</p></blockquote>",
     );
+  }
+  // A code block's HTML often ends with a newline, as Markdown renderers write it, which is no line
+  // of its own. Read from the source, or pasted as Markdown, it adds no blank last line. A blank
+  // last line of the code's own reads back as it was written.
+  await writeSource(frame, "<pre><code>one\ntwo\n</code></pre><p>After</p>");
+  await expect(written).toHaveValue("<pre>one\ntwo</pre><p>After</p>");
+  await writeSource(frame, "<pre>one\n\n</pre><p>After</p>");
+  await expect(written).toHaveValue("<pre>one\n\n</pre><p>After</p>");
+  await caretAtEnd(document, "p");
+  await page.keyboard.press("Enter");
+  await paste(document, { "text/plain": "```\nthree\n```" });
+  await expect(written).toHaveValue("<pre>one\n\n</pre><p>After</p><pre>three</pre>");
+  // Markdown that writes nothing, such as a comment, goes in as its text.
+  await caretAtEnd(document, "p");
+  await paste(document, { "text/plain": " <!-- draft -->" });
+  await expect(written).toHaveValue(
+    "<pre>one\n\n</pre><p>After &lt;!-- draft --&gt;</p><pre>three</pre>",
+  );
+  // A code block keeps its language as Markdown renderers write it, as a `language-` class on its
+  // `<code>` or as `lang` on the `<pre>`, under sugar-high's name for it. `data-language` comes
+  // first. A language that sugar-high does not colour is left out. A pasted fence keeps its
+  // language too.
+  await writeSource(
+    frame,
+    '<pre><code class="language-ruby">def hello\nend</code></pre><pre lang="py"><code>a = 1\nb = 2</code></pre><pre data-language="go"><code class="language-ruby">x := 1\ny := 2</code></pre><pre><code class="language-klingon">one\ntwo</code></pre><p>After</p>',
+  );
+  await expect(written).toHaveValue(
+    '<pre data-language="ruby">def hello\nend</pre><pre data-language="python">a = 1\nb = 2</pre><pre data-language="go">x := 1\ny := 2</pre><pre>one\ntwo</pre><p>After</p>',
+  );
+  await caretAtEnd(document, "p");
+  await page.keyboard.press("Enter");
+  await paste(document, { "text/plain": "```swift\nlet x = 1\n```" });
+  await expect(written).toHaveValue(/<p>After<\/p><pre data-language="swift">let x = 1<\/pre>$/u);
+});
+
+test("the editor keeps the colours of text copied or dragged within it, and only the colours it offers from elsewhere", async ({
+  browserName,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  // In Firefox, `paste` writes to the clipboard, which takes no data of Lexical's type. Firefox
+  // also gives a copy event made by a script no clipboard to write to.
+  if (browserName !== "firefox") {
     // Any page can put Lexical's data in the editor's namespace on the clipboard, in its own copy
     // event. The text keeps only its colours, so it cannot load an image or cover the page.
     await writeSource(frame, "<p>Words</p>");
@@ -1766,38 +1906,16 @@ test("the editor reads pasted and written HTML as meant", async ({
   await expect(written).toHaveValue(
     '<p>Paid:<mark style="background-color: #ffee80">by card</mark></p>',
   );
-  // A code block's HTML often ends with a newline, as Markdown renderers write it, which is no line
-  // of its own. Read from the source, or pasted as Markdown, it adds no blank last line. A blank
-  // last line of the code's own reads back as it was written.
-  await writeSource(frame, "<pre><code>one\ntwo\n</code></pre><p>After</p>");
-  await expect(written).toHaveValue("<pre>one\ntwo</pre><p>After</p>");
-  await writeSource(frame, "<pre>one\n\n</pre><p>After</p>");
-  await expect(written).toHaveValue("<pre>one\n\n</pre><p>After</p>");
-  await caretAtEnd(document, "p");
-  await page.keyboard.press("Enter");
-  await paste(document, { "text/plain": "```\nthree\n```" });
-  await expect(written).toHaveValue("<pre>one\n\n</pre><p>After</p><pre>three</pre>");
-  // Markdown that writes nothing, such as a comment, goes in as its text.
-  await caretAtEnd(document, "p");
-  await paste(document, { "text/plain": " <!-- draft -->" });
-  await expect(written).toHaveValue(
-    "<pre>one\n\n</pre><p>After &lt;!-- draft --&gt;</p><pre>three</pre>",
-  );
-  // A code block keeps its language as Markdown renderers write it, as a `language-` class on its
-  // `<code>` or as `lang` on the `<pre>`, under sugar-high's name for it. `data-language` comes
-  // first. A language that sugar-high does not colour is left out. A pasted fence keeps its
-  // language too.
-  await writeSource(
-    frame,
-    '<pre><code class="language-ruby">def hello\nend</code></pre><pre lang="py"><code>a = 1\nb = 2</code></pre><pre data-language="go"><code class="language-ruby">x := 1\ny := 2</code></pre><pre><code class="language-klingon">one\ntwo</code></pre><p>After</p>',
-  );
-  await expect(written).toHaveValue(
-    '<pre data-language="ruby">def hello\nend</pre><pre data-language="python">a = 1\nb = 2</pre><pre data-language="go">x := 1\ny := 2</pre><pre>one\ntwo</pre><p>After</p>',
-  );
-  await caretAtEnd(document, "p");
-  await page.keyboard.press("Enter");
-  await paste(document, { "text/plain": "```swift\nlet x = 1\n```" });
-  await expect(written).toHaveValue(/<p>After<\/p><pre data-language="swift">let x = 1<\/pre>$/u);
+});
+
+test("the editor pastes an HTML snippet in Markdown as code, and still reads the Markdown around it", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
   // An HTML snippet in pasted Markdown, such as an embed code, holds an element that Lexical would
   // drop, such as a script. It goes in as the text copied, as inline code within a line, or as a
   // code block of HTML. The Markdown around it is still read. Other HTML is read as formatting.
@@ -1821,11 +1939,21 @@ test("the editor reads pasted and written HTML as meant", async ({
       '<pre data-language="html">&lt;div id="map"&gt;&lt;/div&gt;\n&lt;script src="/map.js"&gt;&lt;/script&gt;</pre>',
     ].join(""),
   );
+});
+
+test("the editor writes typed spaces that HTML would collapse as non-breaking spaces, and reads them back as typed", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const written = frame.locator('input[name="notes"]');
   // Typed spaces that HTML would collapse, in a run or at the start of a line, are written as
   // non-breaking spaces. Read back from the value, as Source does, they are the plain spaces that
   // were typed. A code block's spaces, and non-breaking spaces the editor did not write, stay as
   // they are.
-  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
   await writeSource(frame, "<p>x</p><pre>  one  two</pre><p>10&nbsp;km, not&nbsp;&nbsp;2</p>");
   await selectWhole(document, "p");
   await page.keyboard.type("  Ring  back   today");
@@ -1855,6 +1983,16 @@ test("the editor reads pasted and written HTML as meant", async ({
   await expect(written).toHaveValue(
     '<p>&nbsp; Ring&nbsp; back&nbsp; &nbsp;today, then&nbsp; call</p><pre>  one  two</pre><p>10&nbsp;km, not&nbsp;&nbsp;2<a href="https://www.gov.uk/">&nbsp;by</a><strong>&nbsp;car</strong></p>',
   );
+});
+
+test("the editor trims the spaces around a link's address, read from the source or pasted", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
   // A link's address loses the spaces around it, read from the source or pasted, as a browser
   // ignores them. A placeholder link with spaces around its `#` is unwrapped, as one without is.
   await writeSource(frame, '<p>Read <a href=" https://www.gov.uk/browse ">the guidance</a></p>');
@@ -1871,6 +2009,15 @@ test("the editor reads pasted and written HTML as meant", async ({
   await expect(written).toHaveValue(
     '<p>Read <a href="https://www.gov.uk/browse">the guidance</a></p><p>See <a href="https://www.gov.uk/">GOV.UK</a> or the top</p>',
   );
+});
+
+test("the editor reads Trix's and Outlook's blank lines as those apps show them", async ({
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
   // Trix writes a blank line as a div that holds only a line break, which Lexical would drop. Read
   // from the source, or pasted, each is an empty paragraph, as the editor writes a blank line.
   await writeSource(frame, "<div>One</div><div><br></div><div><br></div><div>Two</div>");
@@ -1904,6 +2051,15 @@ test("the editor reads pasted and written HTML as meant", async ({
       "<blockquote><br><br><ul><li>D</li></ul></blockquote>",
     ].join(""),
   );
+});
+
+test("the editor unwraps the layout tables of a pasted email, and keeps tables of data", async ({
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
   // Gmail and Apple Mail lay out a message with tables, often nested. Pasted, each layout table
   // becomes what its cells hold, and a cell that shows nothing goes. A table with headers holds
   // data, so it stays, even inside the layout. So does a table of one column pasted alone, as from a
@@ -1929,6 +2085,16 @@ test("the editor reads pasted and written HTML as meant", async ({
       "<table><tbody><tr><td><p>Apples</p></td></tr><tr><td><p>Pears</p></td></tr></tbody></table>",
     ].join(""),
   );
+});
+
+test("the editor takes a colour from HTML only where it can be read as nothing but a colour", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
   // A colour is read only where it can be read as nothing else. Lexical's CSS parser and the
   // browser end a value in different places after a backslash or a line break, so a value that is
   // one colour to Lexical can be a background image to the browser. The value applies only colours.
@@ -1949,6 +2115,31 @@ test("the editor reads pasted and written HTML as meant", async ({
   await expect(written).toHaveValue(
     '<p>One two three <mark style="color: #ca3535; background-color: rgb(244, 215, 215)">four</mark></p>',
   );
+  // A colour the browser cannot read is dropped. The browser draws such text in the colour around
+  // it, which here is the page's blue, a colour the editor offers.
+  await page.evaluate(() => window.document.body.style.setProperty("color", "#1d70b8"));
+  await writeSource(frame, "<p>Paid:</p>");
+  await caretAtEnd(document, "p");
+  await paste(document, {
+    "text/html":
+      '<span style="color: foo; background-color: #ffee80">in</span> <mark style="background-color: foo">full</mark>',
+    "text/plain": "in full",
+  });
+  await expect(written).toHaveValue(
+    '<p>Paid:<mark style="background-color: #ffee80">in</mark> full</p>',
+  );
+  await page.evaluate(() => window.document.body.style.removeProperty("color"));
+});
+
+test("the editor keeps the colours it offers on inline code, and colours a code block only by its syntax", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const written = frame.locator('input[name="notes"]');
   // Inline code keeps its colours, written on the code and read back from it. Strikethrough goes
   // inside coloured code, so its line takes the code's colour, as it does in the editor.
   await writeSource(
@@ -1976,20 +2167,6 @@ test("the editor reads pasted and written HTML as meant", async ({
   await expect(written).toHaveValue(
     '<p>Paid:<code style="background-color: #ffee80">fee</code></p>',
   );
-  // A colour the browser cannot read is dropped. The browser draws such text in the colour around
-  // it, which here is the page's blue, a colour the editor offers.
-  await page.evaluate(() => window.document.body.style.setProperty("color", "#1d70b8"));
-  await writeSource(frame, "<p>Paid:</p>");
-  await caretAtEnd(document, "p");
-  await paste(document, {
-    "text/html":
-      '<span style="color: foo; background-color: #ffee80">in</span> <mark style="background-color: foo">full</mark>',
-    "text/plain": "in full",
-  });
-  await expect(written).toHaveValue(
-    '<p>Paid:<mark style="background-color: #ffee80">in</mark> full</p>',
-  );
-  await page.evaluate(() => window.document.body.style.removeProperty("color"));
   // Coloured code of several lines is a code block, which is coloured only by its syntax.
   await writeSource(frame, '<code style="color: #ca3535">one<br>two</code>');
   await expect(written).toHaveValue("<pre>one\ntwo</pre>");

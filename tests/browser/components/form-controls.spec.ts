@@ -20,8 +20,11 @@ test("an input shows its error, keeps focus with the keyboard and sends", async 
   await input.fill("alex@example.com");
   // Safari's Tab skips buttons unless "Press Tab to highlight each item" is on, so WebKit
   // focuses the button directly.
-  if (browserName === "webkit") await frame.getByRole("button", { name: "Continue" }).focus();
-  else await input.press("Tab");
+  if (browserName === "webkit") {
+    await frame.getByRole("button", { name: "Continue" }).focus();
+  } else {
+    await input.press("Tab");
+  }
   await expect(frame.getByRole("button", { name: "Continue" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(frame.getByRole("status")).toContainText("No information was sent.");
@@ -87,7 +90,9 @@ async function selectWhole(document: Locator, selector: string, nth = 0) {
       const walker = window.document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
       const first = walker.nextNode()!;
       let last = first;
-      for (let next = walker.nextNode(); next; next = walker.nextNode()) last = next;
+      for (let next = walker.nextNode(); next; next = walker.nextNode()) {
+        last = next;
+      }
       const range = window.document.createRange();
       range.setStart(first, 0);
       range.setEnd(last, last.textContent?.length ?? 0);
@@ -133,7 +138,9 @@ async function paste(document: Locator, data: Record<string, string>) {
   }
   await document.evaluate((element, data) => {
     const transfer = new DataTransfer();
-    for (const [type, text] of Object.entries(data)) transfer.setData(type, text);
+    for (const [type, text] of Object.entries(data)) {
+      transfer.setData(type, text);
+    }
     element.dispatchEvent(
       new ClipboardEvent("paste", { clipboardData: transfer, bubbles: true, cancelable: true }),
     );
@@ -417,7 +424,9 @@ test("the editor keeps dividers, tables and lists whole as blocks change around 
   // of the item before.
   await writeSource(frame, "<ul><li>One</li><li>Two</li><li>Three</li></ul>");
   await caretAtEnd(document, "li", 1);
-  for (let press = 0; press < 4; press++) await page.keyboard.press("Backspace");
+  for (let press = 0; press < 4; press++) {
+    await page.keyboard.press("Backspace");
+  }
   await page.keyboard.type("!");
   await expect(written).toHaveValue("<ul><li>One!</li><li>Three</li></ul>");
   // An item of a nested list made a paragraph is drawn flush with the text, as the value writes it.
@@ -560,8 +569,9 @@ test("the editor's tip follows Source behind More as the window narrows, and bac
     const watch = () => {
       for (const card of document.querySelectorAll<HTMLElement>(".x-govuk-ui-callout")) {
         const box = card.getBoundingClientRect();
-        if (getComputedStyle(card).visibility === "visible" && box.top < 40 && box.left < 40)
+        if (getComputedStyle(card).visibility === "visible" && box.top < 40 && box.left < 40) {
           corner.frames++;
+        }
       }
       requestAnimationFrame(watch);
     };
@@ -585,12 +595,14 @@ test("the editor's tip follows Source behind More as the window narrows, and bac
   // Narrowed past the workbench's own breakpoint, step by step as a window's edge is dragged,
   // Source moves behind More, and the tip goes with it.
   const { width, height } = page.viewportSize()!;
-  for (let step = width; step >= 520; step -= 40)
+  for (let step = width; step >= 520; step -= 40) {
     await page.setViewportSize({ width: step, height });
+  }
   await expect(toolbar.getByRole("button", { name: "Source", exact: true })).toHaveCount(0);
   await expect.poll(() => near("More formatting")).toBe(true);
-  for (let step = 520; step <= width; step += 40)
+  for (let step = 520; step <= width; step += 40) {
     await page.setViewportSize({ width: step, height });
+  }
   await page.setViewportSize({ width, height });
   await expect.poll(() => near("Source")).toBe(true);
   // A toolbar of the example's own takes the place of the editor's, and gives it back. Each time,
@@ -664,14 +676,17 @@ test("an editor's toolbar of its own keeps a group of its own whole, and never s
     expect(cells.at(-1)).toBe("control");
     const shown = await inRow();
     expect([0, lists.length]).toContain(shown);
-    if (shown === 0) break;
+    if (shown === 0) {
+      break;
+    }
   }
   expect(step).toBeGreaterThanOrEqual(400);
   // Behind More, the lists are together.
   await more.click();
   const overflow = page.getByRole("toolbar", { name: "More formatting" });
-  for (const name of lists)
+  for (const name of lists) {
     await expect(overflow.getByRole("button", { name, exact: true })).toHaveCount(1);
+  }
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width, height });
   await expect.poll(row).toContain("separator control control control control separator");
@@ -1307,8 +1322,9 @@ test("a long list's highlight follows the keys and the wheel, never against them
   await page.evaluate(() => {
     const mark = document.querySelector(".x-govuk-ui-select-highlight")!;
     let scroller = mark.parentElement;
-    while (scroller && !/auto|scroll/u.test(getComputedStyle(scroller).overflowY))
+    while (scroller && !/auto|scroll/u.test(getComputedStyle(scroller).overflowY)) {
       scroller = scroller.parentElement;
+    }
     const frames: Frame[] = [];
     Object.assign(window, { frames_: frames, scroller_: scroller, phase_: "down" });
     const tick = () => {
@@ -1385,7 +1401,9 @@ test("a long list's highlight follows the keys and the wheel, never against them
   const off: string[] = [];
   frames.forEach((now, index) => {
     const before = frames[index - 1];
-    if (!before) return;
+    if (!before) {
+      return;
+    }
     const move = now.mark - before.mark;
     // A frame in which a glide has overrun its end is not judged, because the browser misplaces
     // the highlight there, not the highlight's code.
@@ -1393,19 +1411,27 @@ test("a long list's highlight follows the keys and the wheel, never against them
       !now.overrun &&
       ((now.phase === "down" && move < -0.5) ||
         (now.phase.startsWith("up") && !now.phase.includes("rest") && move > 0.5))
-    )
+    ) {
       against.push(`${now.phase} ${move.toFixed(1)}`);
-    if (now.phase === "up, held" && Math.abs(now.mark - now.row) > 0.5)
+    }
+    if (now.phase === "up, held" && Math.abs(now.mark - now.row) > 0.5) {
       off.push(`${now.phase} ${(now.mark - now.row).toFixed(1)}`);
-    if (now.phase === "wheel" && Math.abs(now.mark - now.row) > 0.5 && now.scroll === before.scroll)
+    }
+    if (
+      now.phase === "wheel" &&
+      Math.abs(now.mark - now.row) > 0.5 &&
+      now.scroll === before.scroll
+    ) {
       off.push(`${now.phase} ${(now.mark - now.row).toFixed(1)}`);
+    }
   });
   expect(frames.filter((frame) => frame.phase === "wheel").length).toBeGreaterThan(5);
   expect(against).toEqual([]);
   // Once the keys stop and the glide ends, and the whole time the wheel turns, it is on its row.
   const last = (name: string) => frames.filter((frame) => frame.phase === name).at(-1)!;
-  for (const name of ["down, at rest", "up, at rest", "wheel"])
+  for (const name of ["down, at rest", "up, at rest", "wheel"]) {
     expect(Math.abs(last(name).mark - last(name).row)).toBeLessThan(0.5);
+  }
   expect(off).toEqual([]);
   // The held key scrolled the list, so a frame it scrolled in was checked too.
   expect(scrolledWhileHeld(frames)).toBe(true);
@@ -1424,7 +1450,9 @@ test("a date input's fields are dials: an empty one starts from today, and a dra
   const y = place.y + place.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  for (let step = 1; step <= 8; step++) await page.mouse.move(x, y + step * 8);
+  for (let step = 1; step <= 8; step++) {
+    await page.mouse.move(x, y + step * 8);
+  }
   await page.mouse.move(x + 300, y + 64);
   await page.mouse.up();
   const thisYear = new Date().getFullYear();
@@ -1447,8 +1475,9 @@ test("a time input turns like a dial when dragged or stepped, and takes typing",
   const box = (await hour.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  for (let step = 1; step <= 10; step++)
+  for (let step = 1; step <= 10; step++) {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - step * 9);
+  }
   await page.mouse.up();
   await expect(hour).toHaveValue("03");
   await expect(hour).toBeFocused();
@@ -1456,7 +1485,9 @@ test("a time input turns like a dial when dragged or stepped, and takes typing",
   // one below, and the values wrap around. The first press on an empty field shows where it
   // starts.
   await minute.focus();
-  for (let press = 0; press < 3; press++) await page.keyboard.press("ArrowDown");
+  for (let press = 0; press < 3; press++) {
+    await page.keyboard.press("ArrowDown");
+  }
   await expect(minute).toHaveValue("10");
   // The drum centres on its field, not on the wider label above it.
   const drum = minute.locator(
@@ -1464,7 +1495,9 @@ test("a time input turns like a dial when dragged or stepped, and takes typing",
   );
   const [field, turning] = await Promise.all([minute.boundingBox(), drum.boundingBox()]);
   expect(Math.abs(field!.x + field!.width / 2 - (turning!.x + turning!.width / 2))).toBeLessThan(1);
-  for (let press = 0; press < 4; press++) await page.keyboard.press("ArrowUp");
+  for (let press = 0; press < 4; press++) {
+    await page.keyboard.press("ArrowUp");
+  }
   await expect(minute).toHaveValue("50");
   await expect(frame.getByRole("status")).toHaveText("Your appointment starts at 3:50am.");
   // A press without a drag selects the value, ready to type over.

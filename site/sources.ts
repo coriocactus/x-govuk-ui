@@ -38,17 +38,21 @@ export async function compiledComposition(path: string) {
         name: "composable",
         setup(build) {
           build.onResolve({ filter: /.*/u }, (args) => {
-            if (args.kind === "entry-point-build") return;
-            if ((composable as readonly string[]).includes(args.path))
+            if (args.kind === "entry-point-build") {
+              return;
+            }
+            if ((composable as readonly string[]).includes(args.path)) {
               return { path: args.path, external: true };
+            }
             throw new Error(`${path} imports ${args.path}, which a composition cannot import`);
           });
         },
       },
     ],
   });
-  if (!result.success)
+  if (!result.success) {
     throw new Error(`${path} did not compile: ${result.logs.map((log) => log.message).join("; ")}`);
+  }
   const code = await result.outputs[0]!.text();
   return `export default function (require) {
 var module = { exports: {} }, exports = module.exports;
@@ -107,8 +111,9 @@ export async function fontFaces(mode: Mode) {
       const own = files
         .filter((key) => key.startsWith(`fonts/${name}-`))
         .sort((a, b) => Number(b.endsWith(".woff2")) - Number(a.endsWith(".woff2")));
-      if (!own.length)
+      if (!own.length) {
         throw new Error(`GOV.UK Frontend no longer ships the ${name} GDS Transport font`);
+      }
       const src = own
         .map(
           (file) =>
@@ -127,7 +132,8 @@ export async function fontFaces(mode: Mode) {
     .replaceAll("'Noto Sans Variable'", '"Noto Sans"')
     .replaceAll("font-display: swap", "font-display: fallback")
     .replaceAll(/url\(\.\/files\/(?<file>[^)]+)\)/gu, 'url("/assets/fonts/$<file>")');
-  if (!css.includes("/assets/fonts/noto-sans-latin-wght-normal.woff2"))
+  if (!css.includes("/assets/fonts/noto-sans-latin-wght-normal.woff2")) {
     throw new Error("Fontsource's Noto Sans no longer names its files as the workbench expects");
+  }
   return `${css}\n:root { --x-govuk-ui-font: "Noto Sans", Arial, sans-serif; }\n`;
 }

@@ -880,7 +880,9 @@ const entries = {
     // middle and keeps its answers and buttons still. A page of questions keeps space above for its
     // error summary and messages, which open there.
     placement: ({ example, layout }) => {
-      if (example !== "stages") return { anchor: "fill", width: "100%" };
+      if (example !== "stages") {
+        return { anchor: "fill", width: "100%" };
+      }
       return layout === "page" ? { anchor: "bottom", roomAbove: 180 } : { anchor: "bottom" };
     },
     description: "Check a page of answers when it is sent, and show what to fix.",
@@ -3474,8 +3476,9 @@ const groupOf = Object.fromEntries(
 
 // Every component sits in exactly one group.
 const unplaced = (Object.keys(entries) as ComponentName[]).filter((name) => !groupOf[name]);
-if (unplaced.length || new Set(componentOrder).size !== componentOrder.length)
+if (unplaced.length || new Set(componentOrder).size !== componentOrder.length) {
   throw new Error(`Give every component one place in a group: ${unplaced.join(", ")}`);
+}
 
 export const catalogue = Object.fromEntries(
   Object.entries(entries).map(([name, entry]) => [

@@ -143,8 +143,11 @@ test("a composer that grows and shrinks by a fraction of a pixel never sets the 
     const extra = document.createElement("button");
     extra.textContent = "Documents";
     for (let round = 0; round < 60; round++) {
-      if (round % 3 === 0) extra.remove();
-      else tools.append(extra);
+      if (round % 3 === 0) {
+        extra.remove();
+      } else {
+        tools.append(extra);
+      }
       extra.style.height = `${32 + (round % 5) * 0.4}px`;
       await new Promise((next) => requestAnimationFrame(next));
     }
@@ -434,7 +437,9 @@ test("a question card asks in turn, takes letters and dates, skips, and lets an 
   const later = page.getByRole("region", { name: "Choose the date" }).getByRole("button", {
     name: tomorrow,
   });
-  if (await later.count()) await expect(later).toBeDisabled();
+  if (await later.count()) {
+    await expect(later).toBeDisabled();
+  }
   await page.keyboard.press("Escape");
   await frame.getByRole("textbox", { name: "Day" }).fill("1");
   await frame.getByRole("textbox", { name: "Month" }).fill("1");

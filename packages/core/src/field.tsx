@@ -236,7 +236,9 @@ function useFieldEntry({
     field.shown = shown;
     own.label = label;
     own.answer = answer;
-    if (differs) changed?.();
+    if (differs) {
+      changed?.();
+    }
   });
   // The field registers as it mounts, before any layout effect of the Form's, such as FormSteps'
   // Check your answers reading the fields as it first appears.
@@ -326,23 +328,38 @@ export function useFieldSummary(summary: FieldSummary) {
   const last = useRef<FieldSummary>({});
   // The label and answer change with each render, so they are kept after each one, with no state.
   useLayoutEffect(() => {
-    if (!entry) return;
+    if (!entry) {
+      return;
+    }
     const { given } = entry;
-    if ("label" in summary) given.label = { owner, value: summary.label };
-    if ("answer" in summary && summary.answer) given.answer = { owner, value: summary.answer };
-    if (summary.linkTo) given.linkTo = { owner, value: summary.linkTo };
+    if ("label" in summary) {
+      given.label = { owner, value: summary.label };
+    }
+    if ("answer" in summary && summary.answer) {
+      given.answer = { owner, value: summary.answer };
+    }
+    if (summary.linkTo) {
+      given.linkTo = { owner, value: summary.linkTo };
+    }
     const before = last.current;
     last.current = summary;
     if (
       before.label !== summary.label ||
       before.answer !== summary.answer ||
       before.linkTo !== summary.linkTo
-    )
+    ) {
       changed?.();
+    }
     return () => {
-      if (given.label?.owner === owner) given.label = undefined;
-      if (given.answer?.owner === owner) given.answer = undefined;
-      if (given.linkTo?.owner === owner) given.linkTo = undefined;
+      if (given.label?.owner === owner) {
+        given.label = undefined;
+      }
+      if (given.answer?.owner === owner) {
+        given.answer = undefined;
+      }
+      if (given.linkTo?.owner === owner) {
+        given.linkTo = undefined;
+      }
     };
   });
   // A part that leaves takes what it gave with it, so its Form hears of it, as it hears of a change.
@@ -387,7 +404,9 @@ export type ControlBinding = {
  */
 export function useControlProps<T extends ControlBinding>(props: T): T & ControlBinding {
   const field = useContext(FieldContext);
-  if (!field) return props;
+  if (!field) {
+    return props;
+  }
   const described = [props["aria-describedby"], field.controlProps["aria-describedby"]]
     .join(" ")
     .split(" ")
@@ -452,12 +471,13 @@ export function Field({
   label,
   ...props
 }: FieldProps) {
-  if (controlId === undefined)
+  if (controlId === undefined) {
     return (
       <FieldContext value={null}>
         <FieldBox {...props} />
       </FieldContext>
     );
+  }
   return (
     <FieldBinding
       controlId={controlId}
@@ -577,7 +597,9 @@ export function Label({
  */
 export function Hint({ className = "", children, ...props }: ComponentPropsWithRef<"div">) {
   const field = useContext(FieldContext);
-  if (!present(children)) return null;
+  if (!present(children)) {
+    return null;
+  }
   return (
     <div
       {...props}
@@ -605,22 +627,35 @@ function useClosing<T>(shown: boolean, content: T) {
   // State set during a render makes React render again at once, before the browser paints.
   const open = was === "first" ? "first" : "open";
   const phase = shown ? open : was === "closed" ? "closed" : "closing";
-  if (phase !== was) setWas(phase);
-  if (shown && kept !== content) setKept(content);
+  if (phase !== was) {
+    setWas(phase);
+  }
+  if (shown && kept !== content) {
+    setKept(content);
+  }
   useLayoutEffect(() => {
-    if (phase !== "open" && phase !== "closing") return;
+    if (phase !== "open" && phase !== "closing") {
+      return;
+    }
     // To list the box's animations, the browser works out its styles, which starts the transitions
     // that opening or closing asks for. Firefox would otherwise draw a box that opens from
     // `@starting-style` at its full height for one frame, before the transition starts.
     const running = box.current?.getAnimations() ?? [];
-    if (phase === "open") return;
+    if (phase === "open") {
+      return;
+    }
     let waiting = true;
     const close = () => {
-      if (waiting) setWas("closed");
+      if (waiting) {
+        setWas("closed");
+      }
     };
     // A transition that is cancelled, as when the field stops being displayed, ends the wait too.
-    if (running.length === 0) close();
-    else void Promise.allSettled(running.map((animation) => animation.finished)).then(close);
+    if (running.length === 0) {
+      close();
+    } else {
+      void Promise.allSettled(running.map((animation) => animation.finished)).then(close);
+    }
     return () => {
       waiting = false;
     };
@@ -649,7 +684,9 @@ export function ErrorMessage({
   const id = ownId ?? field?.errorId;
   const message = given ?? field?.errorMessage;
   const { box, phase, content } = useClosing(present(message), message);
-  if (phase === "closed") return null;
+  if (phase === "closed") {
+    return null;
+  }
   return (
     <div
       ref={box}

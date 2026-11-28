@@ -158,7 +158,9 @@ export function InputControl(given: InputControlProps) {
   // GOV.UK covers the password as its form is sent, so the browser does not remember it as text.
   useEffect(() => {
     const form = group.current?.closest("form");
-    if (!password || !form) return;
+    if (!password || !form) {
+      return;
+    }
     const cover = () => setShown(false);
     form.addEventListener("submit", cover);
     return () => form.removeEventListener("submit", cover);
@@ -199,7 +201,9 @@ export function InputControl(given: InputControlProps) {
           onPointerDown={(event) => {
             const input = event.currentTarget.querySelector("input");
             const target = event.target as Element;
-            if (!input || target === input || target.closest("button") || input.disabled) return;
+            if (!input || target === input || target.closest("button") || input.disabled) {
+              return;
+            }
             event.preventDefault();
             input.focus();
           }}

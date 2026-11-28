@@ -19,9 +19,15 @@ export function extentOf(values: Iterable<number>): [number, number] | null {
   let low = Number.POSITIVE_INFINITY;
   let high = Number.NEGATIVE_INFINITY;
   for (const value of values) {
-    if (!Number.isFinite(value)) continue;
-    if (value < low) low = value;
-    if (value > high) high = value;
+    if (!Number.isFinite(value)) {
+      continue;
+    }
+    if (value < low) {
+      low = value;
+    }
+    if (value > high) {
+      high = value;
+    }
   }
   return low <= high ? [low, high] : null;
 }
@@ -39,7 +45,7 @@ export const tidy = (value: number) => Number.parseFloat(value.toPrecision(12));
  */
 export function fingerprint(rows: readonly Record<string, unknown>[], keys: readonly string[]) {
   let hash = 2_166_136_261;
-  for (const row of rows)
+  for (const row of rows) {
     for (const key of keys) {
       const text = `${String(row[key])}\u0001`;
       for (let index = 0; index < text.length; index++) {
@@ -47,6 +53,7 @@ export function fingerprint(rows: readonly Record<string, unknown>[], keys: read
         hash = Math.imul(hash, 16_777_619);
       }
     }
+  }
   return `${rows.length}:${(hash >>> 0).toString(36)}`;
 }
 
@@ -59,8 +66,9 @@ const MOST_BINS = 1000;
  * chart with no figures draws an empty plot instead of one full of NaNs.
  */
 export function niceScale(min: number, max: number) {
-  if (!Number.isFinite(min) || !Number.isFinite(max) || min > max)
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) {
     return { domain: [0, 1] as [number, number], ticks: [0, 1] };
+  }
   const span = max - min || Math.abs(max) || 1;
   const magnitude = 10 ** Math.floor(Math.log10(span / 4));
   const step =
@@ -110,11 +118,14 @@ export type Bin = { low: number; high: number; middle: number; count: number };
  */
 export function binsOf(values: readonly number[], bins?: number | readonly number[]): Bin[] {
   const extent = extentOf(values);
-  if (!extent) return [];
+  if (!extent) {
+    return [];
+  }
   const [low, high] = extent;
   let edges: number[];
-  if (Array.isArray(bins)) edges = bins.filter(Number.isFinite).sort((a, b) => a - b);
-  else {
+  if (Array.isArray(bins)) {
+    edges = bins.filter(Number.isFinite).sort((a, b) => a - b);
+  } else {
     const asked = typeof bins === "number" && Number.isFinite(bins) && bins >= 1;
     const count = Math.min(
       MOST_BINS,
@@ -132,12 +143,18 @@ export function binsOf(values: readonly number[], bins?: number | readonly numbe
     edges[steps] = Math.max(edges[steps] ?? high, high);
   }
   edges = edges.filter((edge, index) => index === 0 || edge > (edges[index - 1] ?? edge));
-  if (edges.length < 2) return [{ low, high, middle: (low + high) / 2, count: values.length }];
+  if (edges.length < 2) {
+    return [{ low, high, middle: (low + high) / 2, count: values.length }];
+  }
   return edges.slice(0, -1).map((from, index) => {
     const to = edges[index + 1] ?? from;
     const last = index === edges.length - 2;
     let count = 0;
-    for (const value of values) if (value >= from && (last ? value <= to : value < to)) count++;
+    for (const value of values) {
+      if (value >= from && (last ? value <= to : value < to)) {
+        count++;
+      }
+    }
     return { low: from, high: to, middle: (from + to) / 2, count };
   });
 }
@@ -166,7 +183,9 @@ export function swarmOf(at: readonly number[], radius: number, limit = Number.PO
     : Number.POSITIVE_INFINITY;
   let near = 0;
   for (const { x, index } of order) {
-    while (near < placed.length && x - (placed[near]?.x ?? x) >= reach) near++;
+    while (near < placed.length && x - (placed[near]?.x ?? x) >= reach) {
+      near++;
+    }
     if (placed.length - near > room) {
       const side = Math.sign(placed.at(-1)?.y ?? 0) || 1;
       const y = -side * Math.min(limit, reach);
@@ -178,7 +197,9 @@ export function swarmOf(at: readonly number[], radius: number, limit = Number.PO
     const bands: (readonly [number, number])[] = [];
     for (let each = near; each < placed.length; each++) {
       const dot = placed[each];
-      if (!dot) continue;
+      if (!dot) {
+        continue;
+      }
       const half = Math.sqrt(reach * reach - (x - dot.x) ** 2);
       bands.push([dot.y - half, dot.y + half]);
     }
@@ -276,14 +297,22 @@ export function waterfallOf(changes: readonly (number | null)[], totals: Readonl
  * missing change.
  */
 export function signed(step: Pick<Step, "kind" | "value">, figure: (value: number) => string) {
-  if (step.value === null) return null;
-  if (step.kind === "total") return figure(step.value);
+  if (step.value === null) {
+    return null;
+  }
+  if (step.kind === "total") {
+    return figure(step.value);
+  }
   return step.value >= 0 ? `+${figure(step.value)}` : `−${figure(Math.abs(step.value))}`;
 }
 
 /** The index of the last figure that is not missing, where a line's name goes. */
 export function lastFigureOf(values: readonly (number | null)[]) {
-  for (let index = values.length - 1; index >= 0; index--) if (values[index] !== null) return index;
+  for (let index = values.length - 1; index >= 0; index--) {
+    if (values[index] !== null) {
+      return index;
+    }
+  }
   return values.length - 1;
 }
 
@@ -295,7 +324,9 @@ export function lastFigureOf(values: readonly (number | null)[]) {
 export function lowestOf(values: readonly (number | null)[]) {
   let lowest = -1;
   values.forEach((value, index) => {
-    if (value !== null && (lowest < 0 || value < (values[lowest] ?? value))) lowest = index;
+    if (value !== null && (lowest < 0 || value < (values[lowest] ?? value))) {
+      lowest = index;
+    }
   });
   return lowest;
 }
@@ -311,15 +342,23 @@ export function acyclic<Link extends { from: string; to: string }>(links: readon
     const stack = [from];
     while (stack.length) {
       const here = stack.pop() ?? "";
-      if (here === to) return true;
-      if (seen.has(here)) continue;
+      if (here === to) {
+        return true;
+      }
+      if (seen.has(here)) {
+        continue;
+      }
       seen.add(here);
-      for (const after of next.get(here) ?? []) stack.push(after);
+      for (const after of next.get(here) ?? []) {
+        stack.push(after);
+      }
     }
     return false;
   };
   return links.filter((link) => {
-    if (link.from === link.to || reaches(link.to, link.from)) return false;
+    if (link.from === link.to || reaches(link.to, link.from)) {
+      return false;
+    }
     next.set(link.from, (next.get(link.from) ?? new Set()).add(link.to));
     return true;
   });
@@ -395,8 +434,12 @@ export function flatten(nodes: readonly ChartNode[]) {
   const rows: { path: string[]; value: number; branch: number; depth: number }[] = [];
   const walk = (node: ChartNode, path: string[], branch: number) => {
     rows.push({ path: [...path, node.name], value: nodeValue(node), branch, depth: path.length });
-    for (const child of node.children ?? []) walk(child, [...path, node.name], branch);
+    for (const child of node.children ?? []) {
+      walk(child, [...path, node.name], branch);
+    }
   };
-  for (const [index, node] of nodes.entries()) walk(node, [], index);
+  for (const [index, node] of nodes.entries()) {
+    walk(node, [], index);
+  }
   return rows;
 }

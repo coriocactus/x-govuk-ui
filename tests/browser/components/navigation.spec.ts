@@ -20,8 +20,9 @@ test("a menubar moves between its menus with the arrow keys", async ({ page, fra
     "aria-haspopup",
     "menu",
   );
-  if (!(await page.getByRole("menuitem", { name: /^Undo/u }).isVisible()))
+  if (!(await page.getByRole("menuitem", { name: /^Undo/u }).isVisible())) {
     await page.keyboard.press("ArrowDown");
+  }
   await expect(page.getByRole("menuitem", { name: /^Undo/u })).toBeVisible();
   await page.getByRole("menuitem", { name: /^Copy/u }).click();
   await expect(frame.getByRole("status")).toHaveText("You chose Copy.");
@@ -113,7 +114,9 @@ test("words in a sidebar that narrows to its icons fit its open width at the foo
   const inFooter = footer.locator(":scope > .x-govuk-ui-sidebar-text");
   const addToFooter = () =>
     footer.evaluate((element) => {
-      if (element.querySelector(":scope > .x-govuk-ui-sidebar-text")) return;
+      if (element.querySelector(":scope > .x-govuk-ui-sidebar-text")) {
+        return;
+      }
       const words = document.createElement("p");
       words.className = "x-govuk-ui-sidebar-text";
       const inner = document.createElement("span");
@@ -143,10 +146,11 @@ test("words in a sidebar that narrows to its icons fit its open width at the foo
     for (const [where, container] of [
       ["rows", rows],
       ["footer", footer],
-    ] as const)
+    ] as const) {
       await expect
         .poll(async () => `${variant}, ${where}: ${(await fit(container)).off < 1}`)
         .toBe(`${variant}, ${where}: true`);
+    }
   }
   // Narrowed to its icons, the sidebar hides them, still at those widths, so they never reflow.
   const widths = [(await fit(rows)).width, (await fit(footer)).width];

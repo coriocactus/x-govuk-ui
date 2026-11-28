@@ -33,17 +33,24 @@ const live = new Map<string, Organisation>();
 let next: string | undefined = "https://www.gov.uk/api/organisations";
 while (next) {
   const response = await fetch(next, { headers: { "User-Agent": "x-govuk-ui workbench" } });
-  if (!response.ok) throw new Error(`${next}: ${response.status}`);
+  if (!response.ok) {
+    throw new Error(`${next}: ${response.status}`);
+  }
   const page = (await response.json()) as { results: Organisation[]; next_page_url?: string };
-  for (const organisation of page.results)
-    if (organisation.details.govuk_status === "live") live.set(organisation.id, organisation);
+  for (const organisation of page.results) {
+    if (organisation.details.govuk_status === "live") {
+      live.set(organisation.id, organisation);
+    }
+  }
   next = page.next_page_url;
 }
 const byTitle = (a: Organisation, b: Organisation) => a.title.localeCompare(b.title, "en-GB");
 const ministerial = [...live.values()].filter(
   (organisation) => organisation.format === "Ministerial department",
 );
-if (ministerial.length === 0) throw new Error("GOV.UK listed no ministerial departments.");
+if (ministerial.length === 0) {
+  throw new Error("GOV.UK listed no ministerial departments.");
+}
 
 // The Logo carousel's departments, in GOV.UK's order.
 const departments = ministerial.flatMap((organisation) => {
@@ -53,7 +60,9 @@ const departments = ministerial.flatMap((organisation) => {
 const source = await Bun.file(carousel).text();
 const start = source.indexOf("const departments = [");
 const end = source.indexOf("].map(", start);
-if (start === -1 || end === -1) throw new Error(`${carousel} has no list of departments to write.`);
+if (start === -1 || end === -1) {
+  throw new Error(`${carousel} has no list of departments to write.`);
+}
 const list = departments
   .map(([name, colour]) => `  [${JSON.stringify(name)}, "${colour}"],`)
   .join("\n");
@@ -68,8 +77,9 @@ console.log(`Wrote ${departments.length} departments to ${carousel}.`);
 const placed = new Set(ministerial.map((organisation) => organisation.id));
 const lines: string[] = [];
 const field = (text: string) => {
-  if (text.includes("|"))
+  if (text.includes("|")) {
     throw new Error(`"${text}" has a "|", which the list keeps fields apart by.`);
+  }
   return text.trim();
 };
 // Some bodies give their whole name again as their abbreviation, sometimes after "The".
@@ -86,15 +96,23 @@ const write = (organisation: Organisation, depth: number) => {
       return child && !placed.has(id) ? [child] : [];
     })
     .sort(byTitle);
-  for (const child of children) placed.add(child.id);
-  for (const child of children) write(child, depth + 1);
+  for (const child of children) {
+    placed.add(child.id);
+  }
+  for (const child of children) {
+    write(child, depth + 1);
+  }
 };
-for (const department of [...ministerial].sort(byTitle)) write(department, 0);
+for (const department of [...ministerial].sort(byTitle)) {
+  write(department, 0);
+}
 const module = await Bun.file(tree).text();
 const opening = "const listed = `\n";
 const from = module.indexOf(opening);
 const to = module.indexOf("`;", from);
-if (from === -1 || to === -1) throw new Error(`${tree} has no list of organisations to write.`);
+if (from === -1 || to === -1) {
+  throw new Error(`${tree} has no list of organisations to write.`);
+}
 await Bun.write(
   tree,
   `${module.slice(0, from + opening.length)}${lines.join("\n")}\n${module.slice(to)}`,

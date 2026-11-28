@@ -23,7 +23,9 @@ export function createServer(docs: Docs): McpServer {
   const find = async (name: string) => {
     const index = await docs.index();
     const entry = resolve(index, name);
-    if (entry) return { doc: await docs.component(entry.slug) };
+    if (entry) {
+      return { doc: await docs.component(entry.slug) };
+    }
     const near = suggestions(index, name);
     return {
       answer: fail(
@@ -77,10 +79,11 @@ export function createServer(docs: Docs): McpServer {
       let entries = wanted
         ? index.components.filter((entry) => entry.group.toLowerCase() === wanted)
         : index.components;
-      if (group && !entries.length)
+      if (group && !entries.length) {
         return fail(
           `No group is called ${group}. The groups are ${[...new Set(index.components.map((entry) => entry.group))].join(", ")}.`,
         );
+      }
       if (query) {
         // Each match's place in the search's order, looked up once per comparison instead of found
         // by searching the list.
@@ -123,8 +126,12 @@ export function createServer(docs: Docs): McpServer {
     safely(
       async ({ name, section: part }: { name: string; section?: (typeof sections)[number] }) => {
         const { doc, answer } = await find(name);
-        if (!doc) return answer;
-        if (!part) return say(doc.markdown);
+        if (!doc) {
+          return answer;
+        }
+        if (!part) {
+          return say(doc.markdown);
+        }
         const text = section(doc.markdown, part);
         return text ? say(text) : fail(`${doc.name} has no ${part} section.`);
       },
@@ -141,7 +148,9 @@ export function createServer(docs: Docs): McpServer {
     },
     safely(async ({ name }: { name: string }) => {
       const { doc, answer } = await find(name);
-      if (!doc) return answer;
+      if (!doc) {
+        return answer;
+      }
       const parts = doc.parts.map(({ name, doc, props }) => ({ name, doc, props }));
       return say(
         JSON.stringify({ name: doc.name, export: doc.export, props: doc.props, parts }, null, 2),
@@ -159,7 +168,9 @@ export function createServer(docs: Docs): McpServer {
     },
     safely(async ({ name }: { name: string }) => {
       const { doc, answer } = await find(name);
-      if (!doc) return answer;
+      if (!doc) {
+        return answer;
+      }
       return say(JSON.stringify({ name: doc.name, ...doc.styling }, null, 2));
     }),
   );
@@ -188,7 +199,9 @@ export function createServer(docs: Docs): McpServer {
         ({ name, package: from, signature, doc }) =>
           `- \`${name}\`, from \`${from}\`, is \`${signature}\`, and is on no component's page. ${doc ?? ""}`,
       );
-      if (!matches.length && !shared.length) return say("No component matches.");
+      if (!matches.length && !shared.length) {
+        return say("No component matches.");
+      }
       const found = matches.map(
         (match) =>
           `- ${match.name} (\`${match.slug}\`): ${match.description} Matched ${match.found.slice(0, 4).join(", ")}.`,

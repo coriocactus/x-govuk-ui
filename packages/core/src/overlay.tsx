@@ -23,7 +23,9 @@ const UNPRESSED = new Set(["escape-key", "outside-press", "swipe", "focus-out"])
 export function useOverlaySound() {
   const play = useScopeSound();
   return (open: boolean, reason: string) => {
-    if (!open && UNPRESSED.has(reason)) play("close");
+    if (!open && UNPRESSED.has(reason)) {
+      play("close");
+    }
   };
 }
 

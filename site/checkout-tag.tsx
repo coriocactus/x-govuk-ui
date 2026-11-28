@@ -25,7 +25,9 @@ function contrast(one: string, other: string) {
 /** Numbers that look random, but are the same each time for the same name, from mulberry32. */
 function seeded(name: string) {
   let seed = 0;
-  for (const character of name) seed = (Math.imul(seed, 31) + character.charCodeAt(0)) >>> 0;
+  for (const character of name) {
+    seed = (Math.imul(seed, 31) + character.charCodeAt(0)) >>> 0;
+  }
   return () => {
     seed = (seed + 0x6d_2b_79_f5) >>> 0;
     let mixed = Math.imul(seed ^ (seed >>> 15), seed | 1);
@@ -45,11 +47,15 @@ function colours(next: () => number, page: string) {
       .padStart(6, "0")}`;
   for (;;) {
     const fill = colour();
-    if (contrast(fill, page) < 3) continue;
+    if (contrast(fill, page) < 3) {
+      continue;
+    }
     // Few text colours read on some fills, so a fill that finds none soon gives way.
     for (let tries = 0; tries < 200; tries++) {
       const text = colour();
-      if (contrast(text, fill) >= 4.5) return { fill, text };
+      if (contrast(text, fill) >= 4.5) {
+        return { fill, text };
+      }
     }
   }
 }
@@ -63,7 +69,9 @@ const pages = { light: "#ffffff", dark: "#1b1f22" };
  * shows only in development.
  */
 export function CheckoutTag() {
-  if (!checkout) return null;
+  if (!checkout) {
+    return null;
+  }
   const next = seeded(checkout);
   const light = colours(next, pages.light);
   const dark = colours(next, pages.dark);

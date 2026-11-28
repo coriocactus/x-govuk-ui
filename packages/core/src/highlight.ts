@@ -27,7 +27,9 @@ export function trackHighlight(
   selectors: { indicator: string; item: string },
 ) {
   const indicator = container?.querySelector<HTMLElement>(selectors.indicator);
-  if (!container || !indicator) return;
+  if (!container || !indicator) {
+    return;
+  }
   // The row the indicator last went to, and how far the list was scrolled since.
   let placed: { item: HTMLElement; scroll: number } | null = null;
   let frame = 0;
@@ -65,7 +67,9 @@ export function trackHighlight(
     placed = { item, scroll: container.scrollTop };
   };
   const follow = (item: HTMLElement) => {
-    if (!placed || held) return put(item, false);
+    if (!placed || held) {
+      return put(item, false);
+    }
     const moved = container.scrollTop - placed.scroll;
     // The list scrolled as the highlight moved. The indicator first keeps its place on screen, by
     // moving among the rows at once by as much as they scrolled. It then glides from there.
@@ -96,14 +100,21 @@ export function trackHighlight(
   // the indicator with its row, because it sits among the rows.
   const scrolled = () => {
     const item = highlighted();
-    if (!item || !placed) return;
-    if (item === placed.item) placed.scroll = container.scrollTop;
-    else follow(item);
+    if (!item || !placed) {
+      return;
+    }
+    if (item === placed.item) {
+      placed.scroll = container.scrollTop;
+    } else {
+      follow(item);
+    }
   };
   // A held key's row is placed as soon as it is highlighted, in the frame it scrolls in, so the two
   // are never a frame apart. Otherwise the place is found once a frame, however many changes come.
   const observer = new MutationObserver(() => {
-    if (!held) return schedule();
+    if (!held) {
+      return schedule();
+    }
     cancelAnimationFrame(frame);
     place();
   });

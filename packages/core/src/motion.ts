@@ -44,8 +44,11 @@ export function bezier([x1, y1, x2, y2]: Bezier, share: number) {
   let high = 1;
   for (let step = 0; step < 32; step++) {
     const middle = (low + high) / 2;
-    if (at(middle, x1, x2) < share) low = middle;
-    else high = middle;
+    if (at(middle, x1, x2) < share) {
+      low = middle;
+    } else {
+      high = middle;
+    }
   }
   return at((low + high) / 2, y1, y2);
 }
@@ -101,7 +104,9 @@ export function easeNumber(
       return frame !== 0;
     },
     stop() {
-      if (frame === 0) return;
+      if (frame === 0) {
+        return;
+      }
       cancelAnimationFrame(frame);
       frame = 0;
       onUpdate(at(share()));
@@ -142,7 +147,9 @@ export function springEasing({
     velocity += ((stiffness * (1 - position) - damping * velocity) / mass) * 0.001;
     position += velocity * 0.001;
     positions.push(position);
-    if (Math.abs(1 - position) < 0.0005 && Math.abs(velocity) < 0.01) break;
+    if (Math.abs(1 - position) < 0.0005 && Math.abs(velocity) < 0.01) {
+      break;
+    }
   }
   const time = positions.length - 1;
   const points = Array.from({ length: 41 }, (_, step) =>

@@ -34,7 +34,9 @@ export function treeBranches(items: readonly TreeNode[]): string[] {
   const values: string[] = [];
   const walk = (nodes: readonly TreeNode[]) => {
     for (const node of nodes) {
-      if (!isBranch(node)) continue;
+      if (!isBranch(node)) {
+        continue;
+      }
       values.push(node.value);
       walk(node.children ?? []);
     }
@@ -59,7 +61,9 @@ export function indexTree(items: readonly TreeNode[]): TreeIndex {
   const walk = (nodes: readonly TreeNode[], parent: string | null, level: number) => {
     for (const node of nodes) {
       index.set(node.value, { node, parent, level });
-      if (node.children) walk(node.children, node.value, level + 1);
+      if (node.children) {
+        walk(node.children, node.value, level + 1);
+      }
     }
   };
   walk(items, null, 1);
@@ -73,8 +77,9 @@ export function indexTree(items: readonly TreeNode[]): TreeIndex {
  */
 export function ancestorsOf(index: TreeIndex, value: string): string[] {
   const ancestors: string[] = [];
-  for (let parent = index.get(value)?.parent; parent; parent = index.get(parent)?.parent)
+  for (let parent = index.get(value)?.parent; parent; parent = index.get(parent)?.parent) {
     ancestors.push(parent);
+  }
   return ancestors;
 }
 
@@ -88,7 +93,9 @@ export function visibleValues(items: readonly TreeNode[], open: ReadonlySet<stri
   const walk = (nodes: readonly TreeNode[]) => {
     for (const node of nodes) {
       values.push(node.value);
-      if (node.children && open.has(node.value)) walk(node.children);
+      if (node.children && open.has(node.value)) {
+        walk(node.children);
+      }
     }
   };
   walk(items);
@@ -122,13 +129,20 @@ export function searchTree(
     const kept: TreeNode[] = [];
     for (const node of nodes) {
       const own = matches(search, node);
-      if (own) matched.add(node.value);
+      if (own) {
+        matched.add(node.value);
+      }
       const children = node.children ? walk(node.children) : [];
       // A match inside opens the node, so the match shows.
-      if (children.length) open.add(node.value);
+      if (children.length) {
+        open.add(node.value);
+      }
       // A node that matches keeps every node inside it, whether they match or not.
-      if (own) kept.push(node);
-      else if (children.length) kept.push({ ...node, children });
+      if (own) {
+        kept.push(node);
+      } else if (children.length) {
+        kept.push({ ...node, children });
+      }
     }
     return kept;
   };

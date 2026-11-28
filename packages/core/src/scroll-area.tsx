@@ -139,7 +139,9 @@ function useHoldsFocusable(element: RefObject<HTMLDivElement | null>) {
   const [holds, setHolds] = useState(false);
   useLayoutEffect(() => {
     const current = element.current;
-    if (!current) return;
+    if (!current) {
+      return;
+    }
     const read = () => setHolds(current.querySelector(FOCUSABLE) !== null);
     read();
     // The content is searched again only when what changed can take focus, or holds something that
@@ -156,8 +158,9 @@ function useHoldsFocusable(element: RefObject<HTMLDivElement | null>) {
             [...record.addedNodes].some(focusable) ||
             [...record.removedNodes].some(focusable),
         )
-      )
+      ) {
         read();
+      }
     });
     observer.observe(current, {
       childList: true,
@@ -175,7 +178,9 @@ function useScrolls(root: RefObject<HTMLDivElement | null>) {
   const [scrolls, setScrolls] = useState(false);
   useLayoutEffect(() => {
     const element = root.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     const read = () =>
       setScrolls(
         element.hasAttribute("data-has-overflow-x") || element.hasAttribute("data-has-overflow-y"),

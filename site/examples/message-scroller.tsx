@@ -202,7 +202,9 @@ export default function MessageScrollerExample({
         data-open={open || undefined}
         aria-labelledby={`${panelId}-title`}
         onKeyDown={(event) => {
-          if (event.key === "Escape" && open && !event.defaultPrevented) fold();
+          if (event.key === "Escape" && open && !event.defaultPrevented) {
+            fold();
+          }
         }}
       >
         {/* The conversation opens up out of the message box, and folds back down into it. Folded,
@@ -402,7 +404,9 @@ export default function MessageScrollerExample({
             busy={waiting || streaming}
             onStop={stop}
             onSubmit={(text) => {
-              if (!text.trim()) return;
+              if (!text.trim()) {
+                return;
+              }
               // Sending from the folded chat opens it, to show the answer.
               unfold();
               ask(text.trim());

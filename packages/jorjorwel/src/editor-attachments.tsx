@@ -70,7 +70,9 @@ type SerializedAttachmentNode = Spread<AttachmentData, SerializedLexicalNode>;
  */
 export function safeData<T extends Partial<AttachmentData>>(data: T): T | null {
   const src = data.src ? safeAddress(data.src, { allow: "file" }) : data.src;
-  if (src === null) return null;
+  if (src === null) {
+    return null;
+  }
   const preview = data.preview ? safeAddress(data.preview, { allow: "image" }) : data.preview;
   return { ...data, src, preview };
 }
@@ -78,14 +80,20 @@ export function safeData<T extends Partial<AttachmentData>>(data: T): T | null {
 function $attachmentFrom(given: Partial<AttachmentData>): DOMConversionOutput {
   const state = attachmentState($getEditor());
   const data = safeData(given);
-  if (!data) return { node: null };
+  if (!data) {
+    return { node: null };
+  }
   const contentType = data.contentType || "application/octet-stream";
-  if (!permits(state, contentType)) return { node: null };
+  if (!permits(state, contentType)) {
+    return { node: null };
+  }
   // An image pasted as data, as Google Docs gives one, is stored, instead of being written into the
   // document whole.
   if ($hasUpdateTag(PASTE_TAG) && /^data:image\/[^,]*;base64,/iu.test(data.src ?? "")) {
     const file = fileFromData(data.src ?? "");
-    if (file && state.accept(file)) return { node: $createUploadNode(file) };
+    if (file && state.accept(file)) {
+      return { node: $createUploadNode(file) };
+    }
     return { node: null };
   }
   return { node: new AttachmentNode({ ...data, contentType }) };
@@ -96,7 +104,9 @@ function fileFromData(uri: string) {
     const [header = "", body = ""] = uri.split(",");
     const type = /^data:(?<type>image\/[A-Za-z0-9][A-Za-z0-9!#$&\-^_.+]*)/u.exec(header)?.groups
       ?.type;
-    if (!type) return null;
+    if (!type) {
+      return null;
+    }
     const bytes = Uint8Array.from(atob(body), (char) => char.charCodeAt(0));
     return new File([bytes], `pasted-image-${Date.now()}.${type.split("/")[1] ?? "png"}`, { type });
   } catch {
@@ -137,7 +147,9 @@ export class AttachmentNode extends DecoratorNode<ReactNode> {
     return {
       figure: (element: HTMLElement) => {
         const media = element.querySelector("img, video");
-        if (!element.hasAttribute("data-attachment") && !media) return null;
+        if (!element.hasAttribute("data-attachment") && !media) {
+          return null;
+        }
         return {
           priority: 2,
           conversion: (figure: HTMLElement) => {
@@ -146,9 +158,13 @@ export class AttachmentNode extends DecoratorNode<ReactNode> {
             const link = figure.querySelector("a");
             let type = figure.getAttribute("data-content-type");
             if (!type) {
-              if (image) type = "image/*";
-              else if (video) type = "video/*";
-              else type = "application/octet-stream";
+              if (image) {
+                type = "image/*";
+              } else if (video) {
+                type = "video/*";
+              } else {
+                type = "application/octet-stream";
+              }
             }
             const src =
               (isImageType(type) || image ? image?.getAttribute("src") : null) ??
@@ -234,8 +250,9 @@ export class AttachmentNode extends DecoratorNode<ReactNode> {
   /** What screen readers hear of it while it is selected. */
   get label() {
     const { caption, altText, fileName } = this.__data;
-    if (caption && altText && altText !== caption && altText !== fileName)
+    if (caption && altText && altText !== caption && altText !== fileName) {
       return `${caption}. ${altText}`;
+    }
     return caption || altText || fileName;
   }
 
@@ -246,7 +263,9 @@ export class AttachmentNode extends DecoratorNode<ReactNode> {
   }
 
   isInline(): boolean {
-    if (!this.isAttached()) return false;
+    if (!this.isAttached()) {
+      return false;
+    }
     const parent = this.getParent();
     return parent !== null && !parent.is($getNearestRootOrShadowRoot(this));
   }
@@ -272,20 +291,32 @@ export class AttachmentNode extends DecoratorNode<ReactNode> {
 
   exportDOM(): DOMExportOutput {
     const data = this.getLatest().__data;
-    if (data.upload) return { element: null };
+    if (data.upload) {
+      return { element: null };
+    }
     const figure = document.createElement("figure");
     figure.setAttribute("data-attachment", "");
     figure.setAttribute("data-content-type", data.contentType);
-    if (data.fileName) figure.setAttribute("data-filename", data.fileName);
-    if (data.fileSize !== null) figure.setAttribute("data-filesize", String(data.fileSize));
-    if (data.id) figure.setAttribute("data-id", data.id);
+    if (data.fileName) {
+      figure.setAttribute("data-filename", data.fileName);
+    }
+    if (data.fileSize !== null) {
+      figure.setAttribute("data-filesize", String(data.fileSize));
+    }
+    if (data.id) {
+      figure.setAttribute("data-id", data.id);
+    }
     const kind = this.kind;
     if (kind === "image") {
       const image = document.createElement("img");
       image.setAttribute("src", data.preview ?? data.src);
       image.setAttribute("alt", data.altText);
-      if (data.width) image.setAttribute("width", String(data.width));
-      if (data.height) image.setAttribute("height", String(data.height));
+      if (data.width) {
+        image.setAttribute("width", String(data.width));
+      }
+      if (data.height) {
+        image.setAttribute("height", String(data.height));
+      }
       figure.append(image);
       if (data.preview) {
         const link = document.createElement("a");
@@ -358,16 +389,22 @@ export class GalleryNode extends ElementNode {
       }
       if (gallery.getChildrenSize() === 1) {
         const child = gallery.getFirstChild();
-        if (child) gallery.replace($makeSafeForRoot(child));
+        if (child) {
+          gallery.replace($makeSafeForRoot(child));
+        }
         return;
       }
       for (const child of gallery.getChildren()) {
-        if ($isGalleryImage(child)) continue;
+        if ($isGalleryImage(child)) {
+          continue;
+        }
         const popped = $makeSafeForRoot(child);
         const [top, bottom] = $splitNode(gallery, popped.getIndexWithinParent());
         top?.insertAfter(popped);
         popped.selectEnd();
-        if (bottom?.isEmpty()) bottom.remove();
+        if (bottom?.isEmpty()) {
+          bottom.remove();
+        }
         break;
       }
     };
@@ -431,7 +468,9 @@ export class GalleryNode extends ElementNode {
       const paragraph = $createParagraphNode();
       this.insertAfter(paragraph, false);
       const last = this.getLastChild();
-      if (last) paragraph.insertAfter(last, false);
+      if (last) {
+        paragraph.insertAfter(last, false);
+      }
       paragraph.selectEnd();
       return null;
     }
@@ -442,11 +481,18 @@ export class GalleryNode extends ElementNode {
 
   /** Takes in a neighbouring image, or the images of a neighbouring gallery. */
   collapseWith(node: LexicalNode | null, backwards: boolean) {
-    if (!node || !($isGallery(node) || $isGalleryImage(node))) return false;
+    if (!node || !($isGallery(node) || $isGalleryImage(node))) {
+      return false;
+    }
     const images = $isGallery(node) ? node.getChildren() : [node];
-    if (backwards) this.splice(0, 0, images);
-    else this.append(...images);
-    if ($isGallery(node)) node.remove();
+    if (backwards) {
+      this.splice(0, 0, images);
+    } else {
+      this.append(...images);
+    }
+    if ($isGallery(node)) {
+      node.remove();
+    }
     return true;
   }
 }
@@ -458,8 +504,12 @@ export function $isGallery(node: unknown): node is GalleryNode {
 
 /** The gallery an image is in, or a new one around it. */
 export function $galleryFor(node: LexicalNode | null | undefined) {
-  if (!$isGalleryImage(node) && !$isGallery(node)) return null;
-  if ($isGallery(node)) return node;
+  if (!$isGalleryImage(node) && !$isGallery(node)) {
+    return null;
+  }
+  if ($isGallery(node)) {
+    return node;
+  }
   return (
     $getNearestNodeOfType(node, GalleryNode) ??
     ($wrapNodeInElement(node, () => new GalleryNode()) as GalleryNode)

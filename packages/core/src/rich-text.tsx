@@ -22,7 +22,9 @@ function styleObject(style: string): CSSProperties {
     const name = property
       .trim()
       .replace(/-(?<letter>[a-z])/gu, (_, letter: string) => letter.toUpperCase());
-    if (name) result[name] = rest.join(":").trim();
+    if (name) {
+      result[name] = rest.join(":").trim();
+    }
   }
   return result as CSSProperties;
 }
@@ -116,17 +118,20 @@ function languageOf({ attributes, children }: HtmlNode & { type: "element" }) {
 
 /** Draws one node of the tree, keyed by its place among its siblings. */
 function draw(node: HtmlNode, key: string, options: DrawOptions): ReactNode {
-  if (node.type === "text") return node.text;
+  if (node.type === "text") {
+    return node.text;
+  }
   const { attributes, children } = node;
   const tag = headingAt(node.tag, options.headingOffset);
   const part = options.components?.[tag as RichTextElement];
   if (part) {
     let partProps: RichTextPartProps = { attributes, text: treeText(children) };
-    if (tag === "pre")
+    if (tag === "pre") {
       partProps = {
         attributes: { ...attributes, "data-language": languageOf(node) ?? "" },
         text: partProps.text.replace(/\n$/u, ""),
       };
+    }
     return createElement(
       part,
       { key, ...partProps },
@@ -135,13 +140,18 @@ function draw(node: HtmlNode, key: string, options: DrawOptions): ReactNode {
   }
   const props: Record<string, unknown> = { key };
   for (const [name, value] of Object.entries(attributes)) {
-    if (name === "style") props.style = styleObject(value);
-    else if (name === "aria-checked") props["data-checked"] = value;
-    else if (name !== "align") props[reactNames[name] ?? name] = value;
+    if (name === "style") {
+      props.style = styleObject(value);
+    } else if (name === "aria-checked") {
+      props["data-checked"] = value;
+    } else if (name !== "align") {
+      props[reactNames[name] ?? name] = value;
+    }
   }
   // A column's alignment, as Markdown gives it, overrules the table's own.
-  if (attributes.align)
+  if (attributes.align) {
     props.style = { ...(props.style as CSSProperties), textAlign: attributes.align };
+  }
   if (tag === "pre") {
     const language = languageOf(node);
     return (
@@ -150,17 +160,25 @@ function draw(node: HtmlNode, key: string, options: DrawOptions): ReactNode {
       </pre>
     );
   }
-  if (tag === "table")
+  if (tag === "table") {
     return (
       <div key={key} className="x-govuk-ui-rich-text-table">
         {createElement("table", null, renderTree(children, options))}
       </div>
     );
-  if (tag === "div" && "data-gallery" in attributes)
+  }
+  if (tag === "div" && "data-gallery" in attributes) {
     props["data-count"] = children.filter((child) => child.type === "element").length;
-  if (tag === "video") props.controls = true;
-  if (tag === "img") props.loading = "lazy";
-  if (tag === "code") delete props["data-language"];
+  }
+  if (tag === "video") {
+    props.controls = true;
+  }
+  if (tag === "img") {
+    props.loading = "lazy";
+  }
+  if (tag === "code") {
+    delete props["data-language"];
+  }
   return createElement(tag, props, voids.has(tag) ? undefined : renderTree(children, options));
 }
 
@@ -248,23 +266,27 @@ function drawn(
 ) {
   const key = html === null ? `markdown:${source}` : `html:${html}`;
   let drawing = drawings.get(key);
-  if (drawing) drawings.delete(key);
-  else {
+  if (drawing) {
+    drawings.delete(key);
+  } else {
     const document = html ?? (source ? (markdown.parse(source, { async: false }) as string) : "");
     drawing = { tree: parseHtmlTree(document) };
     // The map keeps its keys in the order they were set, so the first is the one drawn longest ago.
-    if (drawings.size >= KEPT) drawings.delete(drawings.keys().next().value!);
+    if (drawings.size >= KEPT) {
+      drawings.delete(drawings.keys().next().value!);
+    }
   }
   drawings.set(key, drawing);
   if (
     !drawing.nodes ||
     drawing.components !== components ||
     drawing.headingOffset !== headingOffset
-  )
+  ) {
     Object.assign(drawing, {
       nodes: renderTree(drawing.tree, { components, headingOffset }),
       components,
       headingOffset,
     });
+  }
   return drawing.nodes;
 }

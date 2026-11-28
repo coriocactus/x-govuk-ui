@@ -151,7 +151,9 @@ function flow(comment: string): string | undefined {
     const fence = line.trimStart().startsWith("```");
     if (fence || fenced || !line.trim()) {
       lines.push(line);
-      if (fence) fenced = !fenced;
+      if (fence) {
+        fenced = !fenced;
+      }
       open = false;
     } else if (open && !/^\s*(?:-|\d+\.)\s/u.test(line)) {
       lines[lines.length - 1] += ` ${line.trim()}`;
@@ -168,14 +170,20 @@ function flow(comment: string): string | undefined {
  * puts a function's type in brackets beside it, which then go too.
  */
 function withoutUndefined(type: string) {
-  if (!type.endsWith(" | undefined")) return type;
+  if (!type.endsWith(" | undefined")) {
+    return type;
+  }
   const rest = type.slice(0, -" | undefined".length);
-  if (!rest.startsWith("(")) return rest;
+  if (!rest.startsWith("(")) {
+    return rest;
+  }
   let depth = 0;
   for (let index = 0; index < rest.length; index++) {
-    if (rest[index] === "(") depth++;
-    else if (rest[index] === ")" && --depth === 0)
+    if (rest[index] === "(") {
+      depth++;
+    } else if (rest[index] === ")" && --depth === 0) {
       return index === rest.length - 1 ? rest.slice(1, -1) : rest;
+    }
   }
   return rest;
 }
@@ -183,8 +191,13 @@ function withoutUndefined(type: string) {
 /** An expression without the brackets, `as` and `satisfies` around it. */
 function bare(expression: Expression): Expression {
   let inner = expression;
-  while (isParenthesizedExpression(inner) || isAsExpression(inner) || isSatisfiesExpression(inner))
+  while (
+    isParenthesizedExpression(inner) ||
+    isAsExpression(inner) ||
+    isSatisfiesExpression(inner)
+  ) {
     inner = inner.expression;
+  }
   return inner;
 }
 
@@ -195,29 +208,43 @@ function bare(expression: Expression): Expression {
  */
 function defaultsOf(declaration: Node | undefined) {
   const defaults = new Map<string, string>();
-  if (!declaration || !isFunctionDeclaration(declaration)) return defaults;
+  if (!declaration || !isFunctionDeclaration(declaration)) {
+    return defaults;
+  }
   const [props] = declaration.parameters;
-  if (!props) return defaults;
+  if (!props) {
+    return defaults;
+  }
   const read = (pattern: Node) => {
-    if (!isObjectBindingPattern(pattern)) return;
+    if (!isObjectBindingPattern(pattern)) {
+      return;
+    }
     for (const element of pattern.elements) {
       const name = element.propertyName ?? element.name;
-      if (name && element.initializer) defaults.set(name.getText(), element.initializer.getText());
+      if (name && element.initializer) {
+        defaults.set(name.getText(), element.initializer.getText());
+      }
     }
   };
   const whole = props.name;
   read(whole);
-  if (!isIdentifier(whole)) return defaults;
+  if (!isIdentifier(whole)) {
+    return defaults;
+  }
   const isProps = (node: Node) => isIdentifier(node) && node.text === whole.text;
   for (const statement of declaration.body?.statements ?? []) {
-    if (!isVariableStatement(statement)) continue;
-    for (const { name, initializer } of statement.declarationList.declarations)
+    if (!isVariableStatement(statement)) {
+      continue;
+    }
+    for (const { name, initializer } of statement.declarationList.declarations) {
       if (
         initializer &&
         (isProps(initializer) ||
           (isCallExpression(initializer) && initializer.arguments.some(isProps)))
-      )
+      ) {
         read(name);
+      }
+    }
   }
   return defaults;
 }
@@ -230,7 +257,9 @@ export async function readApi(): Promise<Api> {
     const config = resolve(root, "tsconfig.json");
     const snapshot = await api.updateSnapshot({ openProjects: [config] });
     const project = snapshot.getProject(config) ?? snapshot.getProjects()[0];
-    if (!project) throw new Error(`The compiler found no project at ${config}`);
+    if (!project) {
+      throw new Error(`The compiler found no project at ${config}`);
+    }
     const { checker, program } = project;
 
     // The compiler writes a file's path in lower case where the file system ignores case.
@@ -250,7 +279,9 @@ export async function readApi(): Promise<Api> {
      * say the same is said once.
      */
     const propDocOf = async (prop: CompilerSymbol) => {
-      if (prop.declarations.length === 1) return docOf(prop);
+      if (prop.declarations.length === 1) {
+        return docOf(prop);
+      }
       const docs = await Promise.all(
         prop.declarations
           .filter(({ path }) => ours(path))
@@ -277,13 +308,16 @@ export async function readApi(): Promise<Api> {
         resolve(root, manifest.replace("package.json", "src/index.ts")),
       );
       const module = index && (await checker.getSymbolAtLocation(index));
-      if (!module) throw new Error(`The compiler found no exports for ${from}`);
-      for (const symbol of await checker.getExportsOfModule(module))
+      if (!module) {
+        throw new Error(`The compiler found no exports for ${from}`);
+      }
+      for (const symbol of await checker.getExportsOfModule(module)) {
         exported.push({
           name: symbol.name,
           from,
           symbol: await named(symbol),
         });
+      }
     }
     const byName = new Map(exported.map((one) => [one.name, one.symbol]));
 
@@ -295,7 +329,9 @@ export async function readApi(): Promise<Api> {
     const maps =
       interfaceFile &&
       (await checker.resolveName("ComponentLabels", SymbolFlags.Interface, interfaceFile));
-    if (!maps) throw new Error("The compiler found no ComponentLabels");
+    if (!maps) {
+      throw new Error("The compiler found no ComponentLabels");
+    }
     const keys = await checker.getPropertiesOfType(await checker.getDeclaredTypeOfSymbol(maps));
     // A map by the type its words are written in, so that `Partial<OverlayLabels>` is known for
     // `overlay`, and `Partial<ChartLabels>` for `chart`, which is `Omit<ChartLabels, "locale">`.
@@ -303,26 +339,32 @@ export async function readApi(): Promise<Api> {
     const mapTypes = async (type: Type): Promise<number[]> => {
       const given = await type.getAliasTypeArguments();
       const within = given.length ? given : type.isUnionType() ? await type.getTypes() : [];
-      if (within?.length) return (await Promise.all(within.map(mapTypes))).flat();
+      if (within?.length) {
+        return (await Promise.all(within.map(mapTypes))).flat();
+      }
       return type.isObjectType() || type.isIntersectionType() ? [type.id] : [];
     };
     const keyOf = new Map<number, string>();
     /** The words an object of defaults gives, by name, as each is written. */
     const defaultsIn = async (object: Expression, found = new Map<string, Expression>()) => {
       const literal = bare(object);
-      if (!isObjectLiteralExpression(literal)) return found;
+      if (!isObjectLiteralExpression(literal)) {
+        return found;
+      }
       for (const property of literal.properties) {
-        if (isPropertyAssignment(property))
+        if (isPropertyAssignment(property)) {
           found.set(
             isStringLiteral(property.name) ? property.name.text : property.name.getText(),
             property.initializer,
           );
+        }
         // Another map's defaults, spread in, as a QuestionCard starts from a FormSteps's words.
         else if (isSpreadAssignment(property)) {
           const from = await checker.getSymbolAtLocation(property.expression);
           const declared = from && (await (await named(from)).valueDeclaration?.resolve());
-          if (declared && isVariableDeclaration(declared) && declared.initializer)
+          if (declared && isVariableDeclaration(declared) && declared.initializer) {
             await defaultsIn(declared.initializer, found);
+          }
         }
       }
       return found;
@@ -330,12 +372,17 @@ export async function readApi(): Promise<Api> {
     const labels = await Promise.all(
       keys.map(async (key): Promise<ApiLabels> => {
         const type = await checker.getTypeOfSymbol(key);
-        if (!type) throw new Error(`The compiler found no type for the words of ${key.name}`);
-        for (const id of await mapTypes(type)) keyOf.set(id, key.name);
+        if (!type) {
+          throw new Error(`The compiler found no type for the words of ${key.name}`);
+        }
+        for (const id of await mapTypes(type)) {
+          keyOf.set(id, key.name);
+        }
         const defaults = `default${key.name[0]?.toUpperCase()}${key.name.slice(1)}Labels`;
         const declared = await byName.get(defaults)?.valueDeclaration?.resolve();
-        if (!declared || !isVariableDeclaration(declared) || !declared.initializer)
+        if (!declared || !isVariableDeclaration(declared) || !declared.initializer) {
           throw new Error(`The words of ${key.name} have no ${defaults}`);
+        }
         const given = await defaultsIn(declared.initializer);
         const words = await checker.getPropertiesOfType(type);
         const types = await checker.getTypeOfSymbol(words);
@@ -391,9 +438,13 @@ export async function readApi(): Promise<Api> {
     /** An export's value, which is a component, or a hook, function or constant. */
     const exportedValue = async ({ name, from, symbol }: (typeof exported)[number]) => {
       // A map's defaults are given with its words.
-      if (!symbol.valueDeclaration || defaults.has(name)) return {};
+      if (!symbol.valueDeclaration || defaults.has(name)) {
+        return {};
+      }
       const type = await checker.getTypeOfSymbol(symbol);
-      if (!type) return {};
+      if (!type) {
+        return {};
+      }
       const file = fileOf(symbol.valueDeclaration.path);
       // A component is a function named with a capital, as React asks.
       if (!(symbol.flags & SymbolFlags.Function) || !/^[A-Z]/u.test(name)) {
@@ -442,10 +493,13 @@ export async function readApi(): Promise<Api> {
 
     /** An export's type. An interface or a type literal gives its members. */
     const exportedType = async ({ name, from, symbol }: (typeof exported)[number]) => {
-      if (!typed(symbol)) return {};
-      const declared = await symbol.declarations[0]?.resolve();
-      if (!declared || !(isInterfaceDeclaration(declared) || isTypeAliasDeclaration(declared)))
+      if (!typed(symbol)) {
         return {};
+      }
+      const declared = await symbol.declarations[0]?.resolve();
+      if (!declared || !(isInterfaceDeclaration(declared) || isTypeAliasDeclaration(declared))) {
+        return {};
+      }
       const declaredType = await checker.getDeclaredTypeOfSymbol(symbol);
       const object = isInterfaceDeclaration(declared) || isTypeLiteralNode(declared.type);
       const type: ApiType = {

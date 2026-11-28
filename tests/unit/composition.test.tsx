@@ -32,7 +32,9 @@ const packages = [
 
 /** Each package's exports as they are, kept before its parts are watched. */
 const own: Record<string, Props> = {};
-for (const name of packages) own[name] = { ...(await import(name)) };
+for (const name of packages) {
+  own[name] = { ...(await import(name)) };
+}
 
 /** Whether a function is a class that React does not render, such as one of Lexical's nodes. */
 const isOtherClass = (value: unknown) =>
@@ -72,7 +74,9 @@ const givenTo = new Map<string, string>();
  */
 function watched(name: string, Part: ComponentType<Props>) {
   function Watched(props: Props) {
-    if (!giving || elementFree.has(name)) return createElement(Part, props);
+    if (!giving || elementFree.has(name)) {
+      return createElement(Part, props);
+    }
     const mark = `given-${given++}`;
     givenTo.set(mark, name);
     return createElement(
@@ -93,7 +97,7 @@ function watched(name: string, Part: ComponentType<Props>) {
   return Watched;
 }
 
-for (const name of packages)
+for (const name of packages) {
   mock.module(name, () =>
     Object.fromEntries(
       Object.entries(own[name] ?? {}).map(([key, value]) => [
@@ -102,6 +106,7 @@ for (const name of packages)
       ]),
     ),
   );
+}
 
 // The examples import the packages, so they are imported once the packages are replaced.
 const { examples } = await import("../../site/examples");
@@ -147,9 +152,13 @@ function* partsShown(html: string) {
     const mark = from.groups?.mark ?? "";
     const start = from.index + from[0].length;
     const end = html.indexOf(`<template data-to="${mark}"></template>`, start);
-    if (end < 0) throw new Error(`The marks of ${mark} are not closed.`);
+    if (end < 0) {
+      throw new Error(`The marks of ${mark} are not closed.`);
+    }
     const inside = shown(html.slice(start, end));
-    if (/<[a-z]/u.test(inside)) yield { part: givenTo.get(mark) ?? mark, mark, inside };
+    if (/<[a-z]/u.test(inside)) {
+      yield { part: givenTo.get(mark) ?? mark, mark, inside };
+    }
   }
 }
 
@@ -173,9 +182,11 @@ function lost(html: string) {
     );
     for (const what of Object.keys(checks) as (keyof typeof checks)[]) {
       const has = checks[what];
-      if (!has(inside)) problems.push(`${part} drops its ${what}`);
-      else if (element && together.includes(what) && !has(element))
+      if (!has(inside)) {
+        problems.push(`${part} drops its ${what}`);
+      } else if (element && together.includes(what) && !has(element)) {
         problems.push(`${part} puts its ${what} on another element`);
+      }
     }
   }
   return [...new Set(problems)];
@@ -195,15 +206,19 @@ test("the test finds a part that drops what it is given, and watches parts insid
   expect([...givenTo.values()]).toContain("InputControl");
 });
 
-for (const name of componentNames)
+for (const name of componentNames) {
   test(`${name}'s parts give one element the class, data and style a service gives them`, () => {
     expect(lost(rendered(exampleOf(name)))).toEqual([]);
   });
+}
 
 test("every part is checked here, or listed with the reason it is not", () => {
   const checked = new Set<string>();
-  for (const name of componentNames)
-    for (const { part } of partsShown(rendered(exampleOf(name)))) checked.add(part);
+  for (const name of componentNames) {
+    for (const { part } of partsShown(rendered(exampleOf(name)))) {
+      checked.add(part);
+    }
+  }
   const listed = new Set<string>(Object.values(unchecked).flat());
   const parts = packages
     .flatMap((name) => Object.entries(own[name] ?? {}))

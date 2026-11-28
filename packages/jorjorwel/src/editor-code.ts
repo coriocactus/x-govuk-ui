@@ -30,19 +30,24 @@ function $tokenNodes(code: string, language: string | null | undefined) {
   const nodes: LexicalNode[] = [];
   for (const [kind, text] of codeTokens(code, language)) {
     for (const part of text.split(/(?<breakOrTab>\n|\t)/u)) {
-      if (part === "\n") nodes.push($createLineBreakNode());
-      else if (part === "\t") nodes.push($createTabNode());
-      else if (part) nodes.push($createCodeHighlightNode(part, kind ?? undefined));
+      if (part === "\n") {
+        nodes.push($createLineBreakNode());
+      } else if (part === "\t") {
+        nodes.push($createTabNode());
+      } else if (part) {
+        nodes.push($createCodeHighlightNode(part, kind ?? undefined));
+      }
     }
   }
   return nodes;
 }
 
 function sameToken(a: LexicalNode | undefined, b: LexicalNode | undefined) {
-  if ($isCodeHighlightNode(a) && $isCodeHighlightNode(b))
+  if ($isCodeHighlightNode(a) && $isCodeHighlightNode(b)) {
     return (
       a.getTextContent() === b.getTextContent() && a.getHighlightType() === b.getHighlightType()
     );
+  }
   return ($isTabNode(a) && $isTabNode(b)) || ($isLineBreakNode(a) && $isLineBreakNode(b));
 }
 
@@ -57,7 +62,9 @@ export function registerCodeColours(editor: LexicalEditor) {
   let scheduled = false;
   const $highlight = (code: CodeNode) => {
     const key = code.getKey();
-    if (busy.has(key)) return;
+    if (busy.has(key)) {
+      return;
+    }
     busy.add(key);
     if (!scheduled) {
       scheduled = true;
@@ -73,32 +80,43 @@ export function registerCodeColours(editor: LexicalEditor) {
       const anchor = selection.anchor;
       const node = anchor.getNode();
       if (node.is(code) || code.isParentOf(node)) {
-        if (anchor.type === "element" && $isLineBreakNode(code.getChildAtIndex(anchor.offset - 1)))
+        if (
+          anchor.type === "element" &&
+          $isLineBreakNode(code.getChildAtIndex(anchor.offset - 1))
+        ) {
           onLineBreak = anchor.offset;
-        else
+        } else {
           offset =
             anchor.offset +
             node
               .getPreviousSiblings()
               .reduce((sum, sibling) => sum + sibling.getTextContentSize(), 0);
+        }
       }
     }
     const next = $tokenNodes(code.getTextContent(), code.getLanguage());
     const previous = code.getChildren();
     let from = 0;
-    while (from < previous.length && sameToken(previous[from], next[from])) from++;
+    while (from < previous.length && sameToken(previous[from], next[from])) {
+      from++;
+    }
     let trailing = 0;
     const most = Math.min(previous.length, next.length) - from;
-    while (trailing < most && sameToken(previous.at(-(1 + trailing)), next.at(-(1 + trailing))))
+    while (trailing < most && sameToken(previous.at(-(1 + trailing)), next.at(-(1 + trailing)))) {
       trailing++;
+    }
     const replacing = next.slice(from, next.length - trailing);
-    if (from === previous.length - trailing && replacing.length === 0) return;
+    if (from === previous.length - trailing && replacing.length === 0) {
+      return;
+    }
     code.splice(from, previous.length - trailing - from, replacing);
     if (onLineBreak !== null) {
       code.select(onLineBreak, onLineBreak);
       return;
     }
-    if (offset === null) return;
+    if (offset === null) {
+      return;
+    }
     let left = offset;
     const children = code.getChildren();
     for (let index = 0; index < children.length; index++) {
@@ -122,9 +140,11 @@ export function registerCodeColours(editor: LexicalEditor) {
   };
   const $text = (node: TextNode) => {
     const parent = node.getParent();
-    if ($isCodeNode(parent)) $highlight(parent);
-    else if ($isCodeHighlightNode(node))
+    if ($isCodeNode(parent)) {
+      $highlight(parent);
+    } else if ($isCodeHighlightNode(node)) {
       node.replace($createTextNode(node.getTextContent()).setFormat(node.getFormat()));
+    }
   };
   return mergeRegister(
     editor.registerNodeTransform(CodeNode, $highlight),

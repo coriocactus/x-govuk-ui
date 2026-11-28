@@ -30,9 +30,11 @@ export class Playground {
    * picks its option.
    */
   async set(name: string, value: boolean | number | string | RegExp) {
-    if (typeof value === "boolean") await this.switch(name).setChecked(value);
-    else if (typeof value === "number") await this.number(name).fill(String(value));
-    else {
+    if (typeof value === "boolean") {
+      await this.switch(name).setChecked(value);
+    } else if (typeof value === "number") {
+      await this.number(name).fill(String(value));
+    } else {
       await this.select(name).click();
       await this.page.getByRole("option", { name: value }).click();
       // The list is gone before the next setting is touched, so its options are not found again.
@@ -72,7 +74,9 @@ export const test = base.extend<Fixtures>({
       });
       localStorage.setItem("x-govuk-ui-muted", "true");
       const Audio = window.AudioContext;
-      if (!Audio) return;
+      if (!Audio) {
+        return;
+      }
       const counted = window as unknown as { voices: number };
       counted.voices = 0;
       class SilentAudio extends Audio {

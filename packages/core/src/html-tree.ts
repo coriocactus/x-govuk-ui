@@ -122,8 +122,12 @@ function asRead(value: string) {
   const text = value.replace(/[\t\n\r]/gu, "");
   let start = 0;
   let end = text.length;
-  while (start < end && text.charCodeAt(start) <= 0x20) start++;
-  while (end > start && text.charCodeAt(end - 1) <= 0x20) end--;
+  while (start < end && text.charCodeAt(start) <= 0x20) {
+    start++;
+  }
+  while (end > start && text.charCodeAt(end - 1) <= 0x20) {
+    end--;
+  }
   return text.slice(start, end);
 }
 
@@ -135,9 +139,15 @@ function asRead(value: string) {
  */
 export function safeAddress(value: string, { allow }: { allow?: "image" | "file" } = {}) {
   const address = asRead(value);
-  if (allow && /^blob:/iu.test(address)) return address;
-  if (allow === "image" && imageData.test(address)) return address;
-  if (allow === "file" && (imageData.test(address) || fileData.test(address))) return address;
+  if (allow && /^blob:/iu.test(address)) {
+    return address;
+  }
+  if (allow === "image" && imageData.test(address)) {
+    return address;
+  }
+  if (allow === "file" && (imageData.test(address) || fileData.test(address))) {
+    return address;
+  }
   try {
     return schemes.has(new URL(address, "https://x-govuk-ui.invalid/").protocol) ? address : null;
   } catch {
@@ -155,8 +165,9 @@ function safeStyle(style: string) {
     if (
       (name === "color" || name === "background-color") &&
       /^(?:#[0-9a-f]{3,8}|[a-z]+|(?:rgb|hsl)a?\([\d\s.,%/]+\))$/iu.test(value)
-    )
+    ) {
       kept.push(`${name}: ${value}`);
+    }
   }
   return kept.join("; ");
 }
@@ -216,15 +227,21 @@ function keep(tag: string, attributes: Record<string, string>) {
   const kept: Record<string, string> = {};
   for (const name of [...(allowed[tag] ?? []), ...shared]) {
     const value = attributes[name];
-    if (value === undefined) continue;
+    if (value === undefined) {
+      continue;
+    }
     if (name === "href" || name === "src" || name === "poster") {
       const address = safeAddress(value, name === "href" ? {} : { allow: "image" });
-      if (address !== null) kept[name] = address;
+      if (address !== null) {
+        kept[name] = address;
+      }
       continue;
     }
     if (name === "style") {
       const style = safeStyle(value);
-      if (style) kept.style = style;
+      if (style) {
+        kept.style = style;
+      }
       continue;
     }
     kept[name] = value;
@@ -233,12 +250,17 @@ function keep(tag: string, attributes: Record<string, string>) {
   const language =
     tag === "code" &&
     /\blanguage-(?<language>[\w+#-]+)/u.exec(attributes.class ?? "")?.groups?.language;
-  if (language) kept["data-language"] = language;
+  if (language) {
+    kept["data-language"] = language;
+  }
   // A column's alignment is one of three words, and no other.
-  if (kept.align && !/^(?:left|center|right)$/u.test(kept.align)) delete kept.align;
+  if (kept.align && !/^(?:left|center|right)$/u.test(kept.align)) {
+    delete kept.align;
+  }
   // Trix and Lexxy give a gallery a class that marks it as one.
-  if (tag === "div" && /\battachment-gallery\b/u.test(attributes.class ?? ""))
+  if (tag === "div" && /\battachment-gallery\b/u.test(attributes.class ?? "")) {
     kept["data-gallery"] = "";
+  }
   return kept;
 }
 
@@ -255,12 +277,19 @@ export function parseHtmlTree(html: string): HtmlNode[] {
   ];
   const top = () => stack.at(-1)!;
   const lastIndex = (test: (entry: (typeof stack)[number]) => boolean) => {
-    for (let index = stack.length - 1; index >= 0; index--) if (test(stack[index]!)) return index;
+    for (let index = stack.length - 1; index >= 0; index--) {
+      if (test(stack[index]!)) {
+        return index;
+      }
+    }
     return -1;
   };
   const parent = () => {
-    for (let index = stack.length - 1; index >= 0; index--)
-      if (stack[index]?.kept) return stack[index]!.node;
+    for (let index = stack.length - 1; index >= 0; index--) {
+      if (stack[index]?.kept) {
+        return stack[index]!.node;
+      }
+    }
     return root;
   };
   const pattern =
@@ -271,38 +300,53 @@ export function parseHtmlTree(html: string): HtmlNode[] {
     const [whole] = match;
     const { closing, name, rest } = match.groups!;
     if (name === undefined) {
-      if (whole.startsWith("<!") || whole.startsWith("<?")) continue;
-      if (top().dropping) continue;
+      if (whole.startsWith("<!") || whole.startsWith("<?")) {
+        continue;
+      }
+      if (top().dropping) {
+        continue;
+      }
       const text = decodeEntities(whole);
       const into = parent();
       // HTML's whitespace is these five characters, so a no-break space between cells is kept.
-      if (!text || (tableParts.has(into.tag) && /^[\t\n\f\r ]*$/u.test(text))) continue;
+      if (!text || (tableParts.has(into.tag) && /^[\t\n\f\r ]*$/u.test(text))) {
+        continue;
+      }
       into.children.push({ type: "text", text });
       continue;
     }
     const tag = name.toLowerCase();
     if (closing) {
       const index = lastIndex((entry) => entry.tag === tag);
-      if (index > 0) stack.length = index;
+      if (index > 0) {
+        stack.length = index;
+      }
       continue;
     }
     if (top().dropping) {
-      if (!voids.has(tag) && !rest?.trim().endsWith("/"))
+      if (!voids.has(tag) && !rest?.trim().endsWith("/")) {
         stack.push({ node: parent(), tag, kept: false, dropping: true });
+      }
       continue;
     }
     // A paragraph ends where a block starts, and a list item, cell or row where the next does.
     if (/^(?:p|div|h[1-6]|ul|ol|table|blockquote|pre|figure|hr)$/u.test(tag)) {
       const open = lastIndex((entry) => entry.tag === "p");
-      if (open > 0) stack.length = open;
+      if (open > 0) {
+        stack.length = open;
+      }
     }
     const scope = scopes[tag];
     if (scope) {
       const open = lastIndex((entry) => entry.tag === tag || scope.includes(entry.tag));
-      if (open > 0 && stack[open]?.tag === tag) stack.length = open;
+      if (open > 0 && stack[open]?.tag === tag) {
+        stack.length = open;
+      }
     }
     if (dropped.has(tag)) {
-      if (!voids.has(tag)) stack.push({ node: parent(), tag, kept: false, dropping: true });
+      if (!voids.has(tag)) {
+        stack.push({ node: parent(), tag, kept: false, dropping: true });
+      }
       continue;
     }
     const kept = tag in allowed;
@@ -312,9 +356,12 @@ export function parseHtmlTree(html: string): HtmlNode[] {
       attributes: kept ? keep(tag, readAttributes(rest ?? "")) : {},
       children: [],
     };
-    if (kept) parent().children.push(element);
-    if (!voids.has(tag) && !rest?.trim().endsWith("/"))
+    if (kept) {
+      parent().children.push(element);
+    }
+    if (!voids.has(tag) && !rest?.trim().endsWith("/")) {
       stack.push({ node: element, tag, kept, dropping: false });
+    }
   }
   return root.children;
 }
@@ -327,9 +374,13 @@ export function treeText(nodes: HtmlNode[]): string {
 /** Builds the tree as DOM nodes, for a browser to put in a page or to write out. */
 export function treeToDom(nodes: HtmlNode[], doc: Document): Node[] {
   return nodes.map((node) => {
-    if (node.type === "text") return doc.createTextNode(node.text);
+    if (node.type === "text") {
+      return doc.createTextNode(node.text);
+    }
     const element = doc.createElement(node.tag);
-    for (const [name, value] of Object.entries(node.attributes)) element.setAttribute(name, value);
+    for (const [name, value] of Object.entries(node.attributes)) {
+      element.setAttribute(name, value);
+    }
     element.append(...treeToDom(node.children, doc));
     return element;
   });

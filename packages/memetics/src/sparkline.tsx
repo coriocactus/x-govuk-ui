@@ -37,13 +37,18 @@ const WIDE = 100;
  */
 function pathOf(points: readonly (readonly [number, number])[], curve: SparklineProps["curve"]) {
   const [first, ...rest] = points;
-  if (!first) return "";
+  if (!first) {
+    return "";
+  }
   let path = `M${first[0]},${first[1]}`;
-  if (curve === "straight") return path + rest.map(([x, y]) => `L${x},${y}`).join("");
-  if (curve === "step")
+  if (curve === "straight") {
+    return path + rest.map(([x, y]) => `L${x},${y}`).join("");
+  }
+  if (curve === "step") {
     return (
       path + rest.map(([x, y], index) => `L${x},${points[index]?.[1] ?? y}L${x},${y}`).join("")
     );
+  }
   // Each point's slope, which is the gentler of its two sides' slopes, and zero at a peak or a
   // trough, so the curve never overshoots a figure.
   const slopes = points.map(([x, y], index) => {
@@ -51,9 +56,15 @@ function pathOf(points: readonly (readonly [number, number])[], curve: Sparkline
     const after = points[index + 1];
     const into = before ? (y - before[1]) / (x - before[0]) : null;
     const out = after ? (after[1] - y) / (after[0] - x) : null;
-    if (into === null) return out ?? 0;
-    if (out === null) return into;
-    if (into * out <= 0) return 0;
+    if (into === null) {
+      return out ?? 0;
+    }
+    if (out === null) {
+      return into;
+    }
+    if (into * out <= 0) {
+      return 0;
+    }
     return Math.sign(into) * Math.min(Math.abs(into), Math.abs(out), Math.abs(into + out) / 2);
   });
   for (let index = 1; index < points.length; index++) {
@@ -95,8 +106,11 @@ export function Sparkline({
   // The line breaks at each missing figure, into runs drawn one after another.
   const runs: (readonly [number, number])[][] = [[]];
   figures.forEach((value, index) => {
-    if (value === null) runs.push([]);
-    else runs.at(-1)?.push(at(value, index));
+    if (value === null) {
+      runs.push([]);
+    } else {
+      runs.at(-1)?.push(at(value, index));
+    }
   });
   const drawn = runs.filter((run) => run.length > 0);
   const line = drawn.map((run) => pathOf(run, curve)).join("");

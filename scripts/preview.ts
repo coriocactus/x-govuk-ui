@@ -1,13 +1,17 @@
 // The production server, which serves the built site and nothing else, as it is deployed. Run
 // `bun run build` first. It needs no source and no packages, only `dist/`.
 const index = Bun.file("dist/index.html");
-if (!(await index.exists())) throw new Error("Run bun run build before bun run preview.");
+if (!(await index.exists())) {
+  throw new Error("Run bun run build before bun run preview.");
+}
 
 // Only the files found here when it starts are served, each at its own path, so no address can
 // reach anything else. The package's build in dist/lib is not part of the site.
 const files = new Map<string, string>();
 for await (const path of new Bun.Glob("**/*").scan({ cwd: "dist", onlyFiles: true })) {
-  if (!path.startsWith("lib/")) files.set(`/${path}`, `dist/${path}`);
+  if (!path.startsWith("lib/")) {
+    files.set(`/${path}`, `dist/${path}`);
+  }
 }
 // Every component's example source is published, so the components are known from those.
 const componentNames = [...files.keys()]
@@ -28,7 +32,9 @@ const renamed: Record<string, string> = { resizable: "tiles" };
 const moved = (path: string) => {
   const old = /^\/(?<base>components|workbench)\/(?<name>[^/]+)$/u.exec(path);
   const name = old && (renamed[old.groups!.name ?? ""] ?? old.groups!.name ?? "");
-  if (!old || !name || !componentNames.includes(name)) return null;
+  if (!old || !name || !componentNames.includes(name)) {
+    return null;
+  }
   return old.groups!.base === "components" || name !== old.groups!.name
     ? `/workbench/${name}`
     : null;
@@ -117,7 +123,9 @@ const listen = (port: number | string) =>
 // Given PORT, it serves there, as a host asks. Without it, it takes the first free port from 3005
 // and says which, so a second preview, such as another checkout's, can run beside the first.
 const server = (() => {
-  if (process.env.PORT) return listen(process.env.PORT);
+  if (process.env.PORT) {
+    return listen(process.env.PORT);
+  }
   for (let port = 3005; port < 3205; port++) {
     try {
       return listen(port);

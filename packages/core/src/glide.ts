@@ -34,7 +34,9 @@ export function useGlide(from: RefObject<GlideBox | null>) {
   const { reduced } = useMotionTiming();
   return useCallback(
     (mark: HTMLElement | null) => {
-      if (!mark) return;
+      if (!mark) {
+        return;
+      }
       const was = from.current;
       let glide: Animation | undefined;
       if (was && !reduced) {

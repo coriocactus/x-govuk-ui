@@ -82,7 +82,9 @@ export function ExitThisPage({
     count.current = 0;
     setPresses(0);
     setStatus("");
-    if (onExit) return onExit();
+    if (onExit) {
+      return onExit();
+    }
     setLeaving(true);
     window.location.href = href;
   }, [href, onExit]);
@@ -95,8 +97,9 @@ export function ExitThisPage({
         count.current += 1;
         clearTimeout(pressTimer.current);
         clearTimeout(statusTimer.current);
-        if (count.current >= 3) exit();
-        else {
+        if (count.current >= 3) {
+          exit();
+        } else {
           setPresses(count.current);
           setStatus(
             count.current === 1 ? words.current.pressTwoMoreTimes : words.current.pressOneMoreTime,

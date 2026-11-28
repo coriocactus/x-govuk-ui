@@ -126,7 +126,9 @@ function labelsOf(known: Map<string, ComboboxOption>, sent: FormDataEntryValue[]
 /** The part of an option's label that matches what was typed, in bold. */
 function Match({ label, query }: { label: string; query: string }) {
   const at = query ? label.toLowerCase().indexOf(query.trim().toLowerCase()) : -1;
-  if (at < 0 || !query.trim()) return <>{label}</>;
+  if (at < 0 || !query.trim()) {
+    return <>{label}</>;
+  }
   const end = at + query.trim().length;
   return (
     <>
@@ -165,9 +167,13 @@ function Options({
   // once as the list opens, not again for each key.
   const measure = useCallback(
     (popup: HTMLDivElement | null) => {
-      if (!popup) return;
+      if (!popup) {
+        return;
+      }
       const width = field.current?.offsetWidth;
-      if (width) popup.style.setProperty("--x-govuk-ui-combobox-width", `${width}px`);
+      if (width) {
+        popup.style.setProperty("--x-govuk-ui-combobox-width", `${width}px`);
+      }
     },
     [field],
   );
@@ -278,7 +284,9 @@ function useKnownOptions(options: readonly ComboboxOption[]) {
   const [known] = useState(() => new Map<string, ComboboxOption>());
   for (const option of options) {
     const kept = known.get(option.value);
-    if (kept?.label !== option.label) known.set(option.value, option);
+    if (kept?.label !== option.label) {
+      known.set(option.value, option);
+    }
   }
   return known;
 }

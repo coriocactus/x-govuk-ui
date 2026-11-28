@@ -61,7 +61,9 @@ export type SidebarArranger = ReturnType<typeof useSidebarArrangement>;
 const moved = <T,>(list: readonly T[], from: number, to: number) => {
   const next = [...list];
   const [item] = next.splice(from, 1);
-  if (item !== undefined) next.splice(to, 0, item);
+  if (item !== undefined) {
+    next.splice(to, 0, item);
+  }
   return next;
 };
 
@@ -77,7 +79,9 @@ function fit(
   const known = new Map(entries.map((entry) => [entry.id, entry]));
   const allGroups = (kept?.groups ?? []).filter((group) => groups.includes(group));
   groups.forEach((group, index) => {
-    if (!allGroups.includes(group)) allGroups.splice(Math.min(index, allGroups.length), 0, group);
+    if (!allGroups.includes(group)) {
+      allGroups.splice(Math.min(index, allGroups.length), 0, group);
+    }
   });
   const order = Object.fromEntries(
     groups.map((group) => {
@@ -86,7 +90,9 @@ function fit(
         ...new Set((kept?.order?.[group] ?? []).filter((id) => known.get(id)?.group === group)),
       ];
       own.forEach((id, index) => {
-        if (!list.includes(id)) list.splice(Math.min(index, list.length), 0, id);
+        if (!list.includes(id)) {
+          list.splice(Math.min(index, list.length), 0, id);
+        }
       });
       return [group, list];
     }),
@@ -137,8 +143,12 @@ export function useSidebarArrangement({
     (arrangement.order[group] ?? []).filter((id) => !isPinned(id) && !isHidden(id));
   /** The entries listed with this one, in the sidebar, or in the full list with `all`. */
   const siblings = (id: string, all: boolean) => {
-    if (isPinned(id)) return arrangement.pinned;
-    if (all) return arrangement.order[groupOf(id)] ?? [];
+    if (isPinned(id)) {
+      return arrangement.pinned;
+    }
+    if (all) {
+      return arrangement.order[groupOf(id)] ?? [];
+    }
     return listed(groupOf(id));
   };
 
@@ -184,7 +194,9 @@ export function useSidebarArrangement({
     move: (id: string, by: -1 | 1, all = false) => {
       if (isPinned(id)) {
         const at = arrangement.pinned.indexOf(id);
-        if (at + by < 0 || at + by >= arrangement.pinned.length) return;
+        if (at + by < 0 || at + by >= arrangement.pinned.length) {
+          return;
+        }
         keep({ ...arrangement, pinned: moved(arrangement.pinned, at, at + by) });
         return;
       }
@@ -192,7 +204,9 @@ export function useSidebarArrangement({
       const full = arrangement.order[group] ?? [];
       const list = siblings(id, all);
       const neighbour = list[list.indexOf(id) + by];
-      if (!neighbour) return;
+      if (!neighbour) {
+        return;
+      }
       keep({
         ...arrangement,
         order: {
@@ -203,7 +217,9 @@ export function useSidebarArrangement({
     },
     moveGroup: (group: string, by: -1 | 1) => {
       const at = arrangement.groups.indexOf(group);
-      if (at + by < 0 || at + by >= arrangement.groups.length) return;
+      if (at + by < 0 || at + by >= arrangement.groups.length) {
+        return;
+      }
       keep({ ...arrangement, groups: moved(arrangement.groups, at, at + by) });
     },
     /** Puts the sidebar back as its entries list it. */
@@ -442,7 +458,9 @@ export function SidebarCustomise({
   useLayoutEffect(() => {
     const was = before.current;
     before.current = null;
-    if (!was || reduced) return;
+    if (!was || reduced) {
+      return;
+    }
     // Every place is read before any glide starts, so none is read part way through another's.
     const moves = [...(root.current?.querySelectorAll<HTMLElement>("[data-glide]") ?? [])]
       .map((row) => {
@@ -450,11 +468,12 @@ export function SidebarCustomise({
         return { row, by: from === undefined ? 0 : from - placeOf(row) };
       })
       .filter(({ by }) => Math.abs(by) >= 1);
-    for (const { row, by } of moves)
+    for (const { row, by } of moves) {
       row.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], {
         duration: glideEasing.duration,
         easing: glideEasing.easing,
       });
+    }
   }, [arrangement, reduced]);
 
   /** Notes where everything is, then makes the change, so it glides. */
@@ -591,7 +610,9 @@ export function SidebarCustomise({
             variant="secondary"
             aria-disabled={arranger.original || undefined}
             onClick={() => {
-              if (arranger.original) return;
+              if (arranger.original) {
+                return;
+              }
               note();
               arranger.reset();
             }}

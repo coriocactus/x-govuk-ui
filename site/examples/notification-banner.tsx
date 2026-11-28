@@ -6,13 +6,14 @@ export default function NotificationBannerExample({
   type = "important",
   autoFocus = false,
 }: Props) {
-  if (type === "success")
+  if (type === "success") {
     return (
       <NotificationBanner type="success" autoFocus={autoFocus}>
         <NotificationBannerHeading>Your application has been sent</NotificationBannerHeading>
         <p>We’ve emailed a copy to you.</p>
       </NotificationBanner>
     );
+  }
   return (
     <NotificationBanner>
       <NotificationBannerHeading>

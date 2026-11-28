@@ -37,7 +37,9 @@ export default function Application() {
   const [busy, setBusy] = useState<"issue" | "ask">();
   // A banner takes focus only for a change made here, not when the view opens.
   const [changedHere, setChangedHere] = useState(false);
-  if (!application) return <p>There is no application RL-48213.</p>;
+  if (!application) {
+    return <p>There is no application RL-48213.</p>;
+  }
   const paid = application.payments[0];
 
   const act = async (action: "issue" | "ask", run: () => Promise<void>) => {

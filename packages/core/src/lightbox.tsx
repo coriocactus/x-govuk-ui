@@ -143,7 +143,9 @@ export function Lightbox({
   const thumbnailRect = (at: number) => {
     const rect = thumbnails.current[at]?.getBoundingClientRect();
     // A thumbnail scrolled out of sight has nowhere to fly to.
-    if (!rect || rect.bottom < 0 || rect.top > window.innerHeight) return null;
+    if (!rect || rect.bottom < 0 || rect.top > window.innerHeight) {
+      return null;
+    }
     return rect;
   };
   // Where a photo sits in the gallery, leaving out its spread.
@@ -163,12 +165,16 @@ export function Lightbox({
   const spread = (at: number) => {
     const places = thumbnails.current.map((_, other) => place(other));
     const chosen = places[at];
-    if (!chosen) return;
+    if (!chosen) {
+      return;
+    }
     const [fromX, fromY] = centre(chosen);
     thumbnails.current.forEach((thumbnail, other) => {
       const item = thumbnail?.parentElement;
       const own = places[other];
-      if (!item || !own || other === at) return;
+      if (!item || !own || other === at) {
+        return;
+      }
       const [x, y] = centre(own);
       const distance = Math.hypot(x - fromX, y - fromY) || 1;
       const push = Math.min(140, Math.max(48, distance * 0.35));
@@ -187,7 +193,9 @@ export function Lightbox({
   };
   const move = (step: number) => {
     // While closing, the photo is on its way back to its place, and another must not take it.
-    if (index === null || count < 2 || closing) return;
+    if (index === null || count < 2 || closing) {
+      return;
+    }
     const next = (index + step + count) % count;
     spread(next);
     setDirection(step);
@@ -195,7 +203,9 @@ export function Lightbox({
     returnTo.current = thumbnails.current[next] ?? null;
   };
   const close = () => {
-    if (index === null || closing) return;
+    if (index === null || closing) {
+      return;
+    }
     // The photo's place comes into sight at once, if it is not already, so it has somewhere to go.
     thumbnails.current[index]?.scrollIntoView({ block: "nearest", behavior: "instant" });
     const rect = thumbnailRect(index);
@@ -214,7 +224,9 @@ export function Lightbox({
   // Behind the veil, the gallery follows the photos as they change, so each one's place is in sight
   // for it to go back to.
   useEffect(() => {
-    if (index === null || direction === 0) return;
+    if (index === null || direction === 0) {
+      return;
+    }
     thumbnails.current[index]?.scrollIntoView({
       block: "nearest",
       behavior: reduced ? "instant" : "smooth",
@@ -231,10 +243,14 @@ export function Lightbox({
 
   // The photos either side load ahead, so moving between them never waits.
   useEffect(() => {
-    if (index === null) return;
+    if (index === null) {
+      return;
+    }
     for (const step of [1, -1]) {
       const near = images[(index + step + count) % count];
-      if (near) new Image().src = near.src;
+      if (near) {
+        new Image().src = near.src;
+      }
     }
   }, [index, images, count]);
 
@@ -278,7 +294,9 @@ export function Lightbox({
       <Primitive.Root
         open={index !== null}
         onOpenChange={(next, details) => {
-          if (next) return;
+          if (next) {
+            return;
+          }
           sound(false, details.reason);
           close();
         }}
@@ -294,10 +312,14 @@ export function Lightbox({
             finalFocus={returnTo}
             aria-label={label}
             onKeyDown={(event) => {
-              if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+              if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
+                return;
+              }
               // The viewer ignores a key that something in a caption has used, and a key held with
               // a modifier for the browser's own shortcuts.
-              if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+              if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) {
+                return;
+              }
               event.preventDefault();
               play("tick");
               move(event.key === "ArrowRight" ? 1 : -1);
@@ -310,15 +332,20 @@ export function Lightbox({
               const target = event.target as Element;
               if (
                 !target.closest(".x-govuk-ui-lightbox-photo, .x-govuk-ui-lightbox-caption, button")
-              )
+              ) {
                 close();
+              }
             }}
             onPointerUp={(event) => {
               const start = swipe.current;
               swipe.current = null;
-              if (start === null || event.pointerType === "mouse") return;
+              if (start === null || event.pointerType === "mouse") {
+                return;
+              }
               const distance = event.clientX - start;
-              if (Math.abs(distance) > 50) move(distance < 0 ? 1 : -1);
+              if (Math.abs(distance) > 50) {
+                move(distance < 0 ? 1 : -1);
+              }
             }}
           >
             <Primitive.Title className="x-govuk-ui-visually-hidden">{label}</Primitive.Title>
@@ -359,12 +386,18 @@ export function Lightbox({
                       <motion.img
                         key={`photo-${index}`}
                         ref={(photo: HTMLImageElement | null) => {
-                          if (!photo) return;
+                          if (!photo) {
+                            return;
+                          }
                           shown.current = photo;
-                          if (!opening.current || index === null) return;
+                          if (!opening.current || index === null) {
+                            return;
+                          }
                           opening.current = false;
                           const rect = thumbnailRect(index);
-                          if (rect) fly(photo, rect, false);
+                          if (rect) {
+                            fly(photo, rect, false);
+                          }
                         }}
                         className="x-govuk-ui-lightbox-photo"
                         custom={direction}

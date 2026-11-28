@@ -32,8 +32,12 @@ export type Registry<T> = {
 
 /** Whether `first` comes before `second` in the page. A part without an element comes last. */
 function before(first: Element | null, second: Element | null) {
-  if (!first) return false;
-  if (!second) return true;
+  if (!first) {
+    return false;
+  }
+  if (!second) {
+    return true;
+  }
   return Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 }
 
@@ -45,8 +49,12 @@ function before(first: Element | null, second: Element | null) {
 export function inPageOrder<T>(items: Iterable<T>, elementOf: (item: T) => Element | null): T[] {
   const placed = [...items].map((item) => ({ item, element: elementOf(item) }));
   placed.sort((a, b) => {
-    if (before(a.element, b.element)) return -1;
-    if (before(b.element, a.element)) return 1;
+    if (before(a.element, b.element)) {
+      return -1;
+    }
+    if (before(b.element, a.element)) {
+      return 1;
+    }
     return 0;
   });
   return placed.map(({ item }) => item);
@@ -76,7 +84,9 @@ export function useRegistry<T>(): { items: readonly T[]; registry: Registry<T> }
           const at = all.findIndex((entry) => entry.token === token);
           const existing = all[at];
           if (existing) {
-            if (existing.data === data) return all;
+            if (existing.data === data) {
+              return all;
+            }
             const next = [...all];
             next[at] = { ...existing, data };
             // A part that changes may have moved too, such as one a wrapper put first.
@@ -98,7 +108,9 @@ export function useRegistry<T>(): { items: readonly T[]; registry: Registry<T> }
   // A part that moved, such as a keyed step that a wrapper put first, is placed again. A part that
   // moves without its group rendering is placed again as it next tells the group what it gives.
   useLayoutEffect(() => {
-    if (!inOrder(entries)) setEntries((all) => (inOrder(all) ? all : sorted(all)));
+    if (!inOrder(entries)) {
+      setEntries((all) => (inOrder(all) ? all : sorted(all)));
+    }
   });
   const items = useMemo(() => entries.map((entry) => entry.data), [entries]);
   return { items, registry };

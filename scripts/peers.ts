@@ -24,7 +24,9 @@ export function floorOf(range: string) {
 /** The newest version npm has within a range, or undefined. */
 function newest(name: string, range: string): string | undefined {
   const view = Bun.spawnSync(["npm", "view", `${name}@${range}`, "version", "--json"]);
-  if (view.exitCode !== 0) return undefined;
+  if (view.exitCode !== 0) {
+    return undefined;
+  }
   const found: string | string[] = JSON.parse(view.stdout.toString());
   return Array.isArray(found) ? found.sort(Bun.semver.order).at(-1) : found;
 }
@@ -36,7 +38,9 @@ export async function newerVersions() {
   const newer: Record<string, string> = {};
   for (const name of PEERS) {
     const latest = newest(name, ranges[name]);
-    if (latest && Bun.semver.order(latest, pinned[name]) > 0) newer[name] = latest;
+    if (latest && Bun.semver.order(latest, pinned[name]) > 0) {
+      newer[name] = latest;
+    }
   }
   return newer;
 }
@@ -45,7 +49,9 @@ if (import.meta.main) {
   const command = process.argv[2];
   const newer = await newerVersions();
   if (command === "newer") {
-    for (const [name, version] of Object.entries(newer)) console.log(`${name}@${version}`);
+    for (const [name, version] of Object.entries(newer)) {
+      console.log(`${name}@${version}`);
+    }
   } else if (command === "use") {
     for (const file of [
       "package.json",
@@ -53,10 +59,14 @@ if (import.meta.main) {
     ]) {
       const manifest = await Bun.file(file).json();
       for (const [name, version] of Object.entries(newer)) {
-        if (manifest.devDependencies?.[name]) manifest.devDependencies[name] = version;
+        if (manifest.devDependencies?.[name]) {
+          manifest.devDependencies[name] = version;
+        }
         const range: string | undefined = manifest.peerDependencies?.[name];
         const floor = range && floorOf(range);
-        if (range && floor) manifest.peerDependencies[name] = range.replace(floor, version);
+        if (range && floor) {
+          manifest.peerDependencies[name] = range.replace(floor, version);
+        }
       }
       await Bun.write(file, `${JSON.stringify(manifest, null, 2)}\n`);
     }
@@ -67,5 +77,7 @@ if (import.meta.main) {
             .join(", ")}.`
         : "No newer versions.",
     );
-  } else throw new Error("Give a command: bun scripts/peers.ts newer, or use");
+  } else {
+    throw new Error("Give a command: bun scripts/peers.ts newer, or use");
+  }
 }

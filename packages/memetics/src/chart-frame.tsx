@@ -56,7 +56,9 @@ export function CellFigure({
   missing?: string;
 }) {
   const figure = figureOf(value);
-  if (figure !== null) return format(figure);
+  if (figure !== null) {
+    return format(figure);
+  }
   return (
     <>
       <span aria-hidden="true">–</span>
@@ -189,7 +191,9 @@ export function useDrawIn(structure: string, figures: string) {
   const restructured = last.structure !== structure;
   const refigured = !restructured && last.figures !== figures;
   useEffect(() => {
-    if (restructured) setLast({ structure, figures });
+    if (restructured) {
+      setLast({ structure, figures });
+    }
   }, [restructured, structure, figures]);
   const [drawn, setDrawn] = useState(false);
   return {
@@ -215,9 +219,13 @@ export function useWidest(
   size = 13,
 ) {
   const measure = useRuler(element, size);
-  if (!measure) return 0;
+  if (!measure) {
+    return 0;
+  }
   let wide = 0;
-  for (const label of labels) wide = Math.max(wide, measure(label, weight));
+  for (const label of labels) {
+    wide = Math.max(wide, measure(label, weight));
+  }
   return Math.ceil(wide);
 }
 
@@ -234,7 +242,9 @@ export function useRuler(element: RefObject<HTMLElement | null>, size = 13) {
     const make = () => {
       const current = element.current;
       const context = document.createElement("canvas").getContext("2d");
-      if (!live || !current || !context) return;
+      if (!live || !current || !context) {
+        return;
+      }
       const family = getComputedStyle(current).fontFamily;
       setRuler(() => (text: string, weight = 400) => {
         context.font = `${weight} ${size}px ${family}`;
@@ -303,9 +313,13 @@ export function useHoverCard(width: () => number) {
   const dismissed = useRef<string | null>(null);
   const onCard = useRef(false);
   useEffect(() => {
-    if (!shown) return;
+    if (!shown) {
+      return;
+    }
     const putAway = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape") {
+        return;
+      }
       dismissed.current = shown.id;
       // The card goes from under the pointer without the pointer leaving it, so that is noted here.
       onCard.current = false;
@@ -316,18 +330,25 @@ export function useHoverCard(width: () => number) {
   }, [shown]);
   const show = useCallback(
     (id: string, x: number, y: number) => {
-      if (onCard.current || dismissed.current === id) return;
+      if (onCard.current || dismissed.current === id) {
+        return;
+      }
       dismissed.current = null;
       let edge: CardPlace["edge"];
-      if (x < CARD_EDGE) edge = "start";
-      else if (x > width() - CARD_EDGE) edge = "end";
+      if (x < CARD_EDGE) {
+        edge = "start";
+      } else if (x > width() - CARD_EDGE) {
+        edge = "end";
+      }
       // Over the same thing, the card stays where it first appeared, so the pointer can reach it.
       setShown((was) => (was?.id === id ? was : { id, x, y, edge }));
     },
     [width],
   );
   const hide = useCallback(() => {
-    if (!onCard.current) setShown(null);
+    if (!onCard.current) {
+      setShown(null);
+    }
   }, []);
   const card = {
     onPointerEnter: () => {

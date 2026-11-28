@@ -41,7 +41,9 @@ export type ErrorSummaryProps = Omit<
 /** The label or legend that names a field, so it shows when the field is scrolled to. */
 function captionFor(field: HTMLElement) {
   const legend = field.closest("fieldset")?.querySelector("legend");
-  if (legend && field.matches("input[type=checkbox], input[type=radio]")) return legend;
+  if (legend && field.matches("input[type=checkbox], input[type=radio]")) {
+    return legend;
+  }
   return (
     (field.id &&
       field.ownerDocument.querySelector<HTMLElement>(`label[for="${CSS.escape(field.id)}"]`)) ||
@@ -70,15 +72,20 @@ export function ErrorSummary({
   const element = useRef<HTMLDivElement>(null);
   const labels = useLabels("error", defaultErrorLabels);
   useEffect(() => {
-    if (autoFocus) element.current?.focus();
+    if (autoFocus) {
+      element.current?.focus();
+    }
   }, [autoFocus]);
   return (
     <div
       {...props}
       ref={(node) => {
         element.current = node;
-        if (typeof ref === "function") ref(node);
-        else if (ref) ref.current = node;
+        if (typeof ref === "function") {
+          ref(node);
+        } else if (ref) {
+          ref.current = node;
+        }
       }}
       className={`x-govuk-ui-error-summary ${className}`.trim()}
       tabIndex={-1}
@@ -117,7 +124,9 @@ export function ErrorSummaryItem({
         onClick={chain(onClick, (event) => {
           const id = decodeURIComponent(event.currentTarget.hash.slice(1));
           const field = id && event.currentTarget.ownerDocument.getElementById(id);
-          if (!field) return;
+          if (!field) {
+            return;
+          }
           event.preventDefault();
           const control = field.matches(FOCUSABLE)
             ? field

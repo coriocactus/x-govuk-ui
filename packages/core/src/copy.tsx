@@ -31,13 +31,17 @@ export const defaultCopyLabels: CopyLabels = {
  * @internal
  */
 export function readableText(element: HTMLElement | null) {
-  if (!element) return "";
+  if (!element) {
+    return "";
+  }
   const skipped = [
     ...element.querySelectorAll<HTMLElement>('.x-govuk-ui-visually-hidden, [data-copy="skip"]'),
   ];
   // They are hidden only while the text is read, so nothing is painted without them.
   const displays = skipped.map((part) => part.style.display);
-  for (const part of skipped) part.style.display = "none";
+  for (const part of skipped) {
+    part.style.display = "none";
+  }
   const text = element.innerText;
   skipped.forEach((part, index) => {
     part.style.display = displays[index] ?? "";
@@ -54,7 +58,9 @@ export function readableText(element: HTMLElement | null) {
  * afterwards.
  */
 async function writeText(text: string, from: HTMLElement) {
-  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
+  if (navigator.clipboard?.writeText) {
+    return navigator.clipboard.writeText(text);
+  }
   const field = document.createElement("textarea");
   field.value = text;
   field.readOnly = true;
@@ -65,7 +71,9 @@ async function writeText(text: string, from: HTMLElement) {
   const copied = document.execCommand("copy");
   field.remove();
   from.focus({ preventScroll: true });
-  if (!copied) throw new Error("The browser did not copy the text.");
+  if (!copied) {
+    throw new Error("The browser did not copy the text.");
+  }
 }
 
 export type CopyButtonProps = Omit<ComponentPropsWithRef<"button">, "children"> & {

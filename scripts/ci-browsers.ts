@@ -9,8 +9,9 @@
 import { devDependencies } from "../package.json";
 
 const image = `mcr.microsoft.com/playwright:v${devDependencies["@playwright/test"]}-noble`;
-if (!(await Bun.file("dist/index.html").exists()))
+if (!(await Bun.file("dist/index.html").exists())) {
   throw new Error("Run bun run build before the browser tests, which run against dist/.");
+}
 
 const inside = `
 set -e

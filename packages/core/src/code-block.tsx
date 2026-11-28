@@ -82,11 +82,17 @@ function lineTokens(code: string, language: string, open: boolean) {
   for (const [kind, value] of codeTokens(code, language)) {
     // Comments and template strings can span lines, so tokens are split at each line break.
     value.split("\n").forEach((part, index) => {
-      if (index) lines.push([]);
-      if (part) lines.at(-1)!.push([kind, part]);
+      if (index) {
+        lines.push([]);
+      }
+      if (part) {
+        lines.at(-1)!.push([kind, part]);
+      }
     });
   }
-  if (!open && lines.length > 1 && !lines.at(-1)!.length) lines.pop();
+  if (!open && lines.length > 1 && !lines.at(-1)!.length) {
+    lines.pop();
+  }
   return lines;
 }
 
@@ -234,7 +240,9 @@ export function CodeBlock({
                 onScroll={(event) => {
                   inputProps?.onScroll?.(event);
                   const box = event.currentTarget;
-                  if (!box.scrollLeft && !box.scrollTop) return;
+                  if (!box.scrollLeft && !box.scrollTop) {
+                    return;
+                  }
                   box
                     .closest(".x-govuk-ui-scroll-area-viewport")
                     ?.scrollBy(box.scrollLeft, box.scrollTop);
@@ -255,6 +263,8 @@ export type CodeBlockCopyProps = Omit<CopyButtonProps, "text">;
 /** Copies the block's code. The icon turns to a tick for a moment once it is copied. */
 export function CodeBlockCopy(props: CodeBlockCopyProps) {
   const code = useContext(CodeContext);
-  if (code === null) throw new Error("CodeBlockCopy must be used inside a CodeBlock.");
+  if (code === null) {
+    throw new Error("CodeBlockCopy must be used inside a CodeBlock.");
+  }
   return <CopyButton {...props} text={() => code} />;
 }

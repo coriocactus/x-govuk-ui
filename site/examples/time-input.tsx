@@ -13,15 +13,26 @@ type Props = {
 function spoken({ hour, minute, period }: TimeParts, hourCycle: 12 | 24) {
   let hours = Number(hour);
   const minutes = Number(minute);
-  if (hour === "" || minute === "" || !Number.isInteger(hours) || !Number.isInteger(minutes))
+  if (hour === "" || minute === "" || !Number.isInteger(hours) || !Number.isInteger(minutes)) {
     return "";
-  if (minutes < 0 || minutes > 59) return "";
+  }
+  if (minutes < 0 || minutes > 59) {
+    return "";
+  }
   if (hourCycle === 12) {
-    if (hours < 1 || hours > 12 || (period !== "am" && period !== "pm")) return "";
+    if (hours < 1 || hours > 12 || (period !== "am" && period !== "pm")) {
+      return "";
+    }
     hours = (hours % 12) + (period === "pm" ? 12 : 0);
-  } else if (hours < 0 || hours > 23) return "";
-  if (minutes === 0 && hours === 12) return "midday";
-  if (minutes === 0 && hours === 0) return "midnight";
+  } else if (hours < 0 || hours > 23) {
+    return "";
+  }
+  if (minutes === 0 && hours === 12) {
+    return "midday";
+  }
+  if (minutes === 0 && hours === 0) {
+    return "midnight";
+  }
   const clock = hours % 12 || 12;
   return `${clock}${minutes ? `:${String(minutes).padStart(2, "0")}` : ""}${hours < 12 ? "am" : "pm"}`;
 }

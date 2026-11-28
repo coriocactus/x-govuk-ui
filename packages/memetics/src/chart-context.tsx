@@ -135,7 +135,9 @@ export const placeOf = (
   each: ChartSeries,
 ) => {
   const root = series.find((one) => one.key === each.continues) ?? each;
-  if (highlight !== undefined) return root.key === highlight ? 0 : null;
+  if (highlight !== undefined) {
+    return root.key === highlight ? 0 : null;
+  }
   const roots = series.filter((one) => !series.some((other) => other.key === one.continues));
   return roots.indexOf(root);
 };
@@ -293,15 +295,23 @@ export type ChartKind = {
  */
 export function valuesExtent(chart: ChartFigures): readonly [number, number] | null {
   const values: number[] = [];
-  for (const datum of chart.data)
-    for (const each of chart.shown)
+  for (const datum of chart.data) {
+    for (const each of chart.shown) {
       for (const key of [each.key, ...(each.range ?? [])]) {
         const value = figureOf(datum[key]);
-        if (value !== null) values.push(value);
+        if (value !== null) {
+          values.push(value);
+        }
       }
-  for (const reference of chart.references)
-    for (const at of [reference.at, reference.to])
-      if (typeof at === "number" && Number.isFinite(at)) values.push(at);
+    }
+  }
+  for (const reference of chart.references) {
+    for (const at of [reference.at, reference.to]) {
+      if (typeof at === "number" && Number.isFinite(at)) {
+        values.push(at);
+      }
+    }
+  }
   return extentOf(values);
 }
 
@@ -312,12 +322,18 @@ export function seriesKey({
   colourOf,
   drawnAs,
 }: ChartFigures): ChartKeyEntry[] | null {
-  if (shown.length < 2) return null;
+  if (shown.length < 2) {
+    return null;
+  }
   const mixed = shown.some((each) => drawnAs(each) !== type);
   // Squares, as the key always has, but in a mix a line shows as a line, and a dashed line dashed.
   const markOf = (each: ChartSeries): ChartKeyEntry["mark"] => {
-    if (each.dashed) return "dashed";
-    if (mixed && drawnAs(each) === "line") return "line";
+    if (each.dashed) {
+      return "dashed";
+    }
+    if (mixed && drawnAs(each) === "line") {
+      return "line";
+    }
     return "square";
   };
   return shown.map((each) => ({ label: each.label, colour: colourOf(each), mark: markOf(each) }));
@@ -374,7 +390,9 @@ export function seriesCard(
   coloured = true,
 ): ReactNode {
   const datum = chart.rowOf(point);
-  if (!datum) return null;
+  if (!datum) {
+    return null;
+  }
   return (
     <ChartCard
       heading={String(datum[chart.category] ?? "")}
@@ -391,7 +409,9 @@ export function seriesCard(
 /** A card of each series' figure as it is, without colours or ranges, as a box's five figures. */
 export function plainCard(chart: ChartFigures, point: Record<string, unknown>): ReactNode {
   const datum = chart.rowOf(point);
-  if (!datum) return null;
+  if (!datum) {
+    return null;
+  }
   return (
     <ChartCard
       heading={String(datum[chart.category] ?? "")}

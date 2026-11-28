@@ -24,14 +24,18 @@ export default function ReasoningStepsExample({ details = true }: Props) {
     const timer = setInterval(() => {
       reached += 1;
       setStep(reached);
-      if (reached >= steps.length) clearInterval(timer);
+      if (reached >= steps.length) {
+        clearInterval(timer);
+      }
     }, 1400);
     return () => clearInterval(timer);
   }, [run]);
   // Where each step is. All are done in the unseen copy, and in the live one as far as the run has
   // got.
   const statusOf = (live: boolean, index: number) => {
-    if (!live || index < step) return "done";
+    if (!live || index < step) {
+      return "done";
+    }
     return index === step ? "active" : "pending";
   };
   const list = (live: boolean) =>

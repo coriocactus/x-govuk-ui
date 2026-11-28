@@ -185,11 +185,17 @@ export function FileUploadControl(given: FileUploadControlProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: each attempt is checked, whether or not the files change.
   useLayoutEffect(() => {
     const element = input.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     const sent = Array.from(element.files ?? []);
-    if (sent.length === files.length && sent.every((file, place) => file === files[place])) return;
+    if (sent.length === files.length && sent.every((file, place) => file === files[place])) {
+      return;
+    }
     const transfer = new DataTransfer();
-    for (const file of files) transfer.items.add(file);
+    for (const file of files) {
+      transfer.items.add(file);
+    }
     element.files = transfer.files;
   }, [files, attempts]);
   // The field shows the files without it, and the input follows once they are taken.
@@ -236,7 +242,9 @@ export function FileUploadControl(given: FileUploadControlProps) {
           onChange={(event) => {
             const next = Array.from(event.target.files ?? []);
             update(next);
-            if (next.length) play("select");
+            if (next.length) {
+              play("select");
+            }
           }}
           onDragEnter={both(onDragEnter, (event) => {
             setDragging(true);

@@ -340,7 +340,9 @@ function Shell() {
   // Turning the sounds back on plays one, so users hear that they are on.
   const wasMuted = useRef(muted);
   useEffect(() => {
-    if (wasMuted.current && !muted) void play("swoosh").catch(() => {});
+    if (wasMuted.current && !muted) {
+      void play("swoosh").catch(() => {});
+    }
     wasMuted.current = muted;
   }, [muted, play]);
   const sidebar = useSidebar();
@@ -370,7 +372,9 @@ function Shell() {
     setMaximised((current) => (current === view.id ? current : null));
     setComposed((current) => [...current.filter((each) => each.id !== view.id), view]);
     const open = tileIds(layout);
-    if (open.includes(view.id)) return;
+    if (open.includes(view.id)) {
+      return;
+    }
     const shown = composed.filter((each) => open.includes(each.id)).at(-1);
     setLayout(
       shown
@@ -657,7 +661,9 @@ function Shell() {
             onOpenChange={(open) => {
               setCommandsOpen(open);
               // Opening by shortcut has no press to answer, so the menu plays its own sound.
-              if (open) void play("open").catch(() => {});
+              if (open) {
+                void play("open").catch(() => {});
+              }
             }}
           >
             <CommandMenuContent placeholder="Search the workspace…">
@@ -726,7 +732,9 @@ function Shell() {
  */
 function ShowAssist() {
   const assist = useSidePanel();
-  if (assist.shown && assist.beside) return null;
+  if (assist.shown && assist.beside) {
+    return null;
+  }
   return (
     <Tooltip side="bottom" content="Show Piscine Assist">
       <SidePanelTrigger
@@ -759,7 +767,9 @@ function useRoomFor(element: RefObject<HTMLElement | null>, width: number) {
   const [room, setRoom] = useState(true);
   useLayoutEffect(() => {
     const target = element.current;
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     const observer = new ResizeObserver(() => setRoom(target.clientWidth >= width));
     observer.observe(target);
     return () => observer.disconnect();
@@ -815,7 +825,7 @@ const Overview = memo(function Overview({
       }
       renderTile={(id) => {
         const view = composed.find((each) => each.id === id);
-        if (view)
+        if (view) {
           return (
             <Tile title={view.title}>
               <TileContent scroll>
@@ -824,7 +834,8 @@ const Overview = memo(function Overview({
               </TileContent>
             </Tile>
           );
-        if (id === "licences")
+        }
+        if (id === "licences") {
           return (
             <Tile title="Licences issued">
               {/* The chart keeps its own space, so it can fit its plot to the tile. */}
@@ -833,7 +844,8 @@ const Overview = memo(function Overview({
               </TileContent>
             </Tile>
           );
-        if (id === "activity")
+        }
+        if (id === "activity") {
           return (
             <Tile title="Recent activity">
               <TileContent scroll>
@@ -852,6 +864,7 @@ const Overview = memo(function Overview({
               </TileContent>
             </Tile>
           );
+        }
         return (
           // The heading shows how many applications wait, beside the title its menu and
           // dividers use.
@@ -877,7 +890,9 @@ const Overview = memo(function Overview({
               <GroupedTable label="Applications" columns={columns}>
                 {bands.map((band) => {
                   const items = applications.filter((each) => each.status === band.status);
-                  if (items.length === 0) return null;
+                  if (items.length === 0) {
+                    return null;
+                  }
                   return (
                     <GroupedTableGroup
                       key={band.status}
@@ -937,7 +952,9 @@ function LicencesChart() {
     const viewport = element?.closest<HTMLElement>(".x-govuk-ui-scroll-area-viewport");
     const figure = element?.querySelector<HTMLElement>(".x-govuk-ui-chart");
     const drawn = element?.querySelector<HTMLElement>(".x-govuk-ui-chart-plot");
-    if (!element || !viewport || !figure || !drawn) return;
+    if (!element || !viewport || !figure || !drawn) {
+      return;
+    }
     // Everything except the plot keeps its height as the plot changes, so this resolves at once.
     const fit = () => {
       const words = element.offsetHeight - drawn.offsetHeight;
@@ -992,7 +1009,9 @@ function useAssistChat(compose: (view: Composed) => void) {
     const suggestion = suggestions.find((each) => each.question === question);
     const view = suggestion?.compose;
     // The composition is fetched while the assist thinks, so it is ready to be written.
-    if (view) prefetch(view.name);
+    if (view) {
+      prefetch(view.name);
+    }
     const id = `q${asked}`;
     setAsked(asked + 1);
     setMessages((current) => [...current, { id, from: "you", text: question }]);
@@ -1010,13 +1029,14 @@ function useAssistChat(compose: (view: Composed) => void) {
           composition: view?.name,
         },
       ]);
-      if (view)
+      if (view) {
         composeNow.current({
           id: `composed-${view.name}`,
           name: view.name,
           title: view.title,
           started: performance.now(),
         });
+      }
     }, 700);
   };
   const done = (id: string) =>
@@ -1069,7 +1089,9 @@ function PiscineAssist({ chat }: { chat: ReturnType<typeof useAssistChat> }) {
             busy={waiting || streaming}
             onStop={stop}
             onSubmit={(text) => {
-              if (text.trim()) ask(text.trim());
+              if (text.trim()) {
+                ask(text.trim());
+              }
             }}
             maxRows={4}
             layout="inline"

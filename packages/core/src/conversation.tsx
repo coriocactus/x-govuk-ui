@@ -91,7 +91,9 @@ const MessageContext = createContext<{
 
 function useMessage(part: string) {
   const context = useContext(MessageContext);
-  if (!context) throw new Error(`${part} must be inside ConversationMessage.`);
+  if (!context) {
+    throw new Error(`${part} must be inside ConversationMessage.`);
+  }
   return context;
 }
 
@@ -160,7 +162,9 @@ export function Conversation({
   useLayoutEffect(() => {
     const element = root.current;
     const footer = element?.querySelector<HTMLElement>(".x-govuk-ui-message-scroller-footer");
-    if (!element || !footer) return;
+    if (!element || !footer) {
+      return;
+    }
     const place = () => {
       const style = getComputedStyle(footer);
       const below = Number.parseFloat(style.paddingBottom);
@@ -168,8 +172,9 @@ export function Conversation({
       const rise = `${Math.max(0, Math.round((element.clientHeight - composer) / 2 - below))}px`;
       // The property is written only when it changes, because this runs while the browser reports
       // resizes.
-      if (element.style.getPropertyValue("--x-govuk-ui-conversation-rise") !== rise)
+      if (element.style.getPropertyValue("--x-govuk-ui-conversation-rise") !== rise) {
         element.style.setProperty("--x-govuk-ui-conversation-rise", rise);
+      }
     };
     place();
     const observer = new ResizeObserver(place);
@@ -182,8 +187,11 @@ export function Conversation({
   const streams = useRef(new Set<string>());
   const [busy, setBusy] = useState(false);
   const stream = useCallback((id: string, streaming: boolean) => {
-    if (streaming) streams.current.add(id);
-    else streams.current.delete(id);
+    if (streaming) {
+      streams.current.add(id);
+    } else {
+      streams.current.delete(id);
+    }
     setBusy(streams.current.size > 0);
   }, []);
   const shared = useMemo(
@@ -255,7 +263,9 @@ export function ConversationMessage({
   const content = useRef<HTMLDivElement>(null);
   const id = useId();
   useEffect(() => {
-    if (!streaming || !stream) return;
+    if (!streaming || !stream) {
+      return;
+    }
     stream(id, true);
     return () => stream(id, false);
   }, [streaming, stream, id]);
@@ -312,12 +322,13 @@ export function ConversationContent({
   const message = useMessage("ConversationContent");
   const contentRef = useMergedRef(message.content, ref);
   const classes = `x-govuk-ui-conversation-content ${className}`.trim();
-  if (message.from === "user")
+  if (message.from === "user") {
     return (
       <Bubble variant="secondary" align="end">
         <BubbleContent {...props} ref={contentRef} className={classes} />
       </Bubble>
     );
+  }
   return (
     <div
       {...props}
@@ -382,7 +393,9 @@ export function ConversationThinking({
   const timing = useMotionTiming();
   const [index, setIndex] = useState(0);
   useEffect(() => {
-    if (labels.length < 2) return;
+    if (labels.length < 2) {
+      return;
+    }
     const timer = setInterval(
       // Jump to any other word, so the order never feels like a list being read out.
       () =>

@@ -36,7 +36,9 @@ export const codeLanguages: readonly string[] = languages.map((language) => lang
  */
 export function codeTokens(code: string, language: string | null | undefined): CodeToken[] {
   const config = language ? findLanguage(language)?.config : undefined;
-  if (!config) return [[null, code]];
+  if (!config) {
+    return [[null, code]];
+  }
   return tokenize(code, config).map(([type, text]) => {
     const kind = SugarHigh.TokenTypes[type] ?? "identifier";
     return [plain.has(kind) ? null : kind, text];

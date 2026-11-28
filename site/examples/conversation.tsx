@@ -247,12 +247,16 @@ export default function ConversationExample({
   // A reply in Markdown streams in pieces, as a model sends them, until all of it has arrived.
   useEffect(() => {
     const writing = messages.find((m) => m.phase === "writing");
-    if (!markdown || !writing?.markdown) return;
+    if (!markdown || !writing?.markdown) {
+      return;
+    }
     const timer = setTimeout(
       () =>
         setMessages((previous) =>
           previous.map((m) => {
-            if (m.id !== writing.id || m.phase !== "writing" || !m.markdown) return m;
+            if (m.id !== writing.id || m.phase !== "writing" || !m.markdown) {
+              return m;
+            }
             const shown = Math.min(m.markdown.length, (m.shown ?? 0) + 6);
             return { ...m, shown, phase: shown < m.markdown.length ? "writing" : "done" };
           }),
@@ -307,8 +311,12 @@ export default function ConversationExample({
     // A reply stopped during its steps has no text. One stopped while writing keeps what it wrote.
     setMessages((previous) =>
       previous.map((m) => {
-        if (m.phase === "steps") return { ...m, phase: "stopped", text: "" };
-        if (m.phase === "writing") return { ...m, phase: "stopped" };
+        if (m.phase === "steps") {
+          return { ...m, phase: "stopped", text: "" };
+        }
+        if (m.phase === "writing") {
+          return { ...m, phase: "stopped" };
+        }
         return m;
       }),
     );
@@ -334,13 +342,15 @@ export default function ConversationExample({
           const wrote = message.phase !== "steps" && message.text !== "";
           // A step under way when the reply was stopped is left unfinished.
           const statusOf = (index: number) => {
-            if (index < step || wrote) return "done";
+            if (index < step || wrote) {
+              return "done";
+            }
             return message.phase === "steps" ? "active" : "pending";
           };
           // The user's words and any files, or a note that the reply was stopped before it wrote,
           // or the reply writing itself out, with its sources once done.
           let content: ReactNode;
-          if (message.from === "user")
+          if (message.from === "user") {
             content = (
               <>
                 {message.text}
@@ -349,9 +359,9 @@ export default function ConversationExample({
                 ) : null}
               </>
             );
-          else if (!message.text)
+          } else if (!message.text) {
             content = <ConversationNote>You stopped this reply.</ConversationNote>;
-          else if (markdown && message.markdown)
+          } else if (markdown && message.markdown) {
             content = (
               <>
                 <RichText
@@ -363,7 +373,7 @@ export default function ConversationExample({
                 )}
               </>
             );
-          else
+          } else {
             content = (
               <>
                 <StreamingText
@@ -378,6 +388,7 @@ export default function ConversationExample({
                 )}
               </>
             );
+          }
           return (
             <ConversationMessage
               key={message.id}

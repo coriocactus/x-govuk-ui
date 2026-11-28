@@ -46,16 +46,20 @@ export function stalePeers(lock: string, version: string) {
 
 function run(command: string[]) {
   const { exitCode } = Bun.spawnSync(command, { stdout: "inherit", stderr: "inherit" });
-  if (exitCode !== 0) throw new Error(`${command.join(" ")} failed`);
+  if (exitCode !== 0) {
+    throw new Error(`${command.join(" ")} failed`);
+  }
 }
 
 if (import.meta.main) {
   const version = process.argv[2] ?? "";
   const { version: current } = await Bun.file("packages/core/package.json").json();
-  if (!/^\d+\.\d+\.\d+$/u.test(version))
+  if (!/^\d+\.\d+\.\d+$/u.test(version)) {
     throw new Error("Give the version, with no prerelease, such as: bun run release 0.3.0");
-  if (Bun.semver.order(version, current) <= 0)
+  }
+  if (Bun.semver.order(version, current) <= 0) {
     throw new Error(`${version} must come after ${current}`);
+  }
 
   // What the changelogs say, and what the build shows, against the version on npm.
   run(["bun", "run", "build:lib"]);
@@ -68,18 +72,23 @@ if (import.meta.main) {
     );
     const breaking = sections.filter((section) => BREAKING.includes(section));
     const found = changes.filter((change) => change.package === name);
-    if (breaking.length && isPatch(current, version))
+    if (breaking.length && isPatch(current, version)) {
       problems.push(
         `${name}'s changelog lists ${breaking.join(" and ")}, so it needs a minor version.`,
       );
-    if (found.length && !sections.includes("Breaking Changes") && !sections.includes("Removed"))
+    }
+    if (found.length && !sections.includes("Breaking Changes") && !sections.includes("Removed")) {
       problems.push(
         `${name} has breaking changes its changelog does not list:\n${found.map((change) => `  - ${change.what}`).join("\n")}`,
       );
-    if (found.length && isPatch(current, version))
+    }
+    if (found.length && isPatch(current, version)) {
       problems.push(`${name} has breaking changes, so it needs a minor version.`);
+    }
   }
-  if (problems.length) throw new Error(`Not released:\n${problems.join("\n")}`);
+  if (problems.length) {
+    throw new Error(`Not released:\n${problems.join("\n")}`);
+  }
 
   const date = new Date().toISOString().slice(0, 10);
   const files = [
@@ -87,7 +96,9 @@ if (import.meta.main) {
     "bun.lock",
   ];
   const before = new Map<string, string>();
-  for (const path of files) before.set(path, await Bun.file(path).text());
+  for (const path of files) {
+    before.set(path, await Bun.file(path).text());
+  }
   const original = (path: string) => before.get(path) ?? "";
   try {
     for (const directory of packages) {
@@ -101,12 +112,15 @@ if (import.meta.main) {
     run(["bun", "install"]);
     run(["bun", "install"]);
     const stale = stalePeers(await Bun.file("bun.lock").text(), version);
-    if (stale.length)
+    if (stale.length) {
       throw new Error(
         `bun.lock still lists x-govuk-ui at another version as a peer of ${stale.join(", ")}.`,
       );
+    }
   } catch (error) {
-    for (const path of files) await Bun.write(path, original(path));
+    for (const path of files) {
+      await Bun.write(path, original(path));
+    }
     console.error("Not released. Every file the release changed is back as it was.");
     throw error;
   }

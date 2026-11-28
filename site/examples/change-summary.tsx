@@ -14,7 +14,9 @@ export default function ChangeSummaryExample({ timeline = true }: Props) {
       <ChangeSummaryItem label="Relationship" from="Managed" to="Strategic" />
     </ChangeSummary>
   );
-  if (!timeline) return handover;
+  if (!timeline) {
+    return handover;
+  }
   return (
     <Timeline label="History of Tamar Valley Foundry">
       <TimelineItem

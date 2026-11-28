@@ -85,7 +85,9 @@ test("pressing Shift three times exits the page, here to the workbench's overvie
 }) => {
   await open("exit-this-page");
   await frame.locator(".preview-hint").click();
-  for (let press = 0; press < 3; press++) await page.keyboard.press("Shift");
+  for (let press = 0; press < 3; press++) {
+    await page.keyboard.press("Shift");
+  }
   await expect(page).toHaveURL(/\/workbench$/u);
   await expect(frame.locator(".landing-number")).toBeVisible();
 });

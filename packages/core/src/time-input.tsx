@@ -252,7 +252,9 @@ export function TimeInputControl({
             onChange={(next) => set({ ...parts, [part]: next })}
             tidy={(text) => {
               const number = Number(text);
-              if (text.trim() === "" || !Number.isInteger(number)) return text;
+              if (text.trim() === "" || !Number.isInteger(number)) {
+                return text;
+              }
               return part === "minute" || !twelve ? pad(number) : String(number);
             }}
           />

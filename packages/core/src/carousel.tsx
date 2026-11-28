@@ -34,7 +34,9 @@ const SlideContext = createContext<{ index: number; count: number }>({ index: 0,
 
 function useCarousel(part: string) {
   const context = useContext(CarouselContext);
-  if (!context) throw new Error(`${part} must be inside Carousel.`);
+  if (!context) {
+    throw new Error(`${part} must be inside Carousel.`);
+  }
   return context;
 }
 
@@ -65,7 +67,9 @@ export function Carousel({ label, children, className = "", ...props }: Carousel
       setCount,
       go: (next: number) => {
         const element = viewport.current;
-        if (!element) return;
+        if (!element) {
+          return;
+        }
         const direction = getComputedStyle(element).direction === "rtl" ? -1 : 1;
         element.scrollTo({
           left: direction * next * element.clientWidth,
@@ -114,8 +118,9 @@ export function CarouselViewport({
       tabIndex={0}
       onScroll={chain(onScroll, (event) => {
         const element = event.currentTarget;
-        if (element.clientWidth)
+        if (element.clientWidth) {
           carousel.setIndex(Math.round(Math.abs(element.scrollLeft) / element.clientWidth));
+        }
       })}
     >
       {slides.map((slide, index) => (

@@ -20,15 +20,18 @@ test("each composition compiles to a script the page loads, and draws as its sou
   // Every script is written before any is imported, because Bun reads a folder's files once.
   const folder = await mkdtemp(join(tmpdir(), "compositions-"));
   const file = (name: string) => join(folder, `${name}.mjs`);
-  for (const [name, path] of Object.entries(compositions))
+  for (const [name, path] of Object.entries(compositions)) {
     await writeFile(file(name), await compiledComposition(path));
+  }
   for (const [name, path] of Object.entries(compositions)) {
     // The page imports the compiled script and gives it the modules it imports.
     const Compiled = componentFrom((await import(file(name))) as Compiled, name);
     const Source = ((await import(`../../${path}`)) as { default: ComponentType }).default;
     const drawn = renderToStaticMarkup(<Compiled />);
     expect(drawn, name).toBe(renderToStaticMarkup(<Source />));
-    for (const words of opening[name] ?? []) expect(drawn, name).toContain(words);
+    for (const words of opening[name] ?? []) {
+      expect(drawn, name).toContain(words);
+    }
   }
 });
 

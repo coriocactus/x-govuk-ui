@@ -40,9 +40,15 @@ type Side = Exclude<CalloutSide, "auto">;
  * @internal
  */
 export function resolveAnchor(anchor: CalloutAnchor | undefined): Element | null {
-  if (!anchor) return null;
-  if (typeof anchor === "string") return document.querySelector(anchor);
-  if ("current" in anchor) return anchor.current;
+  if (!anchor) {
+    return null;
+  }
+  if (typeof anchor === "string") {
+    return document.querySelector(anchor);
+  }
+  if ("current" in anchor) {
+    return anchor.current;
+  }
   return anchor;
 }
 
@@ -65,9 +71,13 @@ type Box = { left: number; top: number; right: number; bottom: number };
 function boundaryOf(anchor: Element): Box {
   const box = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
   for (let parent = anchor.parentElement; parent; parent = parent.parentElement) {
-    if (parent === document.body || parent === document.documentElement) break;
+    if (parent === document.body || parent === document.documentElement) {
+      break;
+    }
     const style = getComputedStyle(parent);
-    if (`${style.overflowX}${style.overflowY}`.replaceAll("visible", "") === "") continue;
+    if (`${style.overflowX}${style.overflowY}`.replaceAll("visible", "") === "") {
+      continue;
+    }
     const edge = parent.getBoundingClientRect();
     box.left = Math.max(box.left, edge.left);
     box.top = Math.max(box.top, edge.top);
@@ -85,10 +95,16 @@ const CONTROLS =
 function controlsIn(boundary: Box, anchor: Element, card: HTMLElement | null) {
   const boxes: DOMRect[] = [];
   for (const control of document.querySelectorAll(CONTROLS)) {
-    if (control === anchor || anchor.contains(control) || card?.contains(control)) continue;
+    if (control === anchor || anchor.contains(control) || card?.contains(control)) {
+      continue;
+    }
     const box = control.getBoundingClientRect();
-    if (!box.width || box.bottom < boundary.top || box.top > boundary.bottom) continue;
-    if (box.right < boundary.left || box.left > boundary.right) continue;
+    if (!box.width || box.bottom < boundary.top || box.top > boundary.bottom) {
+      continue;
+    }
+    if (box.right < boundary.left || box.left > boundary.right) {
+      continue;
+    }
     boxes.push(box);
   }
   return boxes;
@@ -157,14 +173,17 @@ export function roomiestSide(
   };
   const fits = (side: Side) => spare(side) >= 0;
   const cost = (side: Side) => [covered(side, others), covered(side, controls), -spare(side)];
-  if (current && fits(current) && cost(current)[0] === 0 && cost(current)[1] === 0) return current;
+  if (current && fits(current) && cost(current)[0] === 0 && cost(current)[1] === 0) {
+    return current;
+  }
   const fitting = SIDES.filter(fits);
-  if (fitting.length)
+  if (fitting.length) {
     return fitting.reduce((best, side) => {
       const [a, b] = [cost(side), cost(best)];
       const better = a[0]! - b[0]! || a[1]! - b[1]! || a[2]! - b[2]!;
       return better < 0 ? side : best;
     });
+  }
   return SIDES.reduce((best, side) =>
     room[side] / need(side) > room[best] / need(best) ? side : best,
   );
@@ -188,7 +207,9 @@ export function useCalloutSide(
       setChosen(side);
       return;
     }
-    if (!open || !anchor) return;
+    if (!open || !anchor) {
+      return;
+    }
     const choose = () => {
       // The card's laid-out size, not its size part way through growing in.
       const size = card ? { width: card.offsetWidth, height: card.offsetHeight } : null;
@@ -207,7 +228,9 @@ export function useCalloutSide(
     };
     choose();
     const observer = new ResizeObserver(choose);
-    if (card) observer.observe(card);
+    if (card) {
+      observer.observe(card);
+    }
     addEventListener("resize", choose);
     return () => {
       observer.disconnect();
@@ -215,7 +238,9 @@ export function useCalloutSide(
     };
   }, [open, anchor, card, side]);
   useEffect(() => {
-    if (!open || !card) return;
+    if (!open || !card) {
+      return;
+    }
     placed.add(card);
     return () => {
       placed.delete(card);
@@ -243,7 +268,9 @@ const CalloutContext = createContext<CalloutState | null>(null);
 
 function useCallout(part: string) {
   const callout = useContext(CalloutContext);
-  if (!callout) throw new Error(`${part} must be inside Callout.`);
+  if (!callout) {
+    throw new Error(`${part} must be inside Callout.`);
+  }
   return callout;
 }
 
@@ -310,7 +337,9 @@ export function Callout({
         onOpenChange={(next, details) => {
           // A notice stays while users work in the page around it, unless told otherwise.
           const outside = details.reason === "outside-press" || details.reason === "focus-out";
-          if (!next && outside && !(closeOnPressOutside ?? asked)) return;
+          if (!next && outside && !(closeOnPressOutside ?? asked)) {
+            return;
+          }
           sound(next, details.reason);
           setOpen(next);
         }}
@@ -398,10 +427,14 @@ export function CalloutContent({
   // its own, straight away.
   const targetRef = useLatest(target);
   useEffect(() => {
-    if (asked || !open) return;
+    if (asked || !open) {
+      return;
+    }
     let timer = 0;
     const observer = new MutationObserver(() => {
-      if (targetRef.current?.isConnected) return;
+      if (targetRef.current?.isConnected) {
+        return;
+      }
       clearTimeout(timer);
       timer = window.setTimeout(() => {
         const found = resolveAnchor(anchor);
@@ -427,7 +460,9 @@ export function CalloutContent({
     play("notification");
   }, [open, asked, play]);
   useEffect(() => {
-    if (asked || !open || !card) return setHeard("");
+    if (asked || !open || !card) {
+      return setHeard("");
+    }
     // The words are set a moment after the region is empty, so screen readers hear the change.
     const words = card.querySelectorAll(
       ".x-govuk-ui-callout-title, .x-govuk-ui-callout-description",
@@ -448,7 +483,9 @@ export function CalloutContent({
   // A card closed from inside, such as by its own button, gets no event for the pointer or focus
   // leaving it, so the pause is released here.
   useEffect(() => {
-    if (open) return;
+    if (open) {
+      return;
+    }
     setPointed(false);
     setFocused(false);
   }, [open]);
@@ -459,7 +496,9 @@ export function CalloutContent({
     left.current = timeout;
   }, [open, timeout]);
   useEffect(() => {
-    if (!open || timeout <= 0 || held) return;
+    if (!open || timeout <= 0 || held) {
+      return;
+    }
     const started = performance.now();
     const timer = setTimeout(() => closeRef.current(false), left.current);
     return () => {
@@ -516,7 +555,9 @@ export function CalloutContent({
             }}
             onBlur={(event) => {
               onBlur?.(event);
-              if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                setFocused(false);
+              }
             }}
           >
             <Primitive.Arrow className="x-govuk-ui-floating-arrow">
@@ -586,7 +627,7 @@ export function CalloutTrigger({
   const triggerRef = useMergedRef(trigger, ref);
   useLayoutEffect(() => registerTrigger(), [registerTrigger]);
   // Another element keeps its own content, and takes a name only when it is given one.
-  if (render)
+  if (render) {
     return (
       <Primitive.Trigger
         {...withoutButtonLook(props)}
@@ -596,6 +637,7 @@ export function CalloutTrigger({
         render={render}
       />
     );
+  }
   return (
     <Primitive.Trigger
       ref={triggerRef}

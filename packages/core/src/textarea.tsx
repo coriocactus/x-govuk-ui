@@ -142,7 +142,9 @@ export function TextareaControl(given: TextareaControlProps) {
   useLayoutEffect(() => {
     const container = root.current;
     const element = container?.querySelector("textarea");
-    if (!container || !element) return;
+    if (!container || !element) {
+      return;
+    }
     const observer = new ResizeObserver(() =>
       container.style.setProperty("--x-govuk-ui-textarea-width", `${element.offsetWidth}px`),
     );

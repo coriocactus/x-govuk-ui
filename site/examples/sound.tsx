@@ -120,8 +120,12 @@ function SoundBoard() {
     return () => {
       window.removeEventListener("pointerup", stop);
       window.removeEventListener("pointercancel", stop);
-      for (const timer of timers.current) clearTimeout(timer);
-      for (const timer of turning.current.values()) clearTimeout(timer);
+      for (const timer of timers.current) {
+        clearTimeout(timer);
+      }
+      for (const timer of turning.current.values()) {
+        clearTimeout(timer);
+      }
     };
   }, []);
 
@@ -172,23 +176,30 @@ function SoundBoard() {
               // plays a press of its own as well.
               data-sound="off"
               onPointerDown={(event) => {
-                if (event.button !== 0) return;
+                if (event.button !== 0) {
+                  return;
+                }
                 // A touch keeps its first card unless released, so a drag can pass on.
-                if (event.pointerType !== "mouse")
+                if (event.pointerType !== "mouse") {
                   event.currentTarget.releasePointerCapture(event.pointerId);
+                }
                 sweeping.current = cue;
                 sound(cue);
               }}
               // Safari can report that the pointer entered the card it was pressed on, as the press
               // releases the pointer. That is not a new card.
               onPointerEnter={() => {
-                if (!sweeping.current || sweeping.current === cue) return;
+                if (!sweeping.current || sweeping.current === cue) {
+                  return;
+                }
                 sweeping.current = cue;
                 sound(cue);
               }}
               // Enter and Space, which a pointer's press has already sounded.
               onClick={(event) => {
-                if (event.detail === 0) sound(cue);
+                if (event.detail === 0) {
+                  sound(cue);
+                }
               }}
             >
               <span

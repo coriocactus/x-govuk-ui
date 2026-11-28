@@ -128,8 +128,12 @@ test("an editable code block types in a named text box over colours hidden from 
 });
 
 test("a key, a tag or a badge of one character or one icon is marked to be square", () => {
-  for (const one of ["K", " ⌘ ", "3", "👍🏽", "é"]) expect(isOneCharacter(one)).toBe(true);
-  for (const more of ["", " ", "Esc", "12", "⌘K"]) expect(isOneCharacter(more)).toBe(false);
+  for (const one of ["K", " ⌘ ", "3", "👍🏽", "é"]) {
+    expect(isOneCharacter(one)).toBe(true);
+  }
+  for (const more of ["", " ", "Esc", "12", "⌘K"]) {
+    expect(isOneCharacter(more)).toBe(false);
+  }
   expect(isOneGlyph(<svg aria-hidden="true" />)).toBe(true);
   expect(
     isOneGlyph(

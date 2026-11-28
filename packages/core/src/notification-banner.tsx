@@ -84,7 +84,9 @@ export function NotificationBannerRoot({
   const banner = useRef<HTMLDivElement>(null);
   const success = type === "success";
   useEffect(() => {
-    if (success && autoFocus) banner.current?.focus();
+    if (success && autoFocus) {
+      banner.current?.focus();
+    }
   }, [success, autoFocus]);
   const mergedRef = useMergedRef(banner, ref);
   return (

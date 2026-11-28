@@ -104,7 +104,9 @@ export function AvatarGroup({
   const lift = (group: HTMLElement, active: number | null) => {
     group.toggleAttribute("data-settling", active === null);
     [...group.children].forEach((avatar, place) => {
-      if (!(avatar instanceof HTMLElement)) return;
+      if (!(avatar instanceof HTMLElement)) {
+        return;
+      }
       const lifted = active === null ? 0 : LIFT * FALLOFF ** Math.abs(place - active);
       avatar.style.setProperty("--x-govuk-ui-avatar-lift", `${lifted.toFixed(2)}px`);
       avatar.style.setProperty("--x-govuk-ui-avatar-grow", place === active ? String(GROW) : "1");
@@ -119,7 +121,9 @@ export function AvatarGroup({
         onPointerOver?.(event);
         const group = event.currentTarget;
         const avatar = (event.target as Element).closest(".x-govuk-ui-avatar");
-        if (avatar?.parentElement === group) lift(group, [...group.children].indexOf(avatar));
+        if (avatar?.parentElement === group) {
+          lift(group, [...group.children].indexOf(avatar));
+        }
       }}
       onPointerLeave={(event) => {
         onPointerLeave?.(event);

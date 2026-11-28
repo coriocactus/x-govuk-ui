@@ -38,8 +38,12 @@ export type BulletChartProps = Omit<ComponentPropsWithRef<"div">, "children"> & 
 
 /** The end of the scale a tick is at, if it is at one, so its figure keeps within the bar. */
 const endOf = (index: number, count: number) => {
-  if (index === 0) return "start";
-  if (index === count - 1) return "end";
+  if (index === 0) {
+    return "start";
+  }
+  if (index === count - 1) {
+    return "end";
+  }
 };
 /** A place along the bar, as a share of its length. */
 const along = (value: number, min: number, max: number) =>

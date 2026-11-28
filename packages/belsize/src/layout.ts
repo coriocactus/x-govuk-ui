@@ -64,7 +64,9 @@ const isSplit = (node: TilesLayout): node is TilesSplit => typeof node !== "stri
  * positive.
  */
 function usableShares(shares: unknown, count: number): shares is number[] {
-  if (!Array.isArray(shares) || shares.length !== count) return false;
+  if (!Array.isArray(shares) || shares.length !== count) {
+    return false;
+  }
   if (!shares.every((share) => typeof share === "number" && Number.isFinite(share) && share >= 0)) {
     return false;
   }
@@ -75,14 +77,18 @@ function usableShares(shares: unknown, count: number): shares is number[] {
 function sharesOf(split: TilesSplit): number[] {
   const count = split.children.length;
   const given = split.splitPercentages;
-  if (!usableShares(given, count)) return split.children.map(() => 100 / count);
+  if (!usableShares(given, count)) {
+    return split.children.map(() => 100 / count);
+  }
   const total = given.reduce((sum, share) => sum + share, 0);
   return given.map((share) => (share / total) * 100);
 }
 
 /** The tiles' ids, in reading order, left to right in a row and top to bottom in a column. */
 export function tileIds(layout: TilesLayout | null): string[] {
-  if (layout === null) return [];
+  if (layout === null) {
+    return [];
+  }
   return isSplit(layout) ? layout.children.flatMap(tileIds) : [layout];
 }
 
@@ -96,18 +102,26 @@ export function isTilesLayout(value: unknown): value is TilesLayout {
   const seen = new Set<string>();
   const valid = (node: unknown): boolean => {
     if (typeof node === "string") {
-      if (node === "" || seen.has(node)) return false;
+      if (node === "" || seen.has(node)) {
+        return false;
+      }
       seen.add(node);
       return true;
     }
-    if (typeof node !== "object" || node === null) return false;
+    if (typeof node !== "object" || node === null) {
+      return false;
+    }
     const split = node as Partial<TilesSplit>;
     if (split.type !== "split" || (split.direction !== "row" && split.direction !== "column")) {
       return false;
     }
-    if (!Array.isArray(split.children) || split.children.length < 2) return false;
+    if (!Array.isArray(split.children) || split.children.length < 2) {
+      return false;
+    }
     const shares = split.splitPercentages;
-    if (shares !== undefined && !usableShares(shares, split.children.length)) return false;
+    if (shares !== undefined && !usableShares(shares, split.children.length)) {
+      return false;
+    }
     return split.children.every(valid);
   };
   return valid(value);
@@ -119,13 +133,17 @@ export function isTilesLayout(value: unknown): value is TilesLayout {
  * parent's share. The tree therefore stays as shallow as its arrangement allows.
  */
 export function normaliseLayout(layout: TilesLayout | null): TilesLayout | null {
-  if (layout === null || !isSplit(layout)) return layout;
+  if (layout === null || !isSplit(layout)) {
+    return layout;
+  }
   const shares = sharesOf(layout);
   const children: TilesLayout[] = [];
   const kept: number[] = [];
   layout.children.forEach((child, index) => {
     const tidy = normaliseLayout(child);
-    if (tidy === null) return;
+    if (tidy === null) {
+      return;
+    }
     const share = shares[index] ?? 0;
     if (isSplit(tidy) && tidy.direction === layout.direction) {
       const inner = sharesOf(tidy);
@@ -136,8 +154,12 @@ export function normaliseLayout(layout: TilesLayout | null): TilesLayout | null 
       kept.push(share);
     }
   });
-  if (children.length === 0) return null;
-  if (children.length === 1) return children[0] ?? null;
+  if (children.length === 0) {
+    return null;
+  }
+  if (children.length === 1) {
+    return children[0] ?? null;
+  }
   const total = kept.reduce((sum, share) => sum + share, 0);
   return {
     type: "split",
@@ -158,23 +180,33 @@ export function keepTiles(
   layout: TilesLayout | null,
   ids: readonly string[],
 ): TilesLayout | null | undefined {
-  if (layout === null) return null;
+  if (layout === null) {
+    return null;
+  }
   const gone = tileIds(layout).filter((id) => !ids.includes(id));
-  if (gone.length === 0) return layout;
+  if (gone.length === 0) {
+    return layout;
+  }
   const kept = gone.reduce<TilesLayout | null>((rest, id) => removeTile(rest, id), layout);
   return kept ?? undefined;
 }
 
 /** Takes a tile out, and its split's other children share its space in proportion. */
 export function removeTile(layout: TilesLayout | null, id: string): TilesLayout | null {
-  if (layout === null || layout === id) return null;
-  if (!isSplit(layout)) return layout;
+  if (layout === null || layout === id) {
+    return null;
+  }
+  if (!isSplit(layout)) {
+    return layout;
+  }
   const shares = sharesOf(layout);
   const children: TilesLayout[] = [];
   const kept: number[] = [];
   layout.children.forEach((child, index) => {
     const rest = removeTile(child, id);
-    if (rest === null) return;
+    if (rest === null) {
+      return;
+    }
     children.push(rest);
     kept.push(shares[index] ?? 0);
   });
@@ -198,7 +230,9 @@ function mapTile(
   id: string,
   replace: (tile: string) => TilesLayout,
 ): TilesLayout {
-  if (!isSplit(layout)) return layout === id ? replace(layout) : layout;
+  if (!isSplit(layout)) {
+    return layout === id ? replace(layout) : layout;
+  }
   return { ...layout, children: layout.children.map((child) => mapTile(child, id, replace)) };
 }
 
@@ -213,9 +247,13 @@ export function placeTile(
   id: string,
   { beside: other, side, share }: TilePlace,
 ): TilesLayout {
-  if (other === id) return layout ?? id;
+  if (other === id) {
+    return layout ?? id;
+  }
   const rest = removeTile(layout, id);
-  if (rest === null) return id;
+  if (rest === null) {
+    return id;
+  }
   const target = other !== undefined && tileIds(rest).includes(other) ? other : undefined;
   // At an edge, along a split that runs that way, the tile takes as much as each of the split's
   // children has.
@@ -238,8 +276,12 @@ export function replaceTile(
   id: string,
   by: string,
 ): TilesLayout | null {
-  if (layout === null || !tileIds(layout).includes(id)) return layout;
-  if (tileIds(layout).includes(by)) return swapTiles(layout, id, by);
+  if (layout === null || !tileIds(layout).includes(id)) {
+    return layout;
+  }
+  if (tileIds(layout).includes(by)) {
+    return swapTiles(layout, id, by);
+  }
   return mapTile(layout, id, () => by);
 }
 
@@ -249,7 +291,9 @@ export function replaceTile(
  */
 export function balanceTiles(layout: TilesLayout | null, aspect = 1): TilesLayout | null {
   const ids = tileIds(layout);
-  if (ids.length < 2) return ids[0] ?? null;
+  if (ids.length < 2) {
+    return ids[0] ?? null;
+  }
   const across = Math.min(ids.length, Math.max(1, Math.round(Math.sqrt(ids.length * aspect))));
   const rows: TilesLayout[] = [];
   for (let start = 0; start < ids.length; start += across) {
@@ -265,7 +309,9 @@ export function balanceTiles(layout: TilesLayout | null, aspect = 1): TilesLayou
           },
     );
   }
-  if (rows.length === 1) return rows[0] ?? null;
+  if (rows.length === 1) {
+    return rows[0] ?? null;
+  }
   return {
     type: "split",
     direction: "column",
@@ -279,10 +325,14 @@ export function balanceTiles(layout: TilesLayout | null, aspect = 1): TilesLayou
  * `share` percent, and the rest share what is left. Its neighbours stay, only smaller.
  */
 export function expandTile(layout: TilesLayout | null, id: string, share = 70): TilesLayout | null {
-  if (layout === null || !isSplit(layout)) return layout;
+  if (layout === null || !isSplit(layout)) {
+    return layout;
+  }
   const part = Math.min(90, Math.max(10, share));
   const at = layout.children.findIndex((child) => tileIds(child).includes(id));
-  if (at === -1) return layout;
+  if (at === -1) {
+    return layout;
+  }
   const rest = (100 - part) / (layout.children.length - 1);
   return {
     ...layout,
@@ -297,7 +347,9 @@ export function expandTile(layout: TilesLayout | null, id: string, share = 70): 
 function nodeAt(layout: TilesLayout | null, path: readonly number[]): TilesLayout | null {
   let node = layout;
   for (const index of path) {
-    if (node === null || !isSplit(node)) return null;
+    if (node === null || !isSplit(node)) {
+      return null;
+    }
     node = node.children[index] ?? null;
   }
   return node;
@@ -311,15 +363,21 @@ export function tileAt(layout: TilesLayout | null, path: readonly number[]): str
 
 /** Exchanges two tiles' places, each taking the other's space. Both must be there. */
 export function swapTiles(layout: TilesLayout | null, a: string, b: string): TilesLayout | null {
-  if (layout === null || a === b) return layout;
+  if (layout === null || a === b) {
+    return layout;
+  }
   const ids = tileIds(layout);
-  if (!ids.includes(a) || !ids.includes(b)) return layout;
+  if (!ids.includes(a) || !ids.includes(b)) {
+    return layout;
+  }
   return exchange(layout, a, b);
 }
 
 function exchange(layout: TilesLayout, a: string, b: string): TilesLayout {
   if (!isSplit(layout)) {
-    if (layout === a) return b;
+    if (layout === a) {
+      return b;
+    }
     return layout === b ? a : layout;
   }
   return { ...layout, children: layout.children.map((child) => exchange(child, a, b)) };
@@ -331,7 +389,9 @@ function exchange(layout: TilesLayout, a: string, b: string): TilesLayout {
  * could go.
  */
 export function hideTile(layout: TilesLayout | null, id: string): TilesLayout | null {
-  if (layout === null || !isSplit(layout)) return layout;
+  if (layout === null || !isSplit(layout)) {
+    return layout;
+  }
   const shares = sharesOf(layout);
   const at = layout.children.indexOf(id);
   if (at !== -1) {
@@ -374,17 +434,25 @@ export function resizeTiles(
   share: number,
 ): TilesLayout | null {
   const split = splitAt(layout, path);
-  if (layout === null || !split) return layout;
+  if (layout === null || !split) {
+    return layout;
+  }
   const shares = sharesOf(split);
   const pair = (shares[index] ?? 0) + (shares[index + 1] ?? 0);
   const next = Math.min(pair, Math.max(0, share));
   const changed = shares.map((each, at) => {
-    if (at === index) return next;
+    if (at === index) {
+      return next;
+    }
     return at === index + 1 ? pair - next : each;
   });
   const update = (node: TilesLayout, depth: number): TilesLayout => {
-    if (!isSplit(node)) return node;
-    if (depth === path.length) return { ...node, splitPercentages: changed };
+    if (!isSplit(node)) {
+      return node;
+    }
+    if (depth === path.length) {
+      return { ...node, splitPercentages: changed };
+    }
     const at = path[depth];
     return {
       ...node,
@@ -442,7 +510,9 @@ export function dividerPixels(
 export function dividersOf(layout: TilesLayout | null): TilesDivider[] {
   const found: TilesDivider[] = [];
   const walk = (node: TilesLayout, box: TilesBox, path: number[]) => {
-    if (!isSplit(node)) return;
+    if (!isSplit(node)) {
+      return;
+    }
     const shares = sharesOf(node);
     const row = node.direction === "row";
     const start = row ? box.left : box.top;
@@ -458,7 +528,9 @@ export function dividersOf(layout: TilesLayout | null): TilesDivider[] {
       walk(child, inner, [...path, index]);
       before += share;
       const next = node.children[index + 1];
-      if (next === undefined) return;
+      if (next === undefined) {
+        return;
+      }
       found.push({
         path,
         index,
@@ -471,6 +543,8 @@ export function dividersOf(layout: TilesLayout | null): TilesDivider[] {
       });
     });
   };
-  if (layout !== null) walk(layout, { top: 0, right: 0, bottom: 0, left: 0 }, []);
+  if (layout !== null) {
+    walk(layout, { top: 0, right: 0, bottom: 0, left: 0 }, []);
+  }
   return found;
 }

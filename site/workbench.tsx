@@ -77,7 +77,9 @@ function argsFor(name: ComponentName) {
 /** The component at /workbench/<name>, or none at /workbench, the workbench's own page. */
 function componentFromPath(): ComponentName | null {
   const [base, slug] = location.pathname.split("/").filter(Boolean);
-  if (base !== "workbench" || !slug) return null;
+  if (base !== "workbench" || !slug) {
+    return null;
+  }
   return componentNames.includes(slug as ComponentName) ? (slug as ComponentName) : null;
 }
 
@@ -98,7 +100,9 @@ function sidebarEntry(key: ComponentName) {
     `.workbench-sidebar a[href="/workbench/${key}"]`,
   );
   const list = link?.closest(".x-govuk-ui-scroll-area-viewport");
-  if (!link?.checkVisibility() || !list) return null;
+  if (!link?.checkVisibility() || !list) {
+    return null;
+  }
   const box = link.getBoundingClientRect();
   const view = list.getBoundingClientRect();
   return { link, hidden: box.top < view.top || box.bottom > view.bottom };
@@ -138,25 +142,34 @@ export function Workbench() {
   const resizing = useRef<{ code?: number; inspector?: number } | null>(null);
   const resize = (panel: "code" | "inspector", value: number) => {
     if (!resizing.current) {
-      if (panel === "code") setPanelHeight(value);
-      else setPanelWidth(value);
+      if (panel === "code") {
+        setPanelHeight(value);
+      } else {
+        setPanelWidth(value);
+      }
       return;
     }
     resizing.current[panel] = value;
     const users = panel === "code" ? [main.current, codeSection.current] : [shell.current];
-    for (const element of users)
+    for (const element of users) {
       element?.style.setProperty(
         panel === "code" ? "--code-height" : "--inspector-width",
         `${value}px`,
       );
+    }
   };
   const resizeDragging = (active: boolean) => {
-    if (active) resizing.current = {};
-    else {
+    if (active) {
+      resizing.current = {};
+    } else {
       const sizes = resizing.current;
       resizing.current = null;
-      if (sizes?.code !== undefined) setPanelHeight(sizes.code);
-      if (sizes?.inspector !== undefined) setPanelWidth(sizes.inspector);
+      if (sizes?.code !== undefined) {
+        setPanelHeight(sizes.code);
+      }
+      if (sizes?.inspector !== undefined) {
+        setPanelWidth(sizes.inspector);
+      }
     }
     setDragging(active);
   };
@@ -185,7 +198,9 @@ export function Workbench() {
   const playSound = useSound({ muted });
   const wasMuted = useRef(muted);
   useEffect(() => {
-    if (wasMuted.current && !muted) void playSound("swoosh").catch(() => {});
+    if (wasMuted.current && !muted) {
+      void playSound("swoosh").catch(() => {});
+    }
     wasMuted.current = muted;
   }, [muted, playSound]);
   const showCode = useRef<HTMLButtonElement>(null);
@@ -200,7 +215,9 @@ export function Workbench() {
     setSourceSlow(false);
   }, []);
   const navigate = (next: ComponentName | null) => {
-    if (name === next) return;
+    if (name === next) {
+      return;
+    }
     history.pushState(null, "", next ? `/workbench/${next}` : "/workbench");
     selectComponent(next);
   };
@@ -211,7 +228,9 @@ export function Workbench() {
     focusPreview.current = true;
     if (key === name) {
       const entry = sidebarEntry(key);
-      if (entry?.hidden) centre(entry.link, reduced);
+      if (entry?.hidden) {
+        centre(entry.link, reduced);
+      }
       return;
     }
     navigate(key);
@@ -225,7 +244,9 @@ export function Workbench() {
   useEffect(() => {
     const popstate = () => {
       const next = componentFromPath();
-      if (next !== shown.current) selectComponent(next);
+      if (next !== shown.current) {
+        selectComponent(next);
+      }
     };
     window.addEventListener("popstate", popstate);
     return () => window.removeEventListener("popstate", popstate);
@@ -257,17 +278,23 @@ export function Workbench() {
   // flash. Until then, the last code stays.
   // biome-ignore lint/correctness/useExhaustiveDependencies: Try again loads the code once more.
   useEffect(() => {
-    if (!name) return;
+    if (!name) {
+      return;
+    }
     const controller = new AbortController();
     const slow = setTimeout(() => setSourceSlow(true), 300);
     fetch(`/source/${name}`, { signal: controller.signal })
       .then((response) => {
-        if (!response.ok) throw new Error("Source unavailable");
+        if (!response.ok) {
+          throw new Error("Source unavailable");
+        }
         return response.text();
       })
       .then((code) => setSource({ name, code }))
       .catch((error) => {
-        if (error.name !== "AbortError") setSourceError(true);
+        if (error.name !== "AbortError") {
+          setSourceError(true);
+        }
       })
       .finally(() => clearTimeout(slow));
     return () => {
@@ -277,7 +304,9 @@ export function Workbench() {
   }, [name, sourceAttempt]);
   // The code for the component showing, or the last code until the new one is slow or missing.
   let code: string | null | undefined = source?.code;
-  if (source?.name !== name && (sourceSlow || sourceError)) code = null;
+  if (source?.name !== name && (sourceSlow || sourceError)) {
+    code = null;
+  }
 
   useEffect(() => {
     const resize = () => setViewport({ width: innerWidth, height: innerHeight });
@@ -297,7 +326,9 @@ export function Workbench() {
   const change = (prop: PropDoc, value: unknown) => {
     setArgs((previous) => ({ ...previous, [prop.name]: value }));
     // A prop read once, such as defaultOpen, only shows its effect when the example starts again.
-    if (prop.restart) setGeneration((value) => value + 1);
+    if (prop.restart) {
+      setGeneration((value) => value + 1);
+    }
   };
   // An example sets every setting at once, and starts the example again if it changes one read
   // once.
@@ -307,17 +338,25 @@ export function Workbench() {
       (prop) => prop.restart && next[prop.name] !== args[prop.name],
     );
     setArgs(next);
-    if (restarts) setGeneration((value) => value + 1);
+    if (restarts) {
+      setGeneration((value) => value + 1);
+    }
   };
   // On a small screen, the playground is a Sheet. Show code sits in it, so showing the code closes
   // the sheet to reveal the code. Hiding the code leaves the playground closed, and focus moves to
   // the button that opens it, where Show code now is.
   const toggleCode = (open: boolean) => {
     setCodeOpen(open);
-    if (narrow && open) setPlaygroundOpen(false);
+    if (narrow && open) {
+      setPlaygroundOpen(false);
+    }
     requestAnimationFrame(() => {
-      if (open) return hideCode.current?.focus();
-      if (narrow) return openPlayground.current?.focus();
+      if (open) {
+        return hideCode.current?.focus();
+      }
+      if (narrow) {
+        return openPlayground.current?.focus();
+      }
       showCode.current?.focus();
     });
   };
@@ -332,7 +371,9 @@ export function Workbench() {
     />
   );
   const resetPreview = () => {
-    if (!name) return;
+    if (!name) {
+      return;
+    }
     setArgs(argsFor(name));
     setGeneration((value) => value + 1);
   };
@@ -363,7 +404,9 @@ export function Workbench() {
   const [canvasWidth, setCanvasWidth] = useState(0);
   useLayoutEffect(() => {
     const element = canvas.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     const measure = () => setCanvasWidth(element.clientWidth);
     measure();
     const observer = new ResizeObserver(measure);
@@ -380,10 +423,16 @@ export function Workbench() {
   // load it again. The component is kept from the render the frame loads in, and released when the
   // frame goes.
   const [loadedAs, setLoadedAs] = useState<ComponentName | null>(null);
-  if (phoneLoaded && loadedAs === null && name) setLoadedAs(name);
-  if (!phoneLoaded && loadedAs !== null) setLoadedAs(null);
+  if (phoneLoaded && loadedAs === null && name) {
+    setLoadedAs(name);
+  }
+  if (!phoneLoaded && loadedAs !== null) {
+    setLoadedAs(null);
+  }
   const phoneSource = loadedAs === null ? "" : `/workbench/${loadedAs}?frame`;
-  if (!phoneShown && phoneDrawn) setPhoneDrawn(false);
+  if (!phoneShown && phoneDrawn) {
+    setPhoneDrawn(false);
+  }
   const phoneMax = Math.max(PHONE.min, canvasWidth - 2 * PHONE.margin);
   // What the frame was last sent, for the sender to read whenever the frame asks.
   const sent = useRef({ name, args, generation, muted, shown: phoneShown });
@@ -392,22 +441,30 @@ export function Workbench() {
   }, [name, args, generation, muted, phoneShown]);
   const sendToPhone = useCallback(() => {
     const { name, ...rest } = sent.current;
-    if (!name) return;
+    if (!name) {
+      return;
+    }
     const message: PreviewMessage = { type: "x-govuk-ui-preview", name, ...rest };
     phoneFrame.current?.contentWindow?.postMessage(message, location.origin);
   }, []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: Each change is sent as it happens.
   useEffect(() => {
-    if (phoneLoaded) sendToPhone();
+    if (phoneLoaded) {
+      sendToPhone();
+    }
   }, [phoneLoaded, phoneShown, name, args, generation, muted, sendToPhone]);
   useEffect(() => {
     const heard = (event: MessageEvent) => {
-      if (event.origin !== location.origin || event.source !== phoneFrame.current?.contentWindow)
+      if (event.origin !== location.origin || event.source !== phoneFrame.current?.contentWindow) {
         return;
+      }
       const data = event.data as { type?: string; name?: string } | null;
-      if (data?.type === PREVIEW_READY) sendToPhone();
-      if (data?.type === PREVIEW_DRAWN && data.name === sent.current.name && sent.current.shown)
+      if (data?.type === PREVIEW_READY) {
+        sendToPhone();
+      }
+      if (data?.type === PREVIEW_DRAWN && data.name === sent.current.name && sent.current.shown) {
         setPhoneDrawn(true);
+      }
     };
     window.addEventListener("message", heard);
     return () => window.removeEventListener("message", heard);
@@ -488,7 +545,9 @@ export function Workbench() {
           onOpenChange={(open) => {
             setPaletteOpen(open);
             // Opening by shortcut has no press to answer, so the menu plays its own sound.
-            if (open) void playSound("open").catch(() => {});
+            if (open) {
+              void playSound("open").catch(() => {});
+            }
           }}
           // On its own page, the command menu example takes Command-K.
           keyboardShortcut={name !== "command-menu"}
@@ -500,7 +559,9 @@ export function Workbench() {
             // The workbench therefore places focus itself and asks Base UI to leave it alone. Other
             // commands return focus to where it was.
             finalFocus={() => {
-              if (!focusPreview.current) return true;
+              if (!focusPreview.current) {
+                return true;
+              }
               focusPreview.current = false;
               stage.current?.focus({ preventScroll: true });
               return false;

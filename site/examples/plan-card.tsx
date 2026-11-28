@@ -18,10 +18,13 @@ export default function PlanCardExample({
   const [step, setStep] = useState(0);
   // Running, each step takes a moment, then the next starts, until every step is done.
   useEffect(() => {
-    if (state !== "running") return;
+    if (state !== "running") {
+      return;
+    }
     const timer = setTimeout(() => {
-      if (step < steps.length - 1) setStep(step + 1);
-      else {
+      if (step < steps.length - 1) {
+        setStep(step + 1);
+      } else {
         setStep(steps.length);
         setState("done");
       }
@@ -39,7 +42,7 @@ export default function PlanCardExample({
   // The card's actions, which are Approve and Reject while proposed, progress while running, and
   // the outcome with Start again afterwards.
   let actions: ReactNode;
-  if (state === "proposed")
+  if (state === "proposed") {
     actions = (
       <>
         <Button size="small" onClick={approve}>
@@ -50,14 +53,14 @@ export default function PlanCardExample({
         </Button>
       </>
     );
-  else if (state === "running")
+  } else if (state === "running") {
     actions = (
       <span className="preview-plan-status" role="status">
         <Spinner size="small" />
         Running step {step + 1} of {steps.length}
       </span>
     );
-  else
+  } else {
     actions = (
       <>
         <Tag colour={state === "done" ? "green" : "grey"} variant="outline">
@@ -68,9 +71,12 @@ export default function PlanCardExample({
         </Button>
       </>
     );
+  }
   // Where each step is. It is done once the plan is, or once the run passes it.
   const statusOf = (index: number) => {
-    if (state === "done" || (state === "running" && index < step)) return "done";
+    if (state === "done" || (state === "running" && index < step)) {
+      return "done";
+    }
     return state === "running" && index === step ? "active" : "pending";
   };
   return (

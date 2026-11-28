@@ -218,21 +218,31 @@ export function Calendar(props: CalendarProps) {
   // A month or year chosen from the Selects, kept between the earliest and latest months.
   const jump = (target: Date) => {
     let to = target;
-    if (min && to < startOfMonth(min)) to = startOfMonth(min);
-    if (max && to > startOfMonth(max)) to = startOfMonth(max);
+    if (min && to < startOfMonth(min)) {
+      to = startOfMonth(min);
+    }
+    if (max && to > startOfMonth(max)) {
+      to = startOfMonth(max);
+    }
     const by = monthsBetween(month, to);
-    if (by) turn(by);
+    if (by) {
+      turn(by);
+    }
   };
   const thisYear = today.getFullYear();
   const years = useMemo(() => {
-    if (ownYears) return ownYears;
+    if (ownYears) {
+      return ownYears;
+    }
     const first = min?.getFullYear() ?? thisYear - 100;
     const last = max?.getFullYear() ?? thisYear + 10;
     return Array.from({ length: last - first + 1 }, (_, index) => first + index);
   }, [ownYears, min, max, thisYear]);
 
   const choose = (date: Date) => {
-    if (isDisabled(date)) return;
+    if (isDisabled(date)) {
+      return;
+    }
     setFocused(date);
     if (mode === "multiple") {
       const has = selected.some((each) => same(each, date));
@@ -241,7 +251,9 @@ export function Calendar(props: CalendarProps) {
     if (mode === "range") {
       const [from, to] = selected;
       // A first press starts a range, and a second ends it. A press before the start starts again.
-      if (!from || to || date < from) return commit([date, null]);
+      if (!from || to || date < from) {
+        return commit([date, null]);
+      }
       return commit([from, date]);
     }
     commit(same(selected[0], date) ? [] : [date]);
@@ -254,11 +266,15 @@ export function Calendar(props: CalendarProps) {
     setFocused(date);
     const first = visible[0]!;
     const offset = monthsBetween(first, date);
-    if (offset < 0 || offset >= months) turn(offset < 0 ? offset : offset - months + 1);
+    if (offset < 0 || offset >= months) {
+      turn(offset < 0 ? offset : offset - months + 1);
+    }
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: Focus follows the focused date after it moves.
   useEffect(() => {
-    if (!keyboardMoved.current) return;
+    if (!keyboardMoved.current) {
+      return;
+    }
     keyboardMoved.current = false;
     grid.current?.querySelector<HTMLButtonElement>(`[data-date="${key(focused)}"]`)?.focus();
   }, [focused, month]);
@@ -275,7 +291,9 @@ export function Calendar(props: CalendarProps) {
       PageUp: addMonths(date, event.shiftKey ? -12 : -1),
       PageDown: addMonths(date, event.shiftKey ? 12 : 1),
     }[event.key];
-    if (!next) return;
+    if (!next) {
+      return;
+    }
     event.preventDefault();
     move(next);
   };
@@ -428,8 +446,10 @@ export function Calendar(props: CalendarProps) {
                     // biome-ignore lint/suspicious/noArrayIndexKey: A week has only its place in the month.
                     <tr key={row}>
                       {week.map((date, column) => {
-                        // biome-ignore lint/suspicious/noArrayIndexKey: A blank day has only its place in the week.
-                        if (!date) return <td key={`blank-${column}`} />;
+                        if (!date) {
+                          // biome-ignore lint/suspicious/noArrayIndexKey: A blank day has only its place in the week.
+                          return <td key={`blank-${column}`} />;
+                        }
                         const chosen = selected.some((each) => same(each, date));
                         const disabled = isDisabled(date);
                         const start = mode === "range" && same(from, date);

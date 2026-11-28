@@ -99,9 +99,13 @@ export function createStore<T>(initial: T) {
   return {
     get: () => value,
     set(next: T) {
-      if (Object.is(next, value)) return;
+      if (Object.is(next, value)) {
+        return;
+      }
       value = next;
-      for (const listener of listeners) listener();
+      for (const listener of listeners) {
+        listener();
+      }
     },
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -208,13 +212,16 @@ export const EditorContext = createContext<EditorShared | null>(null);
 export function focusDocument(editor: LexicalEditor) {
   editor.focus(() => {
     const root = editor.getRootElement();
-    if (root && !root.contains(root.ownerDocument.activeElement))
+    if (root && !root.contains(root.ownerDocument.activeElement)) {
       root.focus({ preventScroll: true });
+    }
   });
 }
 
 export function useEditorContext(part: string) {
   const context = useContext(EditorContext);
-  if (!context) throw new Error(`${part} must be inside Editor.`);
+  if (!context) {
+    throw new Error(`${part} must be inside Editor.`);
+  }
   return context;
 }

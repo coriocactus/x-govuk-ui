@@ -75,7 +75,9 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
   // An editor that is removed stops its uploads, because nothing is left to take their addresses.
   useEffect(
     () => () => {
-      for (const controller of state.controllers.values()) controller.abort();
+      for (const controller of state.controllers.values()) {
+        controller.abort();
+      }
       state.controllers.clear();
     },
     [state],
@@ -93,7 +95,9 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
     const focused = editor.getRootElement()?.contains(document.activeElement);
     editor.update(
       () => {
-        for (const node of $attachmentsWaitingOn(key)) $settle(node, result);
+        for (const node of $attachmentsWaitingOn(key)) {
+          $settle(node, result);
+        }
       },
       {
         tag: focused
@@ -102,7 +106,9 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
       },
     );
     // The file's local image stays until the stored one has loaded.
-    if (preview) setTimeout(() => URL.revokeObjectURL(preview), PREVIEW_MS);
+    if (preview) {
+      setTimeout(() => URL.revokeObjectURL(preview), PREVIEW_MS);
+    }
   };
 
   // The upload stops, and the form can be sent again, but the file is kept for Undo.
@@ -111,16 +117,22 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
     state.controllers.delete(key);
     const progress = new Map(state.progress.get());
     const entry = progress.get(key);
-    if (!entry) return;
+    if (!entry) {
+      return;
+    }
     progress.delete(key);
     state.progress.set(progress);
     state.stopped.set(key, entry.file);
-    if (entry.preview) URL.revokeObjectURL(entry.preview);
+    if (entry.preview) {
+      URL.revokeObjectURL(entry.preview);
+    }
   };
 
   state.start = (key, file) => {
     const upload = handler.current;
-    if (!upload) return settle(key, { failed: true });
+    if (!upload) {
+      return settle(key, { failed: true });
+    }
     // An image takes its size from the local file at once, so it keeps its space as the stored
     // image loads.
     const preview = state.progress.get().get(key)?.preview;
@@ -129,9 +141,11 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
       image.onload = () =>
         editor.update(
           () => {
-            for (const node of $attachmentsWaitingOn(key))
-              if (!node.__data.width)
+            for (const node of $attachmentsWaitingOn(key)) {
+              if (!node.__data.width) {
                 node.patch({ width: image.naturalWidth, height: image.naturalHeight });
+              }
+            }
           },
           { tag: [HISTORY_MERGE_TAG, SKIP_SCROLL_INTO_VIEW_TAG, SKIP_DOM_SELECTION_TAG] },
         );
@@ -142,10 +156,14 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
     const helpers: EditorUploadHelpers = {
       signal: controller.signal,
       onProgress: (percent) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) {
+          return;
+        }
         const progress = new Map(state.progress.get());
         const current = progress.get(key);
-        if (!current) return;
+        if (!current) {
+          return;
+        }
         progress.set(key, { ...current, progress: Math.max(0, Math.min(100, percent)) });
         state.progress.set(progress);
       },
@@ -156,11 +174,15 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
       .then(() => upload(file, helpers))
       .then(
         (stored) => {
-          if (controller.signal.aborted) return;
+          if (controller.signal.aborted) {
+            return;
+          }
           settle(key, typeof stored === "string" ? { url: stored } : stored);
         },
         (error) => {
-          if (controller.signal.aborted) return;
+          if (controller.signal.aborted) {
+            return;
+          }
           console.warn(`${file.name} could not be uploaded`, error);
           settle(key, { failed: true });
         },
@@ -170,12 +192,18 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
   // Each is kept from render to render, because the parts share them and would render again.
   const uploadFiles = useCallback(
     (files: readonly File[], { altText }: { altText?: string } = {}) => {
-      if (!state.enabled) return;
+      if (!state.enabled) {
+        return;
+      }
       const accepted = files.filter((file) => state.accept(file));
-      if (accepted.length === 0) return;
+      if (accepted.length === 0) {
+        return;
+      }
       editor.update(() => {
         const nodes = accepted.map((file) => $createUploadNode(file));
-        if (altText && nodes.length === 1) nodes[0]?.patch({ altText });
+        if (altText && nodes.length === 1) {
+          nodes[0]?.patch({ altText });
+        }
         $insertAttachments(nodes);
         const last = nodes.at(-1);
         if (last?.isAttached()) {
@@ -202,7 +230,9 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
   const insertAttachment = useCallback(
     (data: EditorAttachment) => {
       const safe = safeData(data);
-      if (!safe?.src || !state.enabled) return;
+      if (!safe?.src || !state.enabled) {
+        return;
+      }
       editor.update(() => $insertAttachments([new AttachmentNode(safe)]));
     },
     [editor, state],
@@ -239,8 +269,14 @@ function $isShadowRootAnchor(selection: RangeSelection) {
 export function $attachmentsWaitingOn(key: string) {
   const found: AttachmentNode[] = [];
   const visit = (node: LexicalNode) => {
-    if ($isAttachmentNode(node) && node.__data.upload === key) found.push(node);
-    if ($isElementNode(node)) for (const child of node.getChildren()) visit(child);
+    if ($isAttachmentNode(node) && node.__data.upload === key) {
+      found.push(node);
+    }
+    if ($isElementNode(node)) {
+      for (const child of node.getChildren()) {
+        visit(child);
+      }
+    }
   };
   visit($getRoot());
   return found;
@@ -251,7 +287,9 @@ export function $attachmentsWaitingOn(key: string) {
  * @internal
  */
 export function $settle(node: AttachmentNode, result: Uploaded | { failed: true }) {
-  if (result.failed) return;
+  if (result.failed) {
+    return;
+  }
   node.patch({
     src: result.url,
     id: result.id ?? null,
@@ -298,17 +336,21 @@ function $insertAttachments(nodes: AttachmentNode[]) {
   }
   gallery.splice(position, 0, images);
   let previous: LexicalNode = gallery;
-  for (const node of nodes.filter((each) => !images.includes(each)))
+  for (const node of nodes.filter((each) => !images.includes(each))) {
     previous = previous.insertAfter(node);
+  }
 }
 
 /** The node before a caret at the start of a block. */
 function $nodeBeforeCaretAtStart() {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection) || !selection.isCollapsed() || selection.anchor.offset !== 0)
+  if (!$isRangeSelection(selection) || !selection.isCollapsed() || selection.anchor.offset !== 0) {
     return null;
+  }
   const node = selection.anchor.getNode();
   const block = $isElementNode(node) ? node : node.getParent();
-  if ($isTextNode(node) && node.getPreviousSibling()) return null;
+  if ($isTextNode(node) && node.getPreviousSibling()) {
+    return null;
+  }
   return block?.getPreviousSibling() ?? null;
 }

@@ -145,23 +145,31 @@ export function ResizableHandle({
     onValueCommitted?.(size);
   };
   const finish = () => {
-    if (!drag.current) return;
+    if (!drag.current) {
+      return;
+    }
     const { reached } = drag.current;
     drag.current = null;
     setLive(null);
     setDragging(false);
     onDraggingChange?.(false);
-    if (reached !== undefined) onValueCommitted?.(reached);
+    if (reached !== undefined) {
+      onValueCommitted?.(reached);
+    }
   };
 
   // If the handle is disabled mid-drag, the drag ends where it is.
   // biome-ignore lint/correctness/useExhaustiveDependencies: Only a change to disabled ends it.
   useEffect(() => {
-    if (disabled) finish();
+    if (disabled) {
+      finish();
+    }
   }, [disabled]);
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (disabled || event.button !== 0) return;
+    if (disabled || event.button !== 0) {
+      return;
+    }
     event.preventDefault();
     event.currentTarget.focus();
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -173,24 +181,34 @@ export function ResizableHandle({
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const start = drag.current;
-    if (!start) return;
+    if (!start) {
+      return;
+    }
     const moved = (across ? event.clientX : event.clientY) - start.position;
     const free = start.value + moved * sign;
     // Pushing past a limit ticks once, until the handle comes away from it.
     const against = free < min || free > max;
-    if (against && !limited.current) play("tick", { velocity: 0.6 });
+    if (against && !limited.current) {
+      play("tick", { velocity: 0.6 });
+    }
     limited.current = against;
-    if (!snap) return apply(free);
+    if (!snap) {
+      return apply(free);
+    }
     // With a snap, the handle moves only to the nearest step. It glides there with a tick that
     // rises in pitch with the size.
     const wanted = Math.min(max, Math.max(min, Math.round(free / snap) * snap));
-    if (wanted === value) return;
+    if (wanted === value) {
+      return;
+    }
     play("sliderTick", { detune: pitch(wanted) });
     apply(wanted);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
     const amount = (event.shiftKey ? 4 : 1) * step * sign;
     const forward = across ? "ArrowRight" : "ArrowDown";
     const back = across ? "ArrowLeft" : "ArrowUp";
@@ -213,7 +231,9 @@ export function ResizableHandle({
     }
     event.preventDefault();
     const clamped = Math.min(max, Math.max(min, next));
-    if (clamped === value) return play("tick", { velocity: 0.6 });
+    if (clamped === value) {
+      return play("tick", { velocity: 0.6 });
+    }
     play("sliderTick", { detune: pitch(clamped) });
     choose(clamped);
   };
@@ -240,14 +260,17 @@ export function ResizableHandle({
       onPointerDown={chain(givenPointerDown, onPointerDown)}
       onPointerMove={chain(givenPointerMove, onPointerMove)}
       onPointerUp={chain(givenPointerUp, (event) => {
-        if (event.currentTarget.hasPointerCapture(event.pointerId))
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
           event.currentTarget.releasePointerCapture(event.pointerId);
+        }
         finish();
       })}
       onPointerCancel={chain(givenPointerCancel, finish)}
       onLostPointerCapture={chain(givenLostPointerCapture, finish)}
       onDoubleClick={chain(givenDoubleClick, () => {
-        if (disabled || defaultValue === undefined) return;
+        if (disabled || defaultValue === undefined) {
+          return;
+        }
         choose(defaultValue);
         play("tap", { velocity: 0.7 });
       })}

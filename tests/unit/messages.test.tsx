@@ -185,9 +185,12 @@ test("rich text leaves out the line breaks between a table's rows and cells, whe
   // Each text node inside a table part, as "part: text".
   const strays = (nodes: Node[], parent = ""): string[] =>
     nodes.flatMap((node) => {
-      if (node.type === "element") return strays(node.children, node.tag);
-      if (["table", "thead", "tbody", "tr"].includes(parent))
+      if (node.type === "element") {
+        return strays(node.children, node.tag);
+      }
+      if (["table", "thead", "tbody", "tr"].includes(parent)) {
         return [`${parent}: ${JSON.stringify(node.text)}`];
+      }
       return [];
     });
   // A Markdown table, and one the Editor's Source lays out with one block on each line.

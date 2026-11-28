@@ -194,7 +194,9 @@ export function MessageRetry({
         onKeyDown,
         unavailable
           ? (event) => {
-              if (event.key === "Enter" || event.key === " ") refuse();
+              if (event.key === "Enter" || event.key === " ") {
+                refuse();
+              }
             }
           : undefined,
       )}

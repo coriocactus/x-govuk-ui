@@ -20,10 +20,14 @@ type Handler<E extends SyntheticEvent> = ((event: E) => void) | undefined;
  * @internal
  */
 export function chain<E extends SyntheticEvent>(theirs: Handler<E>, ours: Handler<E>): Handler<E> {
-  if (!theirs || !ours) return theirs ?? ours;
+  if (!theirs || !ours) {
+    return theirs ?? ours;
+  }
   return (event) => {
     theirs(event);
-    if (!event.defaultPrevented) ours(event);
+    if (!event.defaultPrevented) {
+      ours(event);
+    }
   };
 }
 
@@ -34,7 +38,9 @@ export function chain<E extends SyntheticEvent>(theirs: Handler<E>, ours: Handle
  * @internal
  */
 export function both<E extends SyntheticEvent>(first: Handler<E>, second: Handler<E>): Handler<E> {
-  if (!first || !second) return first ?? second;
+  if (!first || !second) {
+    return first ?? second;
+  }
   return (event) => {
     first(event);
     second(event);

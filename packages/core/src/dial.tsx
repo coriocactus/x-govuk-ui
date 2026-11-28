@@ -110,20 +110,30 @@ export function Dial({
     turning.current = position;
     setTurn(position);
     const after = wrap(position);
-    if (after === before && !quiet) return;
-    if (!quiet) play("sliderTick", { detune: (after / Math.max(1, count - 1)) * 900 });
+    if (after === before && !quiet) {
+      return;
+    }
+    if (!quiet) {
+      play("sliderTick", { detune: (after / Math.max(1, count - 1)) * 900 });
+    }
     onChange(options[after]!);
   };
   const settle = (delay = 700) => {
-    if (hide.current) clearTimeout(hide.current);
-    if (drag.current?.moved) return;
+    if (hide.current) {
+      clearTimeout(hide.current);
+    }
+    if (drag.current?.moved) {
+      return;
+    }
     hide.current = setTimeout(() => setShowing(false), delay);
   };
   // Turns a step or more, clicking through each step between, and settles on the last.
   const roll = (wanted: number, quick = false) => {
     const to = hold(wanted);
     aim.current = to;
-    if (hide.current) clearTimeout(hide.current);
+    if (hide.current) {
+      clearTimeout(hide.current);
+    }
     setShowing(true);
     motion.current?.stop();
     // A drum already at the step has nowhere to turn, such as an empty field's at its first press.
@@ -140,7 +150,9 @@ export function Dial({
   };
   // An empty field first takes its starting value, then turns from there.
   const from = () => {
-    if (showing) return aim.current;
+    if (showing) {
+      return aim.current;
+    }
     if (current === -1) {
       turning.current = home;
       aim.current = home;
@@ -150,7 +162,9 @@ export function Dial({
   };
   // At rest, the drum stands at the field's value, ready to turn from there.
   useEffect(() => {
-    if (showing || current === -1) return;
+    if (showing || current === -1) {
+      return;
+    }
     turning.current = current;
     aim.current = current;
     setTurn(current);
@@ -160,11 +174,15 @@ export function Dial({
   // so it can keep the page from scrolling instead.
   const gathered = useRef(0);
   const onWheel = useLatest((event: WheelEvent) => {
-    if (document.activeElement !== input.current || disabled) return;
+    if (document.activeElement !== input.current || disabled) {
+      return;
+    }
     event.preventDefault();
     gathered.current += event.deltaY;
     const steps = Math.trunc(gathered.current / 40);
-    if (!steps) return;
+    if (!steps) {
+      return;
+    }
     gathered.current -= steps * 40;
     roll(from() + steps);
   });
@@ -173,12 +191,17 @@ export function Dial({
   // cancelled, or found to be over when the pointer next moves with no button held.
   const finish = useLatest(() => {
     const held = drag.current;
-    if (!held) return;
+    if (!held) {
+      return;
+    }
     drag.current = null;
     setDragging(false);
     input.current?.focus();
-    if (held.moved) settle();
-    else input.current?.select();
+    if (held.moved) {
+      settle();
+    } else {
+      input.current?.select();
+    }
   });
   useEffect(() => {
     const element = input.current;
@@ -192,17 +215,25 @@ export function Dial({
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
       motion.current?.stop();
-      if (hide.current) clearTimeout(hide.current);
+      if (hide.current) {
+        clearTimeout(hide.current);
+      }
     };
   }, []);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // Up moves to the value above on the drum, as in a list, and Down to the one below.
     const by = { ArrowUp: -1, ArrowDown: 1, PageUp: -5, PageDown: 5 }[event.key];
-    if (!by && event.key !== "Home" && event.key !== "End") return;
+    if (!by && event.key !== "Home" && event.key !== "End") {
+      return;
+    }
     event.preventDefault();
-    if (event.key === "Home") return roll(0);
-    if (event.key === "End") return roll(count - 1);
+    if (event.key === "Home") {
+      return roll(0);
+    }
+    if (event.key === "End") {
+      return roll(count - 1);
+    }
     // A first press on an empty field shows where it starts, such as this year.
     const empty = current === -1 && !showing;
     const at = from();
@@ -213,25 +244,35 @@ export function Dial({
   // drag focuses the field and selects its value, ready to type over. The press's default is
   // prevented, so a drag never selects the text instead.
   const onPointerDown = (event: PointerEvent<HTMLInputElement>) => {
-    if (disabled || event.button !== 0) return;
+    if (disabled || event.button !== 0) {
+      return;
+    }
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { y: event.clientY, from: 0, moved: false };
   };
   const onPointerMove = (event: PointerEvent<HTMLInputElement>) => {
     const held = drag.current;
-    if (!held) return;
-    if (event.buttons === 0) return finish.current();
+    if (!held) {
+      return;
+    }
+    if (event.buttons === 0) {
+      return finish.current();
+    }
     const moved = event.clientY - held.y;
     if (!held.moved) {
-      if (Math.abs(moved) < 4) return;
+      if (Math.abs(moved) < 4) {
+        return;
+      }
       held.moved = true;
       held.from = Math.round(from());
       setDragging(true);
       setShowing(true);
     }
     const step = hold(held.from - Math.round(moved / ROW));
-    if (step !== aim.current) roll(step, true);
+    if (step !== aim.current) {
+      roll(step, true);
+    }
   };
 
   const centre = Math.round(turn);
@@ -257,7 +298,9 @@ export function Dial({
         onChange={(event) => onChange(event.target.value)}
         onBlur={(event) => {
           const tidied = tidy?.(event.target.value) ?? event.target.value;
-          if (tidied !== event.target.value) onChange(tidied);
+          if (tidied !== event.target.value) {
+            onChange(tidied);
+          }
         }}
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}
@@ -270,7 +313,9 @@ export function Dial({
           {nearby.map((offset) => {
             const at = centre + offset;
             const angle = (at - turn) * TURN;
-            if (Math.abs(angle) >= 1.45 || (!cyclic && (at < 0 || at >= count))) return null;
+            if (Math.abs(angle) >= 1.45 || (!cyclic && (at < 0 || at >= count))) {
+              return null;
+            }
             return (
               <span
                 key={at}

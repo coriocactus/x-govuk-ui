@@ -19,7 +19,7 @@ import { licenceColours, money, shortDate, useApplications } from "../workspace-
  */
 export default function Decisions() {
   const applications = useApplications("decision");
-  if (applications.length === 0)
+  if (applications.length === 0) {
     return (
       <EmptyState size="small">
         <EmptyStateTitle level={2}>Nothing needs a decision</EmptyStateTitle>
@@ -28,6 +28,7 @@ export default function Decisions() {
         </EmptyStateDescription>
       </EmptyState>
     );
+  }
   return (
     <Table>
       <TableCaption>

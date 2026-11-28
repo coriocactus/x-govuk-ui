@@ -183,7 +183,9 @@ function MapDrawing({
   const point = (event: PointerEvent<SVGSVGElement>) => {
     const code = (event.target as Element).closest<SVGElement>("[data-code]")?.dataset.code;
     const box = plot.current?.getBoundingClientRect();
-    if (!code || !box) return;
+    if (!code || !box) {
+      return;
+    }
     show(code, event.clientX - box.left, event.clientY - box.top - 4);
   };
   const hovered = shown && areas.find((area) => area.code === shown.id);
@@ -259,8 +261,13 @@ function MapDrawing({
 function drawingOf(areas: readonly MapArea[]) {
   const latitudes = extentOf(
     (function* () {
-      for (const area of areas)
-        for (const ring of ringsOf(area)) for (const point of ring) yield point[1] ?? 0;
+      for (const area of areas) {
+        for (const ring of ringsOf(area)) {
+          for (const point of ring) {
+            yield point[1] ?? 0;
+          }
+        }
+      }
     })(),
   ) ?? [0, 0];
   const narrow = Math.cos(((latitudes[0] + latitudes[1]) / 2) * (Math.PI / 180));
@@ -270,8 +277,8 @@ function drawingOf(areas: readonly MapArea[]) {
   let top = Number.POSITIVE_INFINITY;
   let right = Number.NEGATIVE_INFINITY;
   let bottom = Number.NEGATIVE_INFINITY;
-  for (const area of areas)
-    for (const ring of ringsOf(area))
+  for (const area of areas) {
+    for (const ring of ringsOf(area)) {
       for (const point of ring) {
         const [x, y] = project(point);
         left = Math.min(left, x);
@@ -279,7 +286,11 @@ function drawingOf(areas: readonly MapArea[]) {
         top = Math.min(top, y);
         bottom = Math.max(bottom, y);
       }
-  if (!Number.isFinite(left)) return { paths: new Map<string, string>(), wide: 0, tall: 0 };
+    }
+  }
+  if (!Number.isFinite(left)) {
+    return { paths: new Map<string, string>(), wide: 0, tall: 0 };
+  }
   const paths = new Map(
     areas.map((area) => [
       area.code,

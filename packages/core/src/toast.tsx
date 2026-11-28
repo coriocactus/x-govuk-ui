@@ -234,14 +234,18 @@ function ToastTitle({ title, type }: { title: ReactNode; type?: string }) {
 
   useLayoutEffect(() => {
     const element = frame.current;
-    if (!element || !key) return;
+    if (!element || !key) {
+      return;
+    }
     // The outgoing text is already out of the layout here, so this is the new text's width.
     // Fractions are measured too. Ending even a fraction of a pixel short would clip the text,
     // which would then jump back into place when the animation finishes.
     const from = width.current;
     const to = element.getBoundingClientRect().width;
     width.current = to;
-    if (from === null || Math.abs(from - to) < 0.5 || timing.reduced) return;
+    if (from === null || Math.abs(from - to) < 0.5 || timing.reduced) {
+      return;
+    }
     // Clip instead of showing an ellipsis while the width changes, so growing text is revealed.
     element.dataset.morphing = "";
     const animation = element.animate([{ width: `${from}px` }, { width: `${to}px` }], {
@@ -296,14 +300,18 @@ function ToastRegion({
   // Tapping the toast, or pressing Enter while it has focus, dismisses it. Its own controls, such
   // as the action, keep their usual behaviour.
   const tapToDismiss = (id: string, event: { target: EventTarget; currentTarget: Element }) => {
-    if (event.target instanceof Element && event.target.closest("button, a")) return;
+    if (event.target instanceof Element && event.target.closest("button, a")) {
+      return;
+    }
     play("close");
     close(id);
   };
   const [side, align] = position.split("-") as ["top" | "bottom", "start" | "centre" | "end"];
   // A toast is dragged off sideways, or towards the edge its stack sits at.
   let swipeDirections: SwipeDirection[] = [];
-  if (dismiss === "drag") swipeDirections = [side === "top" ? "up" : "down", "left", "right"];
+  if (dismiss === "drag") {
+    swipeDirections = [side === "top" ? "up" : "down", "left", "right"];
+  }
 
   // Base UI dismisses a toast dragged 40px. A quick flick dismisses it too, however short, in the
   // direction it was thrown.
@@ -314,17 +322,26 @@ function ToastRegion({
   const flickEnd = (id: string, event: PointerEvent<HTMLDivElement>) => {
     const start = press.current;
     press.current = null;
-    if (!start) return;
+    if (!start) {
+      return;
+    }
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     const distance = Math.max(Math.abs(dx), Math.abs(dy));
     const speed = distance / Math.max(1, event.timeStamp - start.time);
     // Base UI finishes long drags itself.
-    if (distance < 8 || distance >= 40 || speed < FLICK_SPEED) return;
+    if (distance < 8 || distance >= 40 || speed < FLICK_SPEED) {
+      return;
+    }
     let direction: SwipeDirection;
-    if (Math.abs(dx) > Math.abs(dy)) direction = dx > 0 ? "right" : "left";
-    else direction = dy > 0 ? "down" : "up";
-    if (!swipeDirections.includes(direction)) return;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      direction = dx > 0 ? "right" : "left";
+    } else {
+      direction = dy > 0 ? "down" : "up";
+    }
+    if (!swipeDirections.includes(direction)) {
+      return;
+    }
     event.currentTarget.dataset.flick = direction;
     play("close");
     close(id);
@@ -333,7 +350,9 @@ function ToastRegion({
 
   // Toasts behind the front one take its width, so the pile reads as one stack.
   const measureFront = useCallback((element: HTMLDivElement | null) => {
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     let frame = 0;
     // Writing in the next frame keeps the measurement out of the current layout pass.
     const observer = new ResizeObserver(() => {
@@ -363,7 +382,9 @@ function ToastRegion({
   // Base UI stops the toasts' time while the window is in the background, so their countdowns
   // stop too.
   useEffect(() => {
-    if (!container) return;
+    if (!container) {
+      return;
+    }
     const away = () => container.toggleAttribute("data-window-away", true);
     const back = () => container.toggleAttribute("data-window-away", false);
     window.addEventListener("blur", away);
@@ -377,11 +398,17 @@ function ToastRegion({
   // While a toast's width animates, as the stack fans out or closes up, its text is clipped by the
   // moving edge instead of being cut short with an ellipsis that would flicker.
   useEffect(() => {
-    if (!container) return;
+    if (!container) {
+      return;
+    }
     const mark = (resizing: boolean) => (event: TransitionEvent) => {
       const toast = event.target;
-      if (event.propertyName !== "width" || !(toast instanceof HTMLElement)) return;
-      if (toast.matches(".x-govuk-ui-toast")) toast.toggleAttribute("data-resizing", resizing);
+      if (event.propertyName !== "width" || !(toast instanceof HTMLElement)) {
+        return;
+      }
+      if (toast.matches(".x-govuk-ui-toast")) {
+        toast.toggleAttribute("data-resizing", resizing);
+      }
     };
     const start = mark(true);
     const stop = mark(false);
@@ -432,8 +459,9 @@ function ToastRegion({
                   onKeyDown={
                     dismiss === "tap"
                       ? (event) => {
-                          if (event.key === "Enter" && event.target === event.currentTarget)
+                          if (event.key === "Enter" && event.target === event.currentTarget) {
                             tapToDismiss(toast.id, event);
+                          }
                         }
                       : undefined
                   }

@@ -31,10 +31,14 @@ export function Kbd({
   // Read before the first paint, so the right modifier shows from the start.
   const [modifier, setModifier] = useState<string>();
   useLayoutEffect(() => {
-    if (shortcut) setModifier(modifierKey());
+    if (shortcut) {
+      setModifier(modifierKey());
+    }
   }, [shortcut]);
   let content = children;
-  if (shortcut) content = modifier ? `${modifier} ${shortcut.toUpperCase()}` : "";
+  if (shortcut) {
+    content = modifier ? `${modifier} ${shortcut.toUpperCase()}` : "";
+  }
   // A shortcut of several keys shows each as its own cap.
   const keys = typeof content === "string" ? content.split(" ").filter(Boolean) : null;
   const caps = keys && keys.length > 1 ? keys : null;

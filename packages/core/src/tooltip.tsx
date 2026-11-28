@@ -148,7 +148,7 @@ export function Tooltip({
   // one trigger to the next.
   const own = useContext(InProvider) ? undefined : delay;
   const hint = { content, shortcut, side: side ?? group?.side ?? "top" };
-  if (group)
+  if (group) {
     return (
       <BaseTooltip.Trigger
         handle={group.handle}
@@ -158,6 +158,7 @@ export function Tooltip({
         render={children}
       />
     );
+  }
   return (
     <BaseTooltip.Root disabled={disabled}>
       <BaseTooltip.Trigger delay={own} render={children} />

@@ -53,20 +53,28 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
       replaceWith: (html, { attachment = false } = {}) =>
         editor.update(() => {
           const node = $getNodeByKey(key);
-          if (!node) return;
+          if (!node) {
+            return;
+          }
           const selection = $getSelection();
           const selected =
             $isRangeSelection(selection) &&
             selection.getNodes().some((each) => each.is(node) || each.getParent()?.is(node));
-          if (selected) $setSelection(null);
+          if (selected) {
+            $setSelection(null);
+          }
           const replacement = $htmlNode(editor, html, attachment);
           node.replace(replacement);
-          if (selected) replacement.selectEnd();
+          if (selected) {
+            replacement.selectEnd();
+          }
         }),
       insertBelow: (html, { attachment = false } = {}) =>
         editor.update(() => {
           const node = $getNodeByKey(key);
-          if (!node) return;
+          if (!node) {
+            return;
+          }
           (node.getTopLevelElement() ?? node).insertAfter($htmlNode(editor, html, attachment));
         }),
     });
@@ -82,7 +90,9 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
       },
       { tag: PASTE_TAG },
     );
-    if (key) linkPasted(key, href);
+    if (key) {
+      linkPasted(key, href);
+    }
   };
 
   const pasteText = (text: string) =>
@@ -90,7 +100,9 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
       () => {
         const paragraph = $createParagraphNode();
         text.split(/\r\n|\r|\n/u).forEach((line, index) => {
-          if (index > 0) paragraph.append($createLineBreakNode());
+          if (index > 0) {
+            paragraph.append($createLineBreakNode());
+          }
           paragraph.append($createTextNode(line));
         });
         $insertAtCursor([paragraph]);
@@ -109,17 +121,23 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
         const handled =
           selection !== null &&
           editor.dispatchCommand(SELECTION_INSERT_CLIPBOARD_NODES_COMMAND, { nodes, selection });
-        if (!handled) $insertAtCursor(nodes);
+        if (!handled) {
+          $insertAtCursor(nodes);
+        }
       },
       { tag: PASTE_TAG },
     );
 
   const pasteMarkdown = (text: string) => {
-    if (!text) return;
+    if (!text) {
+      return;
+    }
     const doc = parseHtml(pastedMarkdownToHtml(text));
     // Markdown that writes nothing, such as a link's reference or a comment, goes in as its text.
     const empty = doc.body.children.length === 0 && !doc.body.textContent?.trim();
-    if (empty || isPlainParagraph(doc)) return pasteText(text);
+    if (empty || isPlainParagraph(doc)) {
+      return pasteText(text);
+    }
     options.onMarkdownPaste({
       markdown: text,
       document: doc,
@@ -143,7 +161,9 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
       PASTE_COMMAND,
       (event) => {
         const data = (event as ClipboardEvent).clipboardData;
-        if (!data) return false;
+        if (!data) {
+          return false;
+        }
         const types = [...data.types];
         const lexical = types.includes("application/x-lexical-editor");
         const inCode = editor.read(() => {
@@ -153,14 +173,17 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
         if (inCode) {
           event.preventDefault();
           const text = data.getData("text/plain");
-          if (text)
+          if (text) {
             editor.update(
               () => {
                 const selection = $getSelection();
-                if ($isRangeSelection(selection)) selection.insertRawText(text);
+                if ($isRangeSelection(selection)) {
+                  selection.insertRawText(text);
+                }
               },
               { tag: PASTE_TAG },
             );
+          }
           return true;
         }
         const plainOnly = types.length === 1 && types[0] === "text/plain";
@@ -168,15 +191,18 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
           event.preventDefault();
           const text = data.getData("text/plain") || data.getData("text/uri-list");
           const url = text.trim();
-          if (isAutolinkableUrl(url)) pasteUrl(url);
-          else if (options.markdown) pasteMarkdown(text);
-          else
+          if (isAutolinkableUrl(url)) {
+            pasteUrl(url);
+          } else if (options.markdown) {
+            pasteMarkdown(text);
+          } else {
             editor.update(
               () => $insertDataTransferForRichText(data, $getSelection() as never, editor),
               {
                 tag: PASTE_TAG,
               },
             );
+          }
           return true;
         }
         const html = data.getData("text/html");
@@ -195,7 +221,9 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
           pasteDocument(parseHtml(html));
           return true;
         }
-        if (!options.attachments) return false;
+        if (!options.attachments) {
+          return false;
+        }
         if (files.length) {
           event.preventDefault();
           uploadKeepingScroll(files);
@@ -211,11 +239,17 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
     editor.registerCommand(
       SELECTION_INSERT_CLIPBOARD_NODES_COMMAND,
       ({ nodes, selection }) => {
-        if (!$isRangeSelection(selection)) return false;
+        if (!$isRangeSelection(selection)) {
+          return false;
+        }
         const url = bareUrl(nodes);
-        if (!url) return $insertBesideNestedBlock(selection, nodes);
+        if (!url) {
+          return $insertBesideNestedBlock(selection, nodes);
+        }
         const key = $linkSelection(url, url, selection);
-        if (key) $onUpdate(() => linkPasted(key, url));
+        if (key) {
+          $onUpdate(() => linkPasted(key, url));
+        }
         return true;
       },
       COMMAND_PRIORITY_NORMAL,
@@ -229,7 +263,9 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
  * was no selection.
  */
 function $linkSelection(href: string, text: string, selection = $getSelection()) {
-  if (!$isRangeSelection(selection)) return null;
+  if (!$isRangeSelection(selection)) {
+    return null;
+  }
   if (!selection.isCollapsed()) {
     $toggleLink(null);
     $toggleLink(href);
@@ -242,7 +278,9 @@ function $linkSelection(href: string, text: string, selection = $getSelection())
 
 /** HTML from the page itself, as nodes, or whole as an embed that cannot be edited. */
 function $htmlNode(editor: LexicalEditor, html: string, attachment: boolean): LexicalNode {
-  if (attachment) return new EmbedNode(html);
+  if (attachment) {
+    return new EmbedNode(html);
+  }
   const [first] = $generateNodesFromDOM(editor, parseHtml(html));
   return first ?? $createParagraphNode();
 }
@@ -252,36 +290,53 @@ function $htmlNode(editor: LexicalEditor, html: string, attachment: boolean): Le
  * be a URI list, plain text, or HTML that is only a link to it.
  */
 function isUrlOnly(data: DataTransfer, lexical: boolean) {
-  if (lexical) return false;
+  if (lexical) {
+    return false;
+  }
   const types = [...data.types];
-  if (types.includes("text/uri-list"))
+  if (types.includes("text/uri-list")) {
     return types.every((type) => type === "text/plain" || type === "text/uri-list");
-  if (data.files.length) return false;
+  }
+  if (data.files.length) {
+    return false;
+  }
   const text = data.getData("text/plain").trim();
-  if (!isAutolinkableUrl(text)) return false;
+  if (!isAutolinkableUrl(text)) {
+    return false;
+  }
   const html = data.getData("text/html");
-  if (!html) return true;
+  if (!html) {
+    return true;
+  }
   const doc = parseHtml(html);
-  if (doc.body.textContent?.trim() !== text) return false;
+  if (doc.body.textContent?.trim() !== text) {
+    return false;
+  }
   const links = doc.body.querySelectorAll("a");
   return links.length === 0 || (links.length === 1 && links[0]?.getAttribute("href") === text);
 }
 
 function copiedImage(html: string) {
-  if (!html) return null;
+  if (!html) {
+    return null;
+  }
   const children = [...parseHtml(html).body.children];
   return children.length === 1 && children[0]?.tagName === "IMG" ? children[0] : null;
 }
 
 /** The address of a link pasted alone whose text is its address. */
 function bareUrl(nodes: LexicalNode[]) {
-  if (nodes.length !== 1) return null;
+  if (nodes.length !== 1) {
+    return null;
+  }
   let node: LexicalNode | undefined = nodes[0];
   if ($isParagraphNode(node)) {
     const children = node.getChildren();
     node = children.length === 1 ? children[0] : undefined;
   }
-  if (!$isLinkNode(node)) return null;
+  if (!$isLinkNode(node)) {
+    return null;
+  }
   const url = node.getURL();
   return url && node.getTextContent() === url ? url : null;
 }

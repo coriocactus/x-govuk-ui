@@ -112,7 +112,9 @@ function Mark({ debt }: { debt: Debt }) {
  */
 export function Credits({ name }: { name: ComponentName }) {
   const credits = creditsFor(name);
-  if (!credits.length) return null;
+  if (!credits.length) {
+    return null;
+  }
   return (
     <dl className="inspector-credits">
       {credits.map(({ debt, owed }) => (

@@ -30,7 +30,9 @@ import { ownWords } from "../types/exceptions";
 const defaults = Object.entries({ ...Core, ...Jorjorwel, ...Memetics, ...Belsize }).flatMap(
   ([name, value]) => {
     const key = /^default(?<key>\w+)Labels$/u.exec(name)?.groups?.key;
-    if (!key) return [];
+    if (!key) {
+      return [];
+    }
     const words = Object.entries(value as Record<string, unknown>).filter(
       ([word]) => word !== "locale",
     );
@@ -51,13 +53,20 @@ const decoded = (text: string) =>
  * word by word. A word of a shape the test does not know fails the test.
  */
 function markOf(value: unknown, mark: string): unknown {
-  if (typeof value === "function") return () => mark;
-  if (typeof value === "string" || isValidElement(value)) return mark;
-  if (Array.isArray(value)) return value.map((_, index) => `${mark}${index}`);
-  if (typeof value === "object" && value !== null)
+  if (typeof value === "function") {
+    return () => mark;
+  }
+  if (typeof value === "string" || isValidElement(value)) {
+    return mark;
+  }
+  if (Array.isArray(value)) {
+    return value.map((_, index) => `${mark}${index}`);
+  }
+  if (typeof value === "object" && value !== null) {
     return Object.fromEntries(
       Object.entries(value).map(([word, each]) => [word, markOf(each, `${mark}.${word}`)]),
     );
+  }
   throw new Error(`The test cannot mark ${mark}, which is neither words nor a function.`);
 }
 const marked = Object.fromEntries(
@@ -88,20 +97,28 @@ const wordsPattern = (words: string) =>
  * stand-in for what is put into it. Words that are React content give each line of their text.
  */
 function englishOf(value: unknown): string[] {
-  if (typeof value === "string") return [value];
-  if (isValidElement(value))
+  if (typeof value === "string") {
+    return [value];
+  }
+  if (isValidElement(value)) {
     return [...renderToStaticMarkup(value).matchAll(/>(?<text>[^<]+)</gu)].map((match) =>
       decoded(match.groups?.text ?? ""),
     );
-  if (Array.isArray(value)) return value.flatMap(englishOf);
-  if (typeof value === "function")
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap(englishOf);
+  }
+  if (typeof value === "function") {
     try {
       return englishOf(value(...Array.from({ length: value.length }, (_, index) => stand(index))));
     } catch {
       // A function that needs a number or a list, not words, is left out.
       return [];
     }
-  if (typeof value === "object" && value !== null) return Object.values(value).flatMap(englishOf);
+  }
+  if (typeof value === "object" && value !== null) {
+    return Object.values(value).flatMap(englishOf);
+  }
   return [];
 }
 
@@ -134,7 +151,9 @@ const examplesFolder = join(import.meta.dir, "../../site/examples");
  */
 function wordsOf(name: string) {
   const file = join(examplesFolder, `${name}.tsx`);
-  if (!existsSync(file)) return [];
+  if (!existsSync(file)) {
+    return [];
+  }
   const text = readFileSync(file, "utf8");
   const beside = [...text.matchAll(/from "\.\/(?<module>[^"]+)"/gu)]
     .map((match) =>
@@ -185,7 +204,7 @@ const writes = (own: string[], text: string) =>
       ),
     );
 
-for (const name of componentNames.filter((each) => !(exportOf(each) in ownWords)))
+for (const name of componentNames.filter((each) => !(exportOf(each) in ownWords))) {
   test(`${name} takes every word it writes from a LabelsProvider`, () => {
     const html = renderToStaticMarkup(
       <LabelsProvider labels={marked}>{exampleOf(name)}</LabelsProvider>,
@@ -206,3 +225,4 @@ for (const name of componentNames.filter((each) => !(exportOf(each) in ownWords)
     );
     expect([...new Set(written)]).toEqual([]);
   });
+}

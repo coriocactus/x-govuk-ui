@@ -218,7 +218,9 @@ export function useLabels<Component extends keyof ComponentLabels>(
   const words = { ...defaults, ...given, ...own };
   // The words of the last render, kept as React suggests for information from earlier renders.
   const [kept, keep] = useState(words);
-  if (sameWords(kept, words)) return kept;
+  if (sameWords(kept, words)) {
+    return kept;
+  }
   keep(words);
   return words;
 }

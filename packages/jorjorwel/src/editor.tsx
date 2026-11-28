@@ -368,8 +368,9 @@ export function Editor({
   // The editor's own props go to EditorRoot, and the rest, such as `rows` and `ref`, to its box.
   const root: Pick<EditorProps, RootKeys> = {};
   const box: EditorBoxProps = {};
-  for (const [key, value] of Object.entries(props))
+  for (const [key, value] of Object.entries(props)) {
     Object.assign((rootKeys as readonly string[]).includes(key) ? root : box, { [key]: value });
+  }
   return (
     <EditorRoot {...root}>
       <EditorField
@@ -521,7 +522,9 @@ export function EditorBox({
   useFieldSummary({
     answer: (data) => {
       const sent = name ? data.get(name) : null;
-      if (typeof sent !== "string" || !sent.trim()) return;
+      if (typeof sent !== "string" || !sent.trim()) {
+        return;
+      }
       return options.format === "html" ? treeText(parseHtmlTree(sent)) : sent;
     },
   });
@@ -578,10 +581,14 @@ export function EditorBox({
 function caretRect(editor: LexicalEditor) {
   const root = editor.getRootElement();
   const selection = root?.ownerDocument.getSelection();
-  if (!root || !selection?.rangeCount) return root?.getBoundingClientRect() ?? null;
+  if (!root || !selection?.rangeCount) {
+    return root?.getBoundingClientRect() ?? null;
+  }
   const range = selection.getRangeAt(0);
   const rect = range.getClientRects()[0] ?? range.getBoundingClientRect();
-  if (rect.width || rect.height) return rect;
+  if (rect.width || rect.height) {
+    return rect;
+  }
   const container = range.startContainer;
   const element = container instanceof Element ? container : container.parentElement;
   return (root.contains(element) ? element : root)?.getBoundingClientRect() ?? null;
@@ -603,9 +610,13 @@ const SPOKEN_MS = 1000;
  */
 function emit(emitted: RefObject<string[]>, next: string) {
   const written = emitted.current;
-  if (written.at(-1) === next) return false;
+  if (written.at(-1) === next) {
+    return false;
+  }
   written.push(next);
-  if (written.length > ECHOES) written.splice(0, written.length - ECHOES);
+  if (written.length > ECHOES) {
+    written.splice(0, written.length - ECHOES);
+  }
   return true;
 }
 
@@ -724,13 +735,19 @@ function EditorCore({
   const [mentions] = useState(createMentionStore);
   const live = useRef<HTMLSpanElement>(null);
   const announce = useCallback((message: string) => {
-    if (!message) return;
+    if (!message) {
+      return;
+    }
     const notify = (
       document as Document & { ariaNotify?: (text: string, options?: object) => void }
     ).ariaNotify;
-    if (typeof notify === "function") return notify.call(document, message, { priority: "high" });
+    if (typeof notify === "function") {
+      return notify.call(document, message, { priority: "high" });
+    }
     const region = live.current;
-    if (!region) return;
+    if (!region) {
+      return;
+    }
     const spoken = document.createElement("div");
     spoken.textContent = message;
     region.append(spoken);
@@ -746,9 +763,13 @@ function EditorCore({
 
   // The caret goes in as the page opens, if nothing else on it has focus.
   useEffect(() => {
-    if (!autoFocus) return;
+    if (!autoFocus) {
+      return;
+    }
     const frame = requestAnimationFrame(() => {
-      if (document.activeElement === document.body || !document.activeElement) editor.focus();
+      if (document.activeElement === document.body || !document.activeElement) {
+        editor.focus();
+      }
     });
     return () => cancelAnimationFrame(frame);
   }, [editor, autoFocus]);
@@ -758,9 +779,13 @@ function EditorCore({
   const reset = useLatest({ value, initialValue });
   useEffect(() => {
     const form = box.current?.closest("form");
-    if (!form) return;
+    if (!form) {
+      return;
+    }
     const onReset = () => {
-      if (reset.current.value !== undefined) return;
+      if (reset.current.value !== undefined) {
+        return;
+      }
       const start = reset.current.initialValue;
       emitted.current = [start];
       text.set(start);
@@ -784,13 +809,17 @@ function EditorCore({
   // is hidden, where frames stop, and as the editor is removed.
   const pending = useRef(0);
   const flush = useCallback(() => {
-    if (!pending.current) return;
+    if (!pending.current) {
+      return;
+    }
     cancelAnimationFrame(pending.current);
     pending.current = 0;
     const next = editor
       .getEditorState()
       .read(() => $getValue(editor, options.format, transformers), { editor });
-    if (!emit(emitted, next)) return;
+    if (!emit(emitted, next)) {
+      return;
+    }
     text.set(next);
     change.current?.(next);
   }, [editor, options.format, transformers, text]);
@@ -801,18 +830,24 @@ function EditorCore({
     // renders.
     const onFormData = (event: FormDataEvent) => {
       flush();
-      if (name) event.formData.set(name, text.get());
+      if (name) {
+        event.formData.set(name, text.get());
+      }
     };
     // Files still uploading stop the form being sent, before any of the page's handlers sees it.
     const onSubmit = (event: SubmitEvent) => {
-      if (uploadsRef.current.get().size === 0) return;
+      if (uploadsRef.current.get().size === 0) {
+        return;
+      }
       event.preventDefault();
       event.stopImmediatePropagation();
       setWaiting(true);
       focusDocument(editor);
     };
     const onHidden = () => {
-      if (doc?.visibilityState === "hidden") flush();
+      if (doc?.visibilityState === "hidden") {
+        flush();
+      }
     };
     form?.addEventListener("formdata", onFormData);
     form?.addEventListener("submit", onSubmit, { capture: true });
@@ -829,7 +864,9 @@ function EditorCore({
   useEffect(
     () =>
       uploads.progress.subscribe(() => {
-        if (uploads.progress.get().size === 0) setWaiting(false);
+        if (uploads.progress.get().size === 0) {
+          setWaiting(false);
+        }
       }),
     [uploads.progress],
   );
@@ -839,16 +876,23 @@ function EditorCore({
     // The controls render again only when what they show has changed.
     const follow = (next: EditorFormat) => {
       const current = format.get();
-      if ((Object.keys(next) as (keyof EditorFormat)[]).some((key) => next[key] !== current[key]))
+      if ((Object.keys(next) as (keyof EditorFormat)[]).some((key) => next[key] !== current[key])) {
         format.set(next);
+      }
     };
     follow(editor.getEditorState().read(() => $readFormat(), { editor }));
     return mergeRegister(
       editor.registerUpdateListener(({ editorState, dirtyElements, dirtyLeaves, tags }) => {
         follow(editorState.read(() => $readFormat(), { editor }));
-        if (dirtyElements.size === 0 && dirtyLeaves.size === 0) return;
-        if (tags.has(VALUE_TAG)) return;
-        if (pending.current) return;
+        if (dirtyElements.size === 0 && dirtyLeaves.size === 0) {
+          return;
+        }
+        if (tags.has(VALUE_TAG)) {
+          return;
+        }
+        if (pending.current) {
+          return;
+        }
         // A hidden page draws no frames, so its value, such as an upload's address, is written
         // at once.
         if (editor.getRootElement()?.ownerDocument.visibilityState === "hidden") {
@@ -884,7 +928,9 @@ function EditorCore({
   // it back, which may come after more typing, because React renders after the document changes. If
   // it were set again, it would undo what was typed since.
   useEffect(() => {
-    if (value === undefined) return;
+    if (value === undefined) {
+      return;
+    }
     const echo = emitted.current.lastIndexOf(value);
     if (echo !== -1) {
       emitted.current.splice(0, echo);
@@ -899,7 +945,9 @@ function EditorCore({
     editor.update(
       () => {
         $setValue(editor, value, options.format, transformers);
-        if (focused) $getRoot().selectEnd();
+        if (focused) {
+          $getRoot().selectEnd();
+        }
       },
       { tag: focused ? VALUE_TAG : [VALUE_TAG, SKIP_DOM_SELECTION_TAG] },
     );
@@ -931,7 +979,7 @@ function EditorCore({
       registerTripleClick(editor),
       registerProvisionalParagraphs(editor),
     ];
-    if (richText)
+    if (richText) {
       registered.push(
         registerKeys(editor),
         registerFlushBlocks(editor),
@@ -951,7 +999,8 @@ function EditorCore({
           onMarkdownPaste: (detail) => paste.current.onMarkdownPaste?.(detail),
         }),
       );
-    if (richText && attachments)
+    }
+    if (richText && attachments) {
       registered.push(
         registerAttachments(editor, {
           upload: (files) => upload.current(files),
@@ -959,11 +1008,13 @@ function EditorCore({
           labels: () => labelsRef.current,
         }),
       );
-    if (richText && markdown)
+    }
+    if (richText && markdown) {
       registered.push(
         registerMarkdownShortcuts(editor, transformers),
         registerLeadingTags(editor, transformers),
       );
+    }
     return mergeRegister(...registered);
   }, [editor, richText, multiLine, markdown, attachments, allowedColours, transformers]);
 
@@ -971,8 +1022,9 @@ function EditorCore({
     if (source) {
       // What was typed as source is read back as the document, and written out again as the editor
       // would write it. Read-only source was never changed.
-      if (!readOnly)
+      if (!readOnly) {
         editor.update(() => $setValue(editor, text.get(), options.format, transformers));
+      }
       setSource(false);
       requestAnimationFrame(() => focusDocument(editor));
     } else {
@@ -983,7 +1035,9 @@ function EditorCore({
   }, [editor, source, text, options.format, transformers, flush, readOnly]);
   const editSource = useCallback(
     (next: string) => {
-      if (!emit(emitted, next)) return;
+      if (!emit(emitted, next)) {
+        return;
+      }
       text.set(next);
       change.current?.(next);
     },

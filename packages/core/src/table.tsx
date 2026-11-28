@@ -92,14 +92,18 @@ export function TableBody({ ref, ...props }: ComponentPropsWithRef<"tbody">) {
       const top = row.offsetTop;
       const last = places.current.get(row);
       places.current.set(row, { index, top });
-      if (reduced || !last || last.index === index || last.top === top) return [];
+      if (reduced || !last || last.index === index || last.top === top) {
+        return [];
+      }
       // A row still gliding from an earlier change starts from where it shows, not where it sits.
       const gliding = row.getAnimations();
       const seen = gliding.length ? new DOMMatrixReadOnly(getComputedStyle(row).transform).m42 : 0;
       return [{ row, by: last.top + seen - top, gliding }];
     });
     for (const { row, by, gliding } of moves) {
-      for (const animation of gliding) animation.cancel();
+      for (const animation of gliding) {
+        animation.cancel();
+      }
       row.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], {
         duration: duration.slow * 1000,
         easing: `cubic-bezier(${easeOut.join(",")})`,

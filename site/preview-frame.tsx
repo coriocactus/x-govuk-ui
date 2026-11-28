@@ -42,9 +42,12 @@ export function PreviewFrame() {
   useEffect(() => {
     // Only the workbench that contains the frame, on this site, sends it props.
     const receive = (event: MessageEvent) => {
-      if (event.origin !== location.origin || event.source !== window.parent) return;
-      if ((event.data as PreviewMessage | null)?.type === "x-govuk-ui-preview")
+      if (event.origin !== location.origin || event.source !== window.parent) {
+        return;
+      }
+      if ((event.data as PreviewMessage | null)?.type === "x-govuk-ui-preview") {
         setState(event.data);
+      }
     };
     window.addEventListener("message", receive);
     window.parent.postMessage({ type: PREVIEW_READY }, location.origin);
@@ -58,9 +61,13 @@ export function PreviewFrame() {
   // and the frame is drawn with it. This does not wait for an animation frame, because Safari and
   // Firefox run few or none in a frame out of sight.
   useEffect(() => {
-    if (shown) window.parent.postMessage({ type: PREVIEW_DRAWN, name }, location.origin);
+    if (shown) {
+      window.parent.postMessage({ type: PREVIEW_DRAWN, name }, location.origin);
+    }
   }, [shown, name]);
-  if (!name || !state?.shown) return null;
+  if (!name || !state?.shown) {
+    return null;
+  }
   return (
     <SoundScope play={play}>
       <TooltipProvider>

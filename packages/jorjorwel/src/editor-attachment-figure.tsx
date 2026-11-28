@@ -41,7 +41,9 @@ function useSelected(nodeKey: NodeKey) {
 export function select(editor: LexicalEditor, nodeKey: NodeKey) {
   editor.update(() => {
     const node = $getNodeByKey(nodeKey);
-    if (node) $setSelection($createNodeSelectionWith(node));
+    if (node) {
+      $setSelection($createNodeSelectionWith(node));
+    }
   });
 }
 
@@ -75,7 +77,9 @@ export function AttachmentFigure({ nodeKey, data }: { nodeKey: NodeKey; data: At
   // blink.
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    if (kind !== "image" || !data.src || data.upload) return;
+    if (kind !== "image" || !data.src || data.upload) {
+      return;
+    }
     const image = new Image();
     image.onload = () => setLoaded(true);
     image.src = data.preview ?? data.src;
@@ -88,13 +92,14 @@ export function AttachmentFigure({ nodeKey, data }: { nodeKey: NodeKey; data: At
   // What the attachment shows, which is its error, its image or its video, or else its type as an
   // icon.
   const media = () => {
-    if (failed)
+    if (failed) {
       return (
         <div className="x-govuk-ui-editor-attachment-error" role="alert">
           {labels.uploadFailed(name)}
         </div>
       );
-    if (kind === "image" && src)
+    }
+    if (kind === "image" && src) {
       return (
         <img
           className="x-govuk-ui-editor-attachment-image"
@@ -105,7 +110,8 @@ export function AttachmentFigure({ nodeKey, data }: { nodeKey: NodeKey; data: At
           draggable={false}
         />
       );
-    if (kind === "video" && data.src)
+    }
+    if (kind === "video" && data.src) {
       return (
         <video
           className="x-govuk-ui-editor-attachment-video"
@@ -114,6 +120,7 @@ export function AttachmentFigure({ nodeKey, data }: { nodeKey: NodeKey; data: At
           muted
         />
       );
+    }
     return (
       <span className="x-govuk-ui-editor-attachment-icon">
         {extension(name) || (kind === "image" ? labels.imageType : labels.fileType)}
@@ -132,7 +139,9 @@ export function AttachmentFigure({ nodeKey, data }: { nodeKey: NodeKey; data: At
       data-extension={extension(name) || undefined}
       draggable={!uploading}
       onClick={(event) => {
-        if ((event.target as HTMLElement).closest("figcaption")) return;
+        if ((event.target as HTMLElement).closest("figcaption")) {
+          return;
+        }
         select(editor, nodeKey);
       }}
     >

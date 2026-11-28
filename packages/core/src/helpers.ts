@@ -7,7 +7,9 @@ export type DateParts = { day: string; month: string; year: string };
 /** The date the parts make, when they make a valid date. */
 export function dateFromParts({ day, month, year }: DateParts) {
   const [d, m, y] = [day, month, year].map((part) => Number(part.trim()));
-  if (!d || !m || !y || year.trim().length !== 4) return null;
+  if (!d || !m || !y || year.trim().length !== 4) {
+    return null;
+  }
   const date = new Date(y, m - 1, d);
   return date.getDate() === d && date.getMonth() === m - 1 ? date : null;
 }
@@ -28,8 +30,12 @@ export function formatDate(date: Date) {
 export function formatTime(date: Date) {
   const hours = date.getHours();
   const minutes = date.getMinutes();
-  if (minutes === 0 && hours === 12) return "midday";
-  if (minutes === 0 && hours === 0) return "midnight";
+  if (minutes === 0 && hours === 12) {
+    return "midday";
+  }
+  if (minutes === 0 && hours === 0) {
+    return "midnight";
+  }
   const minute = minutes ? `:${String(minutes).padStart(2, "0")}` : "";
   return `${hours % 12 || 12}${minute}${hours < 12 ? "am" : "pm"}`;
 }
@@ -44,8 +50,12 @@ export function formatDateTime(date: Date) {
  * `next`, back is `previous`, and no turn yet is undefined.
  */
 export function directionOf(direction: number): "next" | "previous" | undefined {
-  if (direction > 0) return "next";
-  if (direction < 0) return "previous";
+  if (direction > 0) {
+    return "next";
+  }
+  if (direction < 0) {
+    return "previous";
+  }
   return undefined;
 }
 
@@ -58,20 +68,32 @@ export function directionOf(direction: number): "next" | "previous" | undefined 
 export function pagesAround(page: number, pageCount: number, slots: 5 | 7 = 7): (number | null)[] {
   const pages = (from: number, to: number) =>
     Array.from({ length: to - from + 1 }, (_, index) => from + index);
-  if (pageCount <= slots) return pages(1, pageCount);
+  if (pageCount <= slots) {
+    return pages(1, pageCount);
+  }
   if (slots === 5) {
-    if (page <= 3) return [...pages(1, 3), null, pageCount];
-    if (page >= pageCount - 2) return [1, null, ...pages(pageCount - 2, pageCount)];
+    if (page <= 3) {
+      return [...pages(1, 3), null, pageCount];
+    }
+    if (page >= pageCount - 2) {
+      return [1, null, ...pages(pageCount - 2, pageCount)];
+    }
     return [1, null, page, null, pageCount];
   }
-  if (page <= 4) return [...pages(1, 5), null, pageCount];
-  if (page >= pageCount - 3) return [1, null, ...pages(pageCount - 4, pageCount)];
+  if (page <= 4) {
+    return [...pages(1, 5), null, pageCount];
+  }
+  if (page >= pageCount - 3) {
+    return [1, null, ...pages(pageCount - 4, pageCount)];
+  }
   return [1, null, page - 1, page, page + 1, null, pageCount];
 }
 
 /** How strong a password is, from 0 for too short to 4 for strong, by its length and variety. */
 export function passwordStrength(password: string) {
-  if (password.length < 8) return 0;
+  if (password.length < 8) {
+    return 0;
+  }
   const variety = [/[a-z]/u, /[A-Z]/u, /\d/u, /[^A-Za-z0-9]/u].filter((kind) =>
     kind.test(password),
   ).length;

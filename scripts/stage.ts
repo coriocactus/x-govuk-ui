@@ -21,8 +21,12 @@ export const packages = [
 function published(name: string, version: string) {
   const view = Bun.spawnSync(["npm", "view", `${name}@${version}`, "version", "--json"]);
   const answer = view.stdout.toString();
-  if (view.exitCode === 0) return answer.trim() !== "";
-  if (answer.includes('"E404"')) return false;
+  if (view.exitCode === 0) {
+    return answer.trim() !== "";
+  }
+  if (answer.includes('"E404"')) {
+    return false;
+  }
   throw new Error(`npm could not say whether it has ${name}@${version}:\n${view.stderr}`);
 }
 
@@ -34,13 +38,17 @@ function pack(directory: string, into: string) {
     cwd: directory,
     stderr: "inherit",
   });
-  if (packed.exitCode !== 0) throw new Error(`Bun could not pack ${directory}`);
+  if (packed.exitCode !== 0) {
+    throw new Error(`Bun could not pack ${directory}`);
+  }
   return packed.stdout.toString().trim();
 }
 
 function run(command: string[]) {
   const { exitCode } = Bun.spawnSync(command, { stdout: "inherit", stderr: "inherit" });
-  if (exitCode !== 0) throw new Error(`${command.join(" ")} failed`);
+  if (exitCode !== 0) {
+    throw new Error(`${command.join(" ")} failed`);
+  }
 }
 
 if (import.meta.main) {
@@ -58,8 +66,9 @@ if (import.meta.main) {
     }
     // Every version goes out under npm's `latest` tag, which `npm install` takes, so a prerelease
     // would reach every service. `bun run release` refuses one, and this catches one set by hand.
-    if (version.includes("-"))
+    if (version.includes("-")) {
       throw new Error(`${name}@${version} is a prerelease, and x-govuk-ui releases none`);
+    }
     if (published(name, version)) {
       console.log(`${name}@${version} is on npm already.`);
       continue;

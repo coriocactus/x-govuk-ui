@@ -224,9 +224,13 @@ export function GroupedTable({
   const choose = () => {
     const at = current.current;
     const need = needs.current.get(at);
-    if (need !== undefined && need > space.current + 0.5 && at < last.current) return at + 1;
+    if (need !== undefined && need > space.current + 0.5 && at < last.current) {
+      return at + 1;
+    }
     const easier = needs.current.get(at - 1);
-    if (at > 0 && easier !== undefined && easier <= space.current) return at - 1;
+    if (at > 0 && easier !== undefined && easier <= space.current) {
+      return at - 1;
+    }
     return at;
   };
 
@@ -236,10 +240,14 @@ export function GroupedTable({
    */
   const follow = () => {
     const viewport = body.current?.closest<HTMLElement>(".x-govuk-ui-scroll-area-viewport");
-    if (!viewport) return;
+    if (!viewport) {
+      return;
+    }
     space.current = viewport.clientWidth;
     const next = choose();
-    if (next === current.current) return;
+    if (next === current.current) {
+      return;
+    }
     before.current ??= remember();
     setIndex(next);
   };
@@ -251,7 +259,9 @@ export function GroupedTable({
   useLayoutEffect(() => {
     const element = frame.current;
     const parent = element?.parentElement;
-    if (!element || !parent) return;
+    if (!element || !parent) {
+      return;
+    }
     const observer = new ResizeObserver(() => {
       setRoom((was) => (Math.abs(was - parent.clientWidth) < 0.5 ? was : parent.clientWidth));
       follow();
@@ -282,7 +292,9 @@ export function GroupedTable({
   const measure = () => {
     const content = body.current;
     const table = frame.current;
-    if (!content || !table) return;
+    if (!content || !table) {
+      return;
+    }
     const rows = [...content.querySelectorAll<HTMLElement>(".x-govuk-ui-grouped-table-row")];
     const first = rows[0];
     const marks = layout.marks;
@@ -335,11 +347,12 @@ export function GroupedTable({
     widest.current.title = Math.max(widest.current.title, title);
     layout.tracks.forEach(({ column }, place) => {
       const width = widths[place];
-      if (width !== undefined)
+      if (width !== undefined) {
         widest.current.columns.set(
           column.id,
           Math.max(widest.current.columns.get(column.id) ?? 0, width),
         );
+      }
     });
     needs.current.set(
       current.current,
@@ -369,10 +382,14 @@ export function GroupedTable({
     }
     measure();
     const next = choose();
-    if (next !== index) return setIndex(next);
+    if (next !== index) {
+      return setIndex(next);
+    }
     const places = before.current;
     before.current = null;
-    if (places && !reduced) play(places);
+    if (places && !reduced) {
+      play(places);
+    }
   }, [index, layout, fonts, appeared]);
 
   /**
@@ -382,7 +399,9 @@ export function GroupedTable({
    */
   const play = (places: Map<string, Place>) => {
     const table = frame.current;
-    if (!table) return;
+    if (!table) {
+      return;
+    }
     const rows = new Map(
       [...table.querySelectorAll<HTMLElement>(".x-govuk-ui-grouped-table-row")].map(
         (row, place) => [row.dataset.row!, { row, place }],
@@ -411,7 +430,9 @@ export function GroupedTable({
       const dx =
         was.rect.left - place.rect.left - ((outer?.was?.left ?? 0) - (outer?.now?.left ?? 0));
       const dy = was.rect.top - place.rect.top - ((outer?.was?.top ?? 0) - (outer?.now?.top ?? 0));
-      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) {
+        continue;
+      }
       place.element.animate(
         [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
         timing(place.row),
@@ -603,7 +624,9 @@ export function GroupedTableRow({
   const appear = useContext(RowsAppear);
   const id = useId();
   useLayoutEffect(appear, [appear]);
-  if (!layout) return null;
+  if (!layout) {
+    return null;
+  }
   // Each part is known by its row and column, so it can move from its old place to its new one.
   const cell = (column: GroupedTableColumn) => (
     <span

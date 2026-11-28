@@ -19,8 +19,9 @@ import {
 test("a figure is a finite number, and anything else is missing", () => {
   expect(figureOf(4)).toBe(4);
   expect(figureOf("4.5")).toBe(4.5);
-  for (const missing of [null, undefined, "", "n/a", Number.NaN, Number.POSITIVE_INFINITY])
+  for (const missing of [null, undefined, "", "n/a", Number.NaN, Number.POSITIVE_INFINITY]) {
     expect(figureOf(missing)).toBeNull();
+  }
 });
 
 test("an extent is found without spreading, and is null for no figures", () => {
@@ -87,13 +88,16 @@ test("a beeswarm's dots never overlap, in near-linear time, and keep to their ro
   const dots = at.map((x, index) => [x, offsets[index] ?? 0] as const);
   // Neighbours along the scale are all a dot could touch.
   const sorted = [...dots].sort((a, b) => a[0] - b[0]);
-  for (let index = 0; index < sorted.length; index++)
+  for (let index = 0; index < sorted.length; index++) {
     for (let other = index + 1; other < sorted.length; other++) {
       const [x, y] = sorted[index] ?? [0, 0];
       const [x2, y2] = sorted[other] ?? [0, 0];
-      if (x2 - x > radius * 2 + 1) break;
+      if (x2 - x > radius * 2 + 1) {
+        break;
+      }
       expect(Math.hypot(x2 - x, y2 - y)).toBeGreaterThanOrEqual(radius * 2 + 0.999);
     }
+  }
   // Limited to a row's half-height, crowded dots stay inside it.
   const held = swarmOf(new Array(200).fill(50), radius, 20);
   expect(Math.max(...held.map(Math.abs))).toBeLessThanOrEqual(20);

@@ -447,8 +447,12 @@ const QUIET = 0.0001;
 // One AudioContext for the page, made on the first play, after a user has interacted with it.
 let context: AudioContext | null = null;
 function audio() {
-  if (!context || context.state === "closed") context = new AudioContext();
-  if (context.state === "suspended") void context.resume();
+  if (!context || context.state === "closed") {
+    context = new AudioContext();
+  }
+  if (context.state === "suspended") {
+    void context.resume();
+  }
   return context;
 }
 
@@ -456,7 +460,9 @@ function audio() {
 const noises = new Map<"hiss" | "rumble", AudioBuffer>();
 function noise(ctx: AudioContext, colour: "hiss" | "rumble") {
   const cached = noises.get(colour);
-  if (cached && cached.sampleRate === ctx.sampleRate) return cached;
+  if (cached && cached.sampleRate === ctx.sampleRate) {
+    return cached;
+  }
   const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const data = buffer.getChannelData(0);
   let last = 0;
@@ -488,11 +494,16 @@ function sound(
   // third of its level in each third of its time, or settles at its hold level and then fades.
   const envelope = ctx.createGain();
   envelope.gain.setValueAtTime(QUIET, at);
-  if (rise > 0) envelope.gain.linearRampToValueAtTime(peak, at + rise);
-  else envelope.gain.setValueAtTime(peak, at);
+  if (rise > 0) {
+    envelope.gain.linearRampToValueAtTime(peak, at + rise);
+  } else {
+    envelope.gain.setValueAtTime(peak, at);
+  }
   if (hold > 0) {
     envelope.gain.setTargetAtTime(Math.max(hold * peak, QUIET), at + rise, voice.fall / 3);
-    if (release > 0) envelope.gain.setTargetAtTime(QUIET, at + voice.fall + rise, release / 3);
+    if (release > 0) {
+      envelope.gain.setTargetAtTime(QUIET, at + voice.fall + rise, release / 3);
+    }
   } else {
     envelope.gain.setTargetAtTime(QUIET, at + rise, voice.fall / 3);
   }
@@ -511,8 +522,9 @@ function sound(
       ? voice.pitch
       : [voice.pitch ?? 440, voice.pitch ?? 440];
     oscillator.frequency.setValueAtTime(from, at);
-    if (to !== from)
+    if (to !== from) {
       oscillator.frequency.exponentialRampToValueAtTime(Math.max(to, 1), at + length);
+    }
     oscillator.detune.value = detune;
     if (voice.wobble) {
       const wobble = ctx.createOscillator();
@@ -543,7 +555,9 @@ function sound(
   tail.connect(envelope).connect(ctx.destination);
   // Once the voice has played, its nodes are disconnected from each other.
   source.onended = () => {
-    for (const node of nodes) node.disconnect();
+    for (const node of nodes) {
+      node.disconnect();
+    }
   };
 }
 
@@ -571,8 +585,9 @@ function playNow(cue: SoundCue, volume: number, detune: number, velocity: number
   const { voices, spread }: Cue = cues[cue];
   const drift = (Math.random() * 2 - 1) * spread;
   const start = ctx.currentTime;
-  for (const voice of voices)
+  for (const voice of voices) {
     sound(ctx, voice, start, { level: volume * velocity, detune: detune + drift, velocity });
+  }
 }
 
 /**
@@ -583,12 +598,17 @@ function playNow(cue: SoundCue, volume: number, detune: number, velocity: number
 export function useSound({ muted = false, volume = 0.5 }: SoundOptions = {}): PlaySound {
   return useCallback(
     async (cue, { detune = 0, velocity = 1 } = {}) => {
-      if (muted || !(volume > 0)) return;
-      if (typeof AudioContext === "undefined")
+      if (muted || !(volume > 0)) {
+        return;
+      }
+      if (typeof AudioContext === "undefined") {
         throw new Error("Audio is not supported in this browser.");
+      }
       // Browsers keep audio suspended until a user interacts with the page. Skip until then,
       // so cues cannot queue up and play together on the first press.
-      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+        return;
+      }
       // A little variation in level also stops repeated presses sounding mechanical.
       const level = Math.max(0, Math.min(1, velocity)) * (0.9 + Math.random() * 0.1);
       play(cue, Math.min(1, volume), detune, level);

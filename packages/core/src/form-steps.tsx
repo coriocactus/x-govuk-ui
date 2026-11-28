@@ -166,7 +166,9 @@ export function FormStep(props: FormStepProps): ReactNode {
   const element = useMergedRef(place, props.ref);
   const entry = useMemo(() => ({ id, props }), [id, props]);
   useRegister(host?.registry, entry, place);
-  if (!host) return null;
+  if (!host) {
+    return null;
+  }
   return host.draw(id, host.indexOf(id) ?? direct, props, element);
 }
 
@@ -393,8 +395,9 @@ function answersOf(field: FormField, name: string, data: FormData): ReactNode[] 
 /** The form's answers, leaving out a step's, such as a step being skipped. */
 function answersLeaving(form: HTMLFormElement, step: number) {
   const data = new FormData(form);
-  for (const field of form.querySelectorAll<HTMLInputElement>(`[data-step="${step}"] [name]`))
+  for (const field of form.querySelectorAll<HTMLInputElement>(`[data-step="${step}"] [name]`)) {
     data.delete(field.name);
+  }
   return data;
 }
 
@@ -404,10 +407,16 @@ function answersLeaving(form: HTMLFormElement, step: number) {
  */
 function focusFirst(elements: (HTMLElement | null | undefined)[]) {
   for (const element of elements) {
-    if (!element) continue;
-    if (!element.hasAttribute("tabindex") && element.tabIndex < 0) element.tabIndex = -1;
+    if (!element) {
+      continue;
+    }
+    if (!element.hasAttribute("tabindex") && element.tabIndex < 0) {
+      element.tabIndex = -1;
+    }
     element.focus();
-    if (element.ownerDocument.activeElement === element) return;
+    if (element.ownerDocument.activeElement === element) {
+      return;
+    }
   }
 }
 
@@ -438,7 +447,9 @@ function StepFields({
       own.set(name, field);
       return () => {
         unregister?.();
-        if (own.get(name) === field) own.delete(name);
+        if (own.get(name) === field) {
+          own.delete(name);
+        }
         // A question that leaves, such as one a wrapper of your own stops rendering, leaves Check
         // your answers too.
         changed();
@@ -548,13 +559,17 @@ export function FormSteps({
   const [summaries, setSummaries] = useState(0);
   const listing = useLatest(atReview && !sent);
   const fieldChanged = useCallback(() => {
-    if (listing.current) setSummaries((count) => count + 1);
+    if (listing.current) {
+      setSummaries((count) => count + 1);
+    }
   }, []);
 
   /** The steps that apply to the answers so far, in order, leaving out a step being skipped. */
   const planFor = (leaving?: number) => {
     const element = form.current;
-    if (!element) return steps.map((_, index) => index);
+    if (!element) {
+      return steps.map((_, index) => index);
+    }
     const data = leaving === undefined ? new FormData(element) : answersLeaving(element, leaving);
     return steps.flatMap((each, index) => (!each.when || each.when(data) ? [index] : []));
   };
@@ -583,15 +598,18 @@ export function FormSteps({
   const moveTo = (where: number, push = true) => {
     setAt(where);
     focusNext.current = where >= count ? "summary" : "step";
-    if (historyOn && push)
+    if (historyOn && push) {
       window.history.pushState({ ...window.history.state, [historyKey]: where }, "");
+    }
   };
   const go = (where: number, { push = true } = {}) => {
     replan();
     moveTo(where, push);
   };
   const summaryRows = (index: number, skipping: Set<number>): FormStepsAnswer[] => {
-    if (!form.current) return [];
+    if (!form.current) {
+      return [];
+    }
     const data = new FormData(form.current);
     // The step's questions in the page's order, leaving out any users cannot see.
     const id = registered[index]?.id;
@@ -610,9 +628,11 @@ export function FormSteps({
         skipped: false,
       }),
     );
-    if (skipping.has(index)) return each.map((row) => ({ ...row, values: [], skipped: true }));
+    if (skipping.has(index)) {
+      return each.map((row) => ({ ...row, values: [], skipped: true }));
+    }
     const own = steps[index]?.summary;
-    if (own)
+    if (own) {
       return [
         {
           step: index,
@@ -623,6 +643,7 @@ export function FormSteps({
           summary: own(data),
         },
       ];
+    }
     return each;
   };
 
@@ -636,7 +657,9 @@ export function FormSteps({
     const later = route.filter((index) => index > from);
     if (returning.current) {
       const missing = later.find((index) => !answering.has(index) && !skipping.has(index));
-      if (missing !== undefined) return missing;
+      if (missing !== undefined) {
+        return missing;
+      }
       returning.current = false;
       return count;
     }
@@ -650,11 +673,15 @@ export function FormSteps({
   // biome-ignore lint/correctness/useExhaustiveDependencies: focus moves after each change of place.
   useEffect(() => {
     const wanted = focusNext.current;
-    if (!wanted) return;
+    if (!wanted) {
+      return;
+    }
     focusNext.current = null;
     const frame = requestAnimationFrame(() => {
       const root = form.current;
-      if (!root) return;
+      if (!root) {
+        return;
+      }
       if (wanted === "summary") {
         const section = root.closest<HTMLElement>(".x-govuk-ui-form-steps");
         const all = (selector: string) => [
@@ -704,23 +731,31 @@ export function FormSteps({
   // as steps in a wrapper of your own that a `defaultStep` starts after.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the answers are listed as the form arrives, and as its steps register.
   useLayoutEffect(() => {
-    if (atReview && !sent) setRows(planFor().flatMap((index) => summaryRows(index, skipped)));
+    if (atReview && !sent) {
+      setRows(planFor().flatMap((index) => summaryRows(index, skipped)));
+    }
   }, [atReview, sent, registered, summaries]);
 
   // With history, the browser's current entry always records the step the form is on. Continue and
   // Back add an entry first. Otherwise the step changes in place, such as when the steps in a
   // wrapper of your own register and the step asked for is known.
   useEffect(() => {
-    if (historyOn) window.history.replaceState({ ...window.history.state, [historyKey]: at }, "");
+    if (historyOn) {
+      window.history.replaceState({ ...window.history.state, [historyKey]: at }, "");
+    }
   }, [historyOn, historyKey, at]);
   // The browser's Back and Forward move between the steps. The listener is set once, and calls the
   // latest go.
   const goNow = useLatest(go);
   useEffect(() => {
-    if (!historyOn) return;
+    if (!historyOn) {
+      return;
+    }
     const moved = (event: PopStateEvent) => {
       const where = event.state?.[historyKey];
-      if (typeof where === "number") goNow.current(where, { push: false });
+      if (typeof where === "number") {
+        goNow.current(where, { push: false });
+      }
     };
     window.addEventListener("popstate", moved);
     return () => window.removeEventListener("popstate", moved);
@@ -761,14 +796,20 @@ export function FormSteps({
   };
 
   const onSubmit = async (data: FormData) => {
-    if (busy) return;
-    if (atReview) return finish(data);
+    if (busy) {
+      return;
+    }
+    if (atReview) {
+      return finish(data);
+    }
     const own = step?.onContinue;
     if (own) {
       setBusy(true);
       const errors = await own(data);
       setBusy(false);
-      if (errors && Object.values(errors).some(present)) return errors;
+      if (errors && Object.values(errors).some(present)) {
+        return errors;
+      }
     }
     const answering = new Set(answered).add(at);
     const skipping = new Set(skipped);
@@ -795,7 +836,9 @@ export function FormSteps({
     const route = replan(at);
     const next = following(at, route, answering, skipping);
     if (next >= count && !checkAnswers) {
-      if (form.current) void finish(answersLeaving(form.current, at), skipping);
+      if (form.current) {
+        void finish(answersLeaving(form.current, at), skipping);
+      }
       return;
     }
     // The skipped step is disabled once the form renders again, so its answers stay out of the
@@ -806,20 +849,28 @@ export function FormSteps({
   const previous = plan.filter((index) => index < at).at(-1);
   const goBack = () => {
     returning.current = false;
-    if (previous !== undefined) go(previous);
+    if (previous !== undefined) {
+      go(previous);
+    }
   };
   // Change asks the question again, then comes back to Check your answers.
   const change = (row: FormStepsAnswer) => {
     // While the answers are sent, they cannot change.
-    if (sending.current) return;
+    if (sending.current) {
+      return;
+    }
     returning.current = true;
     setSent(false);
     go(row.step);
-    if (row.id) focusNext.current = `#${row.id}`;
+    if (row.id) {
+      focusNext.current = `#${row.id}`;
+    }
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
-    if (!keyboardShortcut || event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
+    if (!keyboardShortcut || event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) {
+      return;
+    }
     event.preventDefault();
     event.currentTarget.requestSubmit();
   };
@@ -1172,7 +1223,9 @@ export type FormStepsBackProps = Omit<BackLinkProps, "href" | "render" | "childr
 function StepsBack({ className = "", onClick, ...props }: FormStepsBackProps) {
   const shared = useContext(SharedContext);
   const back = shared?.controls.back;
-  if (!shared || !back) return null;
+  if (!shared || !back) {
+    return null;
+  }
   return (
     <BackLink
       {...props}
@@ -1203,9 +1256,13 @@ export type FormStepsProgressProps = Omit<ComponentPropsWithRef<"p">, "children"
 /** How far along the form is, as FormSteps draws it. @internal */
 function StepsProgress({ className = "", ...props }: FormStepsProgressProps) {
   const shared = useContext(SharedContext);
-  if (!shared) return null;
+  if (!shared) {
+    return null;
+  }
   const { position, total, reviewing, sent } = shared.controls;
-  if (reviewing || sent || total < 2) return null;
+  if (reviewing || sent || total < 2) {
+    return null;
+  }
   return (
     <p {...props} className={`x-govuk-ui-form-steps-progress ${className}`.trim()}>
       {shared.labels.progress(position + 1, total)}
@@ -1258,17 +1315,25 @@ function StepsSummary({
 }) {
   const shared = useContext(SharedContext);
   const listed = useFormStepsAnswers({ summary: claims });
-  if (!shared || !listed) return null;
+  if (!shared || !listed) {
+    return null;
+  }
   const { controls, labels, layout, replaced } = shared;
   const { reviewing, sent } = controls;
   const { answers, change } = listed;
-  if (!(reviewing || sent) || replaced) return null;
+  if (!(reviewing || sent) || replaced) {
+    return null;
+  }
   const card = layout === "card";
   const rows = only ? answers.filter((answer) => only.includes(answer.step)) : answers;
-  if (only && rows.length === 0 && !children) return null;
+  if (only && rows.length === 0 && !children) {
+    return null;
+  }
   // Check your answers heads the list on a page until the answers are sent, unless given a title.
   let heading = title;
-  if (heading === undefined) heading = card || sent ? null : labels.checkAnswers;
+  if (heading === undefined) {
+    heading = card || sent ? null : labels.checkAnswers;
+  }
   const Heading = `h${titleLevel ?? (card ? 3 : 1)}` as const;
   return (
     <div {...props} className={`x-govuk-ui-form-steps-review ${className}`.trim()}>
@@ -1285,8 +1350,11 @@ function StepsSummary({
         {rows.map((row, index) => {
           const muted = row.skipped || row.values.length === 0;
           let values = row.values;
-          if (row.skipped) values = [labels.skipped];
-          else if (values.length === 0) values = [labels.notAnswered];
+          if (row.skipped) {
+            values = [labels.skipped];
+          } else if (values.length === 0) {
+            values = [labels.notAnswered];
+          }
           return (
             <SummaryListRow
               key={`${row.step}-${row.id || index}`}

@@ -55,15 +55,24 @@ const cartesianExtent = (chart: ChartFigures) => {
       values.push(up, down);
     }
     for (const each of chart.shown) {
-      if (chart.stackable.includes(each)) continue;
+      if (chart.stackable.includes(each)) {
+        continue;
+      }
       for (const key of [each.key, ...(each.range ?? [])]) {
         const value = figureOf(datum[key]);
-        if (value !== null) values.push(value);
+        if (value !== null) {
+          values.push(value);
+        }
       }
     }
   }
-  for (const reference of chart.references)
-    for (const at of [reference.at, reference.to]) if (typeof at === "number") values.push(at);
+  for (const reference of chart.references) {
+    for (const at of [reference.at, reference.to]) {
+      if (typeof at === "number") {
+        values.push(at);
+      }
+    }
+  }
   return extentOf(values);
 };
 
@@ -264,19 +273,23 @@ export function CartesianPlot({ chart }: { chart: ChartContext }) {
     ...chart.sync,
   };
   const layout = across ? "vertical" : "horizontal";
-  if (chart.mixed)
+  if (chart.mixed) {
     return (
       <ComposedChart {...common} layout={layout} barGap={1} barCategoryGap="10%">
         {children}
       </ComposedChart>
     );
-  if (type === "bar")
+  }
+  if (type === "bar") {
     return (
       <BarChart {...common} layout={layout} barGap={1} barCategoryGap="10%">
         {children}
       </BarChart>
     );
-  if (type === "area") return <AreaChart {...common}>{children}</AreaChart>;
+  }
+  if (type === "area") {
+    return <AreaChart {...common}>{children}</AreaChart>;
+  }
   return <LineChart {...common}>{children}</LineChart>;
 }
 

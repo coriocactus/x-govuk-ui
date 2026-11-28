@@ -16,7 +16,9 @@ test("the site's front page leads to the workbench and the workspace, with the t
       document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
     const letter = document.querySelector(".brand-product-i") ?? document.body;
     const context = document.createElement("canvas").getContext("2d");
-    if (!context) throw new Error("No canvas.");
+    if (!context) {
+      throw new Error("No canvas.");
+    }
     context.font = getComputedStyle(letter).font;
     const ink = context.measureText("I").actualBoundingBoxAscent;
     const mark = box(".brand-source");
@@ -225,9 +227,14 @@ test("the sidebar opens with the current entry in the middle, and its line only 
         const start = performance.now();
         const step = () => {
           const mark = document.querySelector(".workbench-sidebar .x-govuk-ui-sidebar-line");
-          if (mark) tops.push(mark.getBoundingClientRect().top);
-          if (performance.now() - start < 1200) requestAnimationFrame(step);
-          else resolve(tops);
+          if (mark) {
+            tops.push(mark.getBoundingClientRect().top);
+          }
+          if (performance.now() - start < 1200) {
+            requestAnimationFrame(step);
+          } else {
+            resolve(tops);
+          }
         };
         requestAnimationFrame(step);
       }),
@@ -295,7 +302,9 @@ test("sidebar entries are pinned from their menu, and their dots ride the highli
       const target = (glide.effect as KeyframeEffect).target;
       return glide.playState !== "idle" && (target === spot || target === dots);
     });
-    if (ridden.length !== 2) return { count: ridden.length };
+    if (ridden.length !== 2) {
+      return { count: ridden.length };
+    }
     const middle = (element: Element) => {
       const box = element.getBoundingClientRect();
       return box.top + box.height / 2;
@@ -308,7 +317,9 @@ test("sidebar entries are pinned from their menu, and their dots ride the highli
       }
       return Math.abs(middle(spot) - middle(dots));
     });
-    for (const glide of ridden) glide.finish();
+    for (const glide of ridden) {
+      glide.finish();
+    }
     const moved = ridden.flatMap((glide) =>
       (glide.effect as KeyframeEffect).getKeyframes().flatMap((frame) => Object.keys(frame)),
     );
@@ -378,8 +389,9 @@ test("Customise the sidebar hides, moves and resets entries, and the arrangement
 }) => {
   // An arrangement kept from an earlier visit shows as the page opens, here with Choices pinned.
   await page.addInitScript(() => {
-    if (localStorage.getItem("x-govuk-ui-sidebar-layout") === null)
+    if (localStorage.getItem("x-govuk-ui-sidebar-layout") === null) {
       localStorage.setItem("x-govuk-ui-sidebar-layout", JSON.stringify({ pinned: ["choices"] }));
+    }
   });
   await open("form");
   const sidebar = page.locator(".workbench-sidebar");

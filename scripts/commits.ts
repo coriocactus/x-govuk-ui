@@ -47,44 +47,63 @@ export function checkMessage(text: string): Finding[] {
   const lines = text.replace(/\n+$/u, "").split("\n");
   const [subject = "", second, ...rest] = lines;
 
-  if (subject.length > 72)
+  if (subject.length > 72) {
     error(`The first line has ${subject.length} characters. The most is 72.`);
-  else if (subject.length > 50)
+  } else if (subject.length > 50) {
     findings.push({
       level: "warning",
       message: `The first line has ${subject.length} characters. Keep it to 50.`,
     });
+  }
 
   const parts = SUBJECT.exec(subject)?.groups;
   if (parts) {
     const { type = "", scope, breaking, summary = "" } = parts;
-    if (type === "style")
+    if (type === "style") {
       error("style is for formatting alone. A change to how a part looks is feat or fix.");
-    else if (!(TYPES as readonly string[]).includes(type))
+    } else if (!(TYPES as readonly string[]).includes(type)) {
       error(`${type} is not a type. Use one of ${TYPES.join(", ")}.`);
-    if (scope !== undefined && !SCOPE.test(scope))
+    }
+    if (scope !== undefined && !SCOPE.test(scope)) {
       error(`(${scope}) is not a scope. Name a file, a package or an area, such as date-input.`);
-    if (!summary.trim()) error("The summary is empty.");
-    if (/[A-Z]/u.test(summary)) error("The summary is not in lower case.");
-    if (summary.endsWith(".")) error("The summary ends with a full stop.");
+    }
+    if (!summary.trim()) {
+      error("The summary is empty.");
+    }
+    if (/[A-Z]/u.test(summary)) {
+      error("The summary is not in lower case.");
+    }
+    if (summary.endsWith(".")) {
+      error("The summary ends with a full stop.");
+    }
     const paragraphs = lines.join("\n").split(/\n\s*\n/u);
     const footer = paragraphs.length > 1 && paragraphs.at(-1)?.startsWith(BREAKING_FOOTER);
-    if (breaking && !footer)
+    if (breaking && !footer) {
       error(
         "A breaking change ends with a BREAKING CHANGE: footer, which says what to do instead.",
       );
-    if (!breaking && rest.some((line) => line.startsWith(BREAKING_FOOTER)))
+    }
+    if (!breaking && rest.some((line) => line.startsWith(BREAKING_FOOTER))) {
       error("A message with a BREAKING CHANGE: footer has ! before the colon.");
-    if (type === "revert" && !rest.some((line) => /\b[0-9a-f]{8,40}\b|\b[k-z]{8,32}\b/u.test(line)))
+    }
+    if (
+      type === "revert" &&
+      !rest.some((line) => /\b[0-9a-f]{8,40}\b|\b[k-z]{8,32}\b/u.test(line))
+    ) {
       error("A revert names the commit it undoes by its commit ID, in the body.");
+    }
   } else {
     error("The first line is not <type>(<scope>): <summary>.");
   }
 
-  if (second !== undefined && second !== "") error("The second line is not blank.");
-  for (const [index, line] of rest.entries())
-    if (line.length > 72 && !UNBREAKABLE.test(line))
+  if (second !== undefined && second !== "") {
+    error("The second line is not blank.");
+  }
+  for (const [index, line] of rest.entries()) {
+    if (line.length > 72 && !UNBREAKABLE.test(line)) {
       error(`Line ${index + 3} has ${line.length} characters. Wrap the body at 72.`);
+    }
+  }
   return findings;
 }
 
@@ -92,9 +111,13 @@ export function checkMessage(text: string): Finding[] {
 export function checkChangelogs(text: string, files: string[]): Finding[] {
   // checkMessage reports a first line it cannot read.
   const type = SUBJECT.exec(text.split("\n")[0] ?? "")?.groups?.type;
-  if (type !== "feat" && type !== "fix") return [];
+  if (type !== "feat" && type !== "fix") {
+    return [];
+  }
   const paragraphs = text.trim().split(/\n\s*\n/u);
-  if (paragraphs.length > 1 && paragraphs.at(-1)?.split("\n").includes(NO_CHANGELOG)) return [];
+  if (paragraphs.length > 1 && paragraphs.at(-1)?.split("\n").includes(NO_CHANGELOG)) {
+    return [];
+  }
   return packages
     .filter(
       (directory) =>
@@ -120,7 +143,9 @@ function filesOf(id: string) {
     "-r",
     id,
   ]);
-  if (diff.exitCode !== 0) throw new Error(diff.stderr.toString().trim());
+  if (diff.exitCode !== 0) {
+    throw new Error(diff.stderr.toString().trim());
+  }
   return diff.stdout.toString().split("\n").filter(Boolean);
 }
 
@@ -136,7 +161,9 @@ function commitsIn(range: string): Commit[] {
     "--format=%H%x1f%an%x1f%B%x1e",
     range,
   ]);
-  if (log.exitCode !== 0) throw new Error(log.stderr.toString().trim());
+  if (log.exitCode !== 0) {
+    throw new Error(log.stderr.toString().trim());
+  }
   return log.stdout
     .toString()
     .split("\x1e")
@@ -157,12 +184,18 @@ if (import.meta.main) {
       ...checkMessage(commit.message),
       ...checkChangelogs(commit.message, filesOf(commit.id)),
     ];
-    if (findings.length === 0) continue;
+    if (findings.length === 0) {
+      continue;
+    }
     console.log(`${commit.id.slice(0, 8)} ${commit.message.split("\n")[0]}`);
-    for (const finding of findings) console.log(`  ${finding.level}: ${finding.message}`);
+    for (const finding of findings) {
+      console.log(`  ${finding.level}: ${finding.message}`);
+    }
     errors += findings.filter((finding) => finding.level === "error").length;
   }
   const checked = `${commits.length} ${commits.length === 1 ? "commit" : "commits"} in ${range}`;
   console.log(errors ? `${errors} errors in ${checked}.` : `Checked ${checked}.`);
-  if (errors) process.exitCode = 1;
+  if (errors) {
+    process.exitCode = 1;
+  }
 }

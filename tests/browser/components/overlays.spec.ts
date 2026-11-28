@@ -214,14 +214,18 @@ test("a tour steps through its targets, and a service chooses its dimming, memor
   await expect(card).toContainText("1 of 4");
   await expect(card.getByRole("button", { name: "Back" })).toHaveCount(0);
   await expect(next).toBeFocused();
-  for (let step = 0; step < 3; step++) await page.keyboard.press("ArrowRight");
+  for (let step = 0; step < 3; step++) {
+    await page.keyboard.press("ArrowRight");
+  }
   await expect(page.getByRole("dialog", { name: "Get help" })).toBeVisible();
   // A button among a step's words moves the tour too, back to its first step. It leaves with its
   // step, so focus moves on to Next.
   await card.getByRole("button", { name: "See the tour from the start" }).click();
   await expect(card).toContainText("1 of 4");
   await expect(next).toBeFocused();
-  for (let step = 0; step < 3; step++) await page.keyboard.press("ArrowRight");
+  for (let step = 0; step < 3; step++) {
+    await page.keyboard.press("ArrowRight");
+  }
   await expect(page.getByRole("dialog", { name: "Get help" })).toBeVisible();
   // Done ends it, and focus goes back to where the tour began.
   await card.getByRole("button", { name: "Done" }).click();

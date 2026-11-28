@@ -295,7 +295,7 @@ export default function ChartExample({
   parts = false,
 }: Props) {
   const orientation = chosen === "auto" ? undefined : chosen;
-  if (type === "bar" && stacked && orientation === "horizontal" && diverging)
+  if (type === "bar" && stacked && orientation === "horizontal" && diverging) {
     return (
       <Chart
         type="bar"
@@ -317,7 +317,8 @@ export default function ChartExample({
         format={thousands}
       />
     );
-  if (type === "pie" || type === "donut")
+  }
+  if (type === "pie" || type === "donut") {
     return (
       <Chart
         type={type}
@@ -332,7 +333,8 @@ export default function ChartExample({
         format={thousands}
       />
     );
-  if (type === "histogram")
+  }
+  if (type === "histogram") {
     return (
       <Chart
         type="histogram"
@@ -347,7 +349,8 @@ export default function ChartExample({
         format={(value) => `${value}`}
       />
     );
-  if (type === "beeswarm")
+  }
+  if (type === "beeswarm") {
     return (
       <Chart
         type="beeswarm"
@@ -366,7 +369,8 @@ export default function ChartExample({
         format={(value) => `${value}%`}
       />
     );
-  if (type === "stream")
+  }
+  if (type === "stream") {
     return (
       <Chart
         type="stream"
@@ -382,7 +386,8 @@ export default function ChartExample({
         format={thousands}
       />
     );
-  if (type === "dot")
+  }
+  if (type === "dot") {
     return (
       <Chart
         type="dot"
@@ -403,7 +408,8 @@ export default function ChartExample({
         format={thousands}
       />
     );
-  if (type === "slope")
+  }
+  if (type === "slope") {
     return (
       <Chart
         type="slope"
@@ -421,7 +427,8 @@ export default function ChartExample({
         format={thousands}
       />
     );
-  if (type === "lollipop")
+  }
+  if (type === "lollipop") {
     return (
       <Chart
         type="lollipop"
@@ -438,7 +445,8 @@ export default function ChartExample({
         format={thousands}
       />
     );
-  if (type === "waterfall")
+  }
+  if (type === "waterfall") {
     return (
       <Chart
         type="waterfall"
@@ -455,7 +463,8 @@ export default function ChartExample({
         format={(value) => `£${value.toFixed(1)}m`}
       />
     );
-  if (type === "box")
+  }
+  if (type === "box") {
     return (
       <Chart
         type="box"
@@ -477,7 +486,8 @@ export default function ChartExample({
         format={(value) => `${value} days`}
       />
     );
-  if (type === "candlestick")
+  }
+  if (type === "candlestick") {
     return (
       <Chart
         type="candlestick"
@@ -496,7 +506,8 @@ export default function ChartExample({
         ]}
       />
     );
-  if (type === "heatmap")
+  }
+  if (type === "heatmap") {
     return (
       <Chart
         type="heatmap"
@@ -516,7 +527,8 @@ export default function ChartExample({
         format={thousands}
       />
     );
-  if (type === "funnel")
+  }
+  if (type === "funnel") {
     return (
       <Chart
         type="funnel"
@@ -529,7 +541,8 @@ export default function ChartExample({
         series={[{ key: "people", label: "People" }]}
       />
     );
-  if (type === "radar")
+  }
+  if (type === "radar") {
     return (
       <Chart
         type="radar"
@@ -544,7 +557,8 @@ export default function ChartExample({
         domain={[0, 100]}
       />
     );
-  if (type === "radial")
+  }
+  if (type === "radial") {
     return (
       <Chart
         type="radial"
@@ -560,7 +574,8 @@ export default function ChartExample({
         domain={[0, 100]}
       />
     );
-  if (type === "scatter")
+  }
+  if (type === "scatter") {
     return (
       <Chart
         type="scatter"
@@ -580,9 +595,10 @@ export default function ChartExample({
         format={thousands}
       />
     );
+  }
   // A horizontal bar chart ranks the regions. Vertical and stacked, it shows the months. Side by
   // side, it shows the quarters, because three bars a month would be too many and too thin to read.
-  if (type === "bar" && orientation === "horizontal")
+  if (type === "bar" && orientation === "horizontal") {
     return (
       <Chart
         type="bar"
@@ -609,7 +625,8 @@ export default function ChartExample({
         format={thousands}
       />
     );
-  if (type === "bar" && !stacked)
+  }
+  if (type === "bar" && !stacked) {
     return (
       <Chart
         type="bar"
@@ -627,7 +644,8 @@ export default function ChartExample({
         format={thousands}
       />
     );
-  if (projection && (type === "line" || type === "area"))
+  }
+  if (projection && (type === "line" || type === "area")) {
     return (
       <Chart
         type={type}
@@ -653,8 +671,9 @@ export default function ChartExample({
         format={thousands}
       />
     );
+  }
   // A chart can be laid out from its parts, in any order. Here its key sits beneath the plot.
-  if (parts)
+  if (parts) {
     return (
       <Chart
         type={type}
@@ -680,6 +699,7 @@ export default function ChartExample({
         <ChartTable />
       </Chart>
     );
+  }
   return (
     <Chart
       type={type}

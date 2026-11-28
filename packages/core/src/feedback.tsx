@@ -95,10 +95,18 @@ export function Feedback({
   // Focus moves only once users have answered, not as the band first appears.
   const answered = useRef(false);
   useEffect(() => {
-    if (!answered.current) return;
-    if (stage === "thanks") thanks.current?.focus();
-    if (stage === "report") form.current?.querySelector("textarea")?.focus();
-    if (stage === "ask") (opener.current === "no" ? no : report).current?.focus();
+    if (!answered.current) {
+      return;
+    }
+    if (stage === "thanks") {
+      thanks.current?.focus();
+    }
+    if (stage === "report") {
+      form.current?.querySelector("textarea")?.focus();
+    }
+    if (stage === "ask") {
+      (opener.current === "no" ? no : report).current?.focus();
+    }
   }, [stage]);
   const go = (next: Stage) => {
     answered.current = true;

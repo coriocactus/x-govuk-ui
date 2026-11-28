@@ -60,13 +60,14 @@ const headings: Record<Exclude<Section, "about">, string> = {
  */
 export function section(markdown: string, name: Section): string | undefined {
   const chunks = markdown.split(/^(?=## )/mu);
-  if (name === "about")
+  if (name === "about") {
     return chunks
       .filter(
         (chunk) => !Object.values(headings).some((heading) => chunk.startsWith(`## ${heading}\n`)),
       )
       .join("")
       .trim();
+  }
   return chunks.find((chunk) => chunk.startsWith(`## ${headings[name]}\n`))?.trim();
 }
 
@@ -100,7 +101,9 @@ export function search(index: DocsIndex, query: string, limit = 10): Match[] {
             found.push(`${what} ${item}`);
           } else if (lower.includes(term)) {
             score += partial;
-            if (found.length < 6) found.push(`${what} ${item}`);
+            if (found.length < 6) {
+              found.push(`${what} ${item}`);
+            }
           }
         }
       };

@@ -61,7 +61,9 @@ export function useTheme({
   // Set before the page is painted, so it never shows in the other theme.
   useLayoutEffect(() => {
     const target = element === undefined ? document.documentElement : element?.current;
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     const previous = applied.current;
     applied.current = theme;
     applyTheme(target, theme, previous !== null && previous !== theme);
@@ -135,7 +137,9 @@ export function ThemePicker({
   const theme = controlled ? value : own.theme;
   const next: Theme = theme === "dark" ? "light" : "dark";
   const choose = (chosen: Theme) => {
-    if (!controlled) own.setTheme(chosen);
+    if (!controlled) {
+      own.setTheme(chosen);
+    }
     onValueChange?.(chosen);
   };
 
@@ -151,7 +155,9 @@ export function ThemePicker({
         data-theme-shown={theme}
         onClick={(event) => {
           onClick?.(event);
-          if (!event.defaultPrevented) choose(next);
+          if (!event.defaultPrevented) {
+            choose(next);
+          }
         }}
       >
         {/* Both icons share one spot, so nothing moves around them as they swap. */}

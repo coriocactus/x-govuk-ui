@@ -75,7 +75,9 @@ export function SearchBox({
       className={`x-govuk-ui-search-box ${className}`.trim()}
       action={action}
       onSubmit={chain(onSubmit, (event: FormEvent<HTMLFormElement>) => {
-        if (!onSearch) return;
+        if (!onSearch) {
+          return;
+        }
         event.preventDefault();
         onSearch(query.trim());
       })}

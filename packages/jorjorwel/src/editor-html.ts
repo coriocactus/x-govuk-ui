@@ -44,17 +44,27 @@ function exportText(editor: LexicalEditor, node: LexicalNode): DOMExportOutput {
   const text = node as TextNode;
   const element = text.createDOM(editor._config, editor);
   // The browser writes a colour back as rgb(), so the style is kept as the node stores it.
-  if (text.getStyle()) element.setAttribute("style", text.getStyle());
+  if (text.getStyle()) {
+    element.setAttribute("style", text.getStyle());
+  }
   let result: HTMLElement = element;
   const wrap = (tag: string) => {
     const wrapper = document.createElement(tag);
     wrapper.append(result);
     result = wrapper;
   };
-  if (text.hasFormat("bold") && !contains(element, "strong")) wrap("b");
-  if (text.hasFormat("italic") && !contains(element, "em")) wrap("i");
-  if (text.hasFormat("strikethrough")) wrap("s");
-  if (text.hasFormat("underline")) wrap("u");
+  if (text.hasFormat("bold") && !contains(element, "strong")) {
+    wrap("b");
+  }
+  if (text.hasFormat("italic") && !contains(element, "em")) {
+    wrap("i");
+  }
+  if (text.hasFormat("strikethrough")) {
+    wrap("s");
+  }
+  if (text.hasFormat("underline")) {
+    wrap("u");
+  }
   return { element: unwrapSpans(result) as HTMLElement };
 }
 
@@ -64,9 +74,12 @@ function contains(element: HTMLElement, tag: string) {
 
 /** The element with its spans unwrapped, or only the text when it is all a span. */
 function unwrapSpans(element: HTMLElement): Node {
-  if (element.tagName === "SPAN" && !element.getAttribute("style"))
+  if (element.tagName === "SPAN" && !element.getAttribute("style")) {
     return element.firstChild ?? element;
-  for (const span of element.querySelectorAll("span")) span.replaceWith(...span.childNodes);
+  }
+  for (const span of element.querySelectorAll("span")) {
+    span.replaceWith(...span.childNodes);
+  }
   return element;
 }
 
@@ -101,8 +114,11 @@ function cleanHtml(html: string) {
       element.removeAttribute("rel");
       element.removeAttribute("target");
     }
-    for (const name of element.getAttributeNames())
-      if (name.startsWith("data-lexical") || name.startsWith("__")) element.removeAttribute(name);
+    for (const name of element.getAttributeNames()) {
+      if (name.startsWith("data-lexical") || name.startsWith("__")) {
+        element.removeAttribute(name);
+      }
+    }
     const style = element.getAttribute("style");
     if (style !== null) {
       // Read as written, so a colour stays the hex it was chosen as, not the browser's rgb() form.
@@ -110,29 +126,42 @@ function cleanHtml(html: string) {
       const kept = keptStyles
         .map((property) => [property, declared[property]] as const)
         .filter(([, value]) => value);
-      if (kept.length && (element.tagName === "MARK" || element.tagName === "SPAN"))
+      if (kept.length && (element.tagName === "MARK" || element.tagName === "SPAN")) {
         element.setAttribute(
           "style",
           kept.map(([property, value]) => `${property}: ${value}`).join("; "),
         );
-      else element.removeAttribute("style");
+      } else {
+        element.removeAttribute("style");
+      }
     }
     if (element.tagName === "LI" && element.getAttribute("role") === "checkbox") {
       element.removeAttribute("role");
       element.parentElement?.setAttribute("data-checklist", "");
-    } else if (element.tagName === "LI") element.removeAttribute("aria-checked");
+    } else if (element.tagName === "LI") {
+      element.removeAttribute("aria-checked");
+    }
     if (element.tagName === "TD" || element.tagName === "TH") {
       element.removeAttribute("width");
-      if (element.getAttribute("colspan") === "1") element.removeAttribute("colspan");
-      if (element.getAttribute("rowspan") === "1") element.removeAttribute("rowspan");
+      if (element.getAttribute("colspan") === "1") {
+        element.removeAttribute("colspan");
+      }
+      if (element.getAttribute("rowspan") === "1") {
+        element.removeAttribute("rowspan");
+      }
     }
   }
-  for (const group of content.querySelectorAll("colgroup")) group.remove();
-  for (const pre of content.querySelectorAll("pre")) {
-    for (const lineBreak of pre.querySelectorAll("br")) lineBreak.replaceWith("\n");
+  for (const group of content.querySelectorAll("colgroup")) {
+    group.remove();
   }
-  for (const span of content.querySelectorAll("span:not([style]):not([data-mention])"))
+  for (const pre of content.querySelectorAll("pre")) {
+    for (const lineBreak of pre.querySelectorAll("br")) {
+      lineBreak.replaceWith("\n");
+    }
+  }
+  for (const span of content.querySelectorAll("span:not([style]):not([data-mention])")) {
     span.replaceWith(...span.childNodes);
+  }
   content.normalize();
   return template.innerHTML;
 }
@@ -141,10 +170,16 @@ function cleanHtml(html: string) {
 export function $isDocumentEmpty() {
   const root = $getRoot();
   const visit = (node: LexicalNode): boolean => {
-    if ($isDecoratorNode(node)) return false;
-    if ($isTextNode(node)) return node.getTextContent().trim() === "";
+    if ($isDecoratorNode(node)) {
+      return false;
+    }
+    if ($isTextNode(node)) {
+      return node.getTextContent().trim() === "";
+    }
     if ($isElementNode(node)) {
-      if (node.getType() === "table" || node.getType() === "editor-table") return false;
+      if (node.getType() === "table" || node.getType() === "editor-table") {
+        return false;
+      }
       return node.getChildren().every(visit);
     }
     return true;
@@ -158,11 +193,15 @@ function headingTransformer(headings: readonly HeadingTagType[]): ElementTransfo
     ...HEADING,
     replace: (parent, children, match, isImport) => {
       const tag = `h${match[1]?.length ?? 1}` as HeadingTagType;
-      if (!isImport && !headings.includes(tag)) return false;
+      if (!isImport && !headings.includes(tag)) {
+        return false;
+      }
       const node = headings.includes(tag) ? $createHeadingNode(tag) : $createParagraphNode();
       node.append(...children);
       parent.replace(node);
-      if (!isImport) node.select(0, 0);
+      if (!isImport) {
+        node.select(0, 0);
+      }
     },
   } as ElementTransformer;
 }
@@ -231,9 +270,12 @@ export function $nodesFromHtml(editor: LexicalEditor, html: string) {
 function trimCodeBlockEnds(doc: Document) {
   for (const pre of doc.querySelectorAll("pre")) {
     let last: Node = pre;
-    while (last.lastChild) last = last.lastChild;
-    if (last.nodeType === Node.TEXT_NODE && last.nodeValue?.endsWith("\n"))
+    while (last.lastChild) {
+      last = last.lastChild;
+    }
+    if (last.nodeType === Node.TEXT_NODE && last.nodeValue?.endsWith("\n")) {
       last.nodeValue = last.nodeValue.slice(0, -1);
+    }
   }
 }
 
@@ -250,9 +292,13 @@ export function $setValue(
     $convertFromMarkdownString(value, transformers);
   } else if (typeof DOMParser !== "undefined") {
     const nodes = $nodesFromHtml(editor, value);
-    if (nodes.length) root.append(...nodes);
+    if (nodes.length) {
+      root.append(...nodes);
+    }
   }
-  if (root.getChildrenSize() === 0) root.append($createParagraphNode());
+  if (root.getChildrenSize() === 0) {
+    root.append($createParagraphNode());
+  }
 }
 
 /** The document as its value, or nothing when it is empty, as an empty field submits. */
@@ -261,8 +307,12 @@ export function $getValue(
   format: EditorValueFormat,
   transformers: Transformer[],
 ) {
-  if ($isDocumentEmpty()) return "";
-  if (format === "markdown") return $convertToMarkdownString(transformers);
+  if ($isDocumentEmpty()) {
+    return "";
+  }
+  if (format === "markdown") {
+    return $convertToMarkdownString(transformers);
+  }
   return cleanHtml($generateHtmlFromNodes(editor, null));
 }
 
@@ -283,13 +333,20 @@ export function $getValue(
  */
 export function formatPastedHtml(doc: Document) {
   inlineParagraphSpacing(doc);
-  for (const style of doc.querySelectorAll("style")) style.remove();
-  for (const lineBreak of doc.querySelectorAll("br.Apple-interchange-newline"))
-    if (atEndOfBody(doc, lineBreak)) lineBreak.remove();
+  for (const style of doc.querySelectorAll("style")) {
+    style.remove();
+  }
+  for (const lineBreak of doc.querySelectorAll("br.Apple-interchange-newline")) {
+    if (atEndOfBody(doc, lineBreak)) {
+      lineBreak.remove();
+    }
+  }
   trimCodeBlockEnds(doc);
   for (const anchor of doc.querySelectorAll("a")) {
     const href = anchor.getAttribute("href") ?? "";
-    if (href === "" || href === "#") anchor.replaceWith(...anchor.childNodes);
+    if (href === "" || href === "#") {
+      anchor.replaceWith(...anchor.childNodes);
+    }
   }
   for (const cell of doc.querySelectorAll<HTMLElement>("td, th")) {
     cell.style.removeProperty("background-color");
@@ -304,24 +361,33 @@ export function formatPastedHtml(doc: Document) {
       wrapper = wrappedListChild(list);
     }
   }
-  for (const list of doc.querySelectorAll("ol, ul"))
+  for (const list of doc.querySelectorAll("ol, ul")) {
     for (const child of [...list.children]) {
-      if (child.tagName !== "OL" && child.tagName !== "UL") continue;
+      if (child.tagName !== "OL" && child.tagName !== "UL") {
+        continue;
+      }
       const previous = child.previousElementSibling;
-      if (previous?.tagName === "LI") previous.append(child);
+      if (previous?.tagName === "LI") {
+        previous.append(child);
+      }
     }
+  }
   for (const list of doc.querySelectorAll("ol, ul")) {
     let stray = strayListChild(list);
     while (stray) {
-      if (stray instanceof Element && stray.querySelector("li"))
+      if (stray instanceof Element && stray.querySelector("li")) {
         stray.replaceWith(...stray.childNodes);
-      else stray.remove();
+      } else {
+        stray.remove();
+      }
       stray = strayListChild(list);
     }
   }
   for (const image of doc.querySelectorAll<HTMLImageElement>("img[data-emoji]")) {
     const emoji = image.dataset.emoji;
-    if (emoji && emoji === image.alt) image.replaceWith(emoji);
+    if (emoji && emoji === image.alt) {
+      image.replaceWith(emoji);
+    }
   }
   return doc;
 }
@@ -331,34 +397,41 @@ function atEndOfBody(doc: Document, node: Node) {
     let current: Node | null = node;
     current && current !== doc.body;
     current = current.parentNode
-  )
-    for (let sibling = current.nextSibling; sibling; sibling = sibling.nextSibling)
+  ) {
+    for (let sibling = current.nextSibling; sibling; sibling = sibling.nextSibling) {
       if (
         !(
           sibling.nodeType === Node.COMMENT_NODE ||
           (sibling.nodeType === Node.TEXT_NODE && !sibling.textContent?.trim())
         )
-      )
+      ) {
         return false;
+      }
+    }
+  }
   return true;
 }
 
 function wrappedListChild(list: Element) {
-  for (const child of list.children)
+  for (const child of list.children) {
     if (
       child.tagName !== "LI" &&
       child.tagName !== "OL" &&
       child.tagName !== "UL" &&
       child.querySelector("li")
-    )
+    ) {
       return child;
+    }
+  }
   return null;
 }
 
 function strayListChild(list: Element) {
-  for (const child of list.childNodes)
-    if (child.nodeType !== Node.ELEMENT_NODE || (child as Element).tagName !== "LI")
+  for (const child of list.childNodes) {
+    if (child.nodeType !== Node.ELEMENT_NODE || (child as Element).tagName !== "LI") {
       return child as ChildNode;
+    }
+  }
   return null;
 }
 
@@ -368,7 +441,9 @@ function strayListChild(list: Element) {
  */
 function inlineParagraphSpacing(doc: Document) {
   const css = [...doc.querySelectorAll("style")].map((style) => style.textContent).join("\n");
-  if (!css.trim() || typeof CSSStyleSheet === "undefined") return;
+  if (!css.trim() || typeof CSSStyleSheet === "undefined") {
+    return;
+  }
   const sheet = new CSSStyleSheet();
   try {
     sheet.replaceSync(css);
@@ -378,17 +453,23 @@ function inlineParagraphSpacing(doc: Document) {
   const rules = [...sheet.cssRules].filter(
     (rule): rule is CSSStyleRule => rule instanceof CSSStyleRule,
   );
-  for (const paragraph of doc.querySelectorAll<HTMLElement>("p"))
+  for (const paragraph of doc.querySelectorAll<HTMLElement>("p")) {
     for (const property of ["margin-top", "margin-bottom"]) {
-      if (paragraph.style.getPropertyValue(property)) continue;
+      if (paragraph.style.getPropertyValue(property)) {
+        continue;
+      }
       const declared = new Set<string>();
       for (const rule of rules) {
         const value = rule.style.getPropertyValue(property);
         try {
-          if (value && paragraph.matches(rule.selectorText)) declared.add(value);
+          if (value && paragraph.matches(rule.selectorText)) {
+            declared.add(value);
+          }
         } catch {}
       }
-      if (declared.size !== 1) continue;
+      if (declared.size !== 1) {
+        continue;
+      }
       // Appended, not set through the style, so Word's own mso- declarations stay for the lists.
       const style = paragraph.getAttribute("style");
       const declaration = `${property}:${[...declared][0]}`;
@@ -397,6 +478,7 @@ function inlineParagraphSpacing(doc: Document) {
         style?.trim() ? `${style.replace(/;\s*$/u, "")};${declaration}` : declaration,
       );
     }
+  }
 }
 
 /**
@@ -415,14 +497,18 @@ function rebuildOfficeLists(doc: Document) {
   const claimed = new Set<Element>();
   const runs: Element[][] = [];
   for (const paragraph of doc.querySelectorAll("p[style*='mso-list']")) {
-    if (claimed.has(paragraph) || level(paragraph) === null) continue;
+    if (claimed.has(paragraph) || level(paragraph) === null) {
+      continue;
+    }
     const run: Element[] = [];
     let node: Element | null = paragraph;
     while (node) {
       run.push(node);
       claimed.add(node);
       let sibling: Node | null = node.nextSibling;
-      while (sibling && ignorable(sibling)) sibling = sibling.nextSibling;
+      while (sibling && ignorable(sibling)) {
+        sibling = sibling.nextSibling;
+      }
       node = sibling instanceof Element && level(sibling) !== null ? sibling : null;
     }
     runs.push(run);
@@ -439,25 +525,36 @@ function rebuildOfficeLists(doc: Document) {
       const marker = paragraph.querySelector("[style*='mso-list:Ignore']")?.textContent ?? "";
       // A bare letter is Courier New's bullet. A counter has a stop or bracket after it.
       const tag = /\d/u.test(marker) || /^\(?[A-Za-z]+[.)]/u.test(marker) ? "OL" : "UL";
-      while (stack.length > depth) stack.pop();
-      if (stack.length === depth && stack[depth - 1]?.tagName !== tag) stack.pop();
+      while (stack.length > depth) {
+        stack.pop();
+      }
+      if (stack.length === depth && stack[depth - 1]?.tagName !== tag) {
+        stack.pop();
+      }
       while (stack.length < depth) {
         const list = doc.createElement(tag);
         const parent = stack.at(-1);
         if (parent) {
-          if (!parent.lastElementChild) parent.append(doc.createElement("li"));
+          if (!parent.lastElementChild) {
+            parent.append(doc.createElement("li"));
+          }
           parent.lastElementChild?.append(list);
-        } else roots.push(list);
+        } else {
+          roots.push(list);
+        }
         stack.push(list);
       }
-      for (const ignored of paragraph.querySelectorAll("[style*='mso-list:Ignore']"))
+      for (const ignored of paragraph.querySelectorAll("[style*='mso-list:Ignore']")) {
         ignored.remove();
+      }
       const item = doc.createElement("li");
       item.append(...paragraph.childNodes);
       stack.at(-1)?.append(item);
     });
     run[0]?.replaceWith(...roots);
-    for (const paragraph of run.slice(1)) paragraph.remove();
+    for (const paragraph of run.slice(1)) {
+      paragraph.remove();
+    }
   }
 }
 
@@ -495,7 +592,9 @@ export function pastedMarkdownToHtml(text: string) {
  */
 export function isPlainParagraph(doc: Document) {
   const elements = [...doc.body.children];
-  if (elements.length !== 1) return false;
+  if (elements.length !== 1) {
+    return false;
+  }
   const [paragraph] = elements;
   return (
     paragraph?.nodeName === "P" &&
@@ -523,8 +622,11 @@ export function isAutolinkableUrl(text: string) {
 
 /** Whether the node is inside a code block. @internal */
 export function $inCodeBlock(node: LexicalNode | null) {
-  for (let current = node; current; current = current.getParent())
-    if ($isCodeNode(current)) return true;
+  for (let current = node; current; current = current.getParent()) {
+    if ($isCodeNode(current)) {
+      return true;
+    }
+  }
   return false;
 }
 
@@ -555,7 +657,9 @@ export function formatHtml(html: string, indent = "  "): string {
     if (closing) {
       // An end tag closes the nearest element of its name, and any elements left open inside it.
       let open = stack.length - 1;
-      while (open > 0 && stack[open]?.tag !== tag) open--;
+      while (open > 0 && stack[open]?.tag !== tag) {
+        open--;
+      }
       const element = stack[open];
       if (open > 0 && element) {
         element.close = token;
@@ -565,7 +669,9 @@ export function formatHtml(html: string, indent = "  "): string {
     }
     const element: Element = { tag, open: token, close: "", children: [] };
     top.children.push(element);
-    if (!SOURCE_VOIDS.has(tag) && !token.endsWith("/>")) stack.push(element);
+    if (!SOURCE_VOIDS.has(tag) && !token.endsWith("/>")) {
+      stack.push(element);
+    }
   }
 
   const isBlock = (node: Node): node is Element =>
@@ -579,7 +685,9 @@ export function formatHtml(html: string, indent = "  "): string {
     // Words between blocks, if any, take a line of their own. Space between blocks is dropped.
     const flush = () => {
       const text = run.trim();
-      if (text) lines.push(pad + text);
+      if (text) {
+        lines.push(pad + text);
+      }
       run = "";
     };
     for (const node of nodes) {
@@ -588,11 +696,14 @@ export function formatHtml(html: string, indent = "  "): string {
         continue;
       }
       flush();
-      if (node.tag === "pre" || !node.children.some(isBlock)) lines.push(pad + inline(node));
-      else {
+      if (node.tag === "pre" || !node.children.some(isBlock)) {
+        lines.push(pad + inline(node));
+      } else {
         lines.push(pad + node.open);
         write(node.children, depth + 1);
-        if (node.close) lines.push(pad + node.close);
+        if (node.close) {
+          lines.push(pad + node.close);
+        }
       }
     }
     flush();

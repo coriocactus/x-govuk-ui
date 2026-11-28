@@ -28,7 +28,9 @@ const AccordionContext = createContext<AccordionContextValue | null>(null);
 
 function useAccordion(part: string) {
   const context = useContext(AccordionContext);
-  if (!context) throw new Error(`${part} must be inside Accordion.`);
+  if (!context) {
+    throw new Error(`${part} must be inside Accordion.`);
+  }
   return context;
 }
 

@@ -69,7 +69,9 @@ const SliderContext = createContext<SliderShared | null>(null);
 
 function useSlider(part: string) {
   const slider = useContext(SliderContext);
-  if (!slider) throw new Error(`${part} must be inside SliderRoot.`);
+  if (!slider) {
+    throw new Error(`${part} must be inside SliderRoot.`);
+  }
   return slider;
 }
 
@@ -178,7 +180,9 @@ export function SliderRoot({
     const direction = Math.sign(next - travel.current.value) || travel.current.direction;
     travel.current = { value: next, direction };
     clearTimeout(rest.current);
-    if (reduced || !direction) return;
+    if (reduced || !direction) {
+      return;
+    }
     rest.current = setTimeout(() => {
       const sway = (distance: number) => `translateX(${distance * direction}px)`;
       thumb.current?.animate(
@@ -200,7 +204,9 @@ export function SliderRoot({
   // tick in about 30 milliseconds, as SoundScope does for native range inputs.
   const tick = (next: number) => {
     const now = performance.now();
-    if (now - lastTick.current < 28) return;
+    if (now - lastTick.current < 28) {
+      return;
+    }
     lastTick.current = now;
     play("sliderTick", { detune: ((next - min) / (max - min || 1)) * 900 });
   };

@@ -177,13 +177,17 @@ const FrameContext = createContext<Frame | null>(null);
  */
 export function useSidebar() {
   const sidebar = useContext(SidebarContext);
-  if (!sidebar) throw new Error("useSidebar must be used inside a SidebarProvider.");
+  if (!sidebar) {
+    throw new Error("useSidebar must be used inside a SidebarProvider.");
+  }
   return sidebar;
 }
 
 function useFrame() {
   const frame = useContext(FrameContext);
-  if (!frame) throw new Error("Sidebar parts must be used inside a Sidebar.");
+  if (!frame) {
+    throw new Error("Sidebar parts must be used inside a Sidebar.");
+  }
   return frame;
 }
 
@@ -217,20 +221,31 @@ export function SidebarProvider({
     [onOpenChange, setOwn],
   );
   const toggleSidebar = useCallback(() => {
-    if (isMobile) setOpenMobile(!openMobile);
-    else setOpen(!open);
+    if (isMobile) {
+      setOpenMobile(!openMobile);
+    } else {
+      setOpen(!open);
+    }
   }, [isMobile, open, openMobile, setOpen]);
 
   // A sheet left open on a small screen should not reappear after the window grows and shrinks.
   useEffect(() => {
-    if (!isMobile) setOpenMobile(false);
+    if (!isMobile) {
+      setOpenMobile(false);
+    }
   }, [isMobile]);
 
   useEffect(() => {
-    if (!shortcut) return;
+    if (!shortcut) {
+      return;
+    }
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.altKey || event.shiftKey) return;
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== shortcut) return;
+      if (event.defaultPrevented || event.altKey || event.shiftKey) {
+        return;
+      }
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== shortcut) {
+        return;
+      }
       event.preventDefault();
       // A shortcut has no press for SoundScope to respond to, so the sidebar plays its own sound.
       play(expanded ? "close" : "open");
@@ -337,12 +352,18 @@ export function Sidebar({
   // back.
   const wasCollapsed = useRef(collapsed);
   useEffect(() => {
-    if (wasCollapsed.current === collapsed) return;
+    if (wasCollapsed.current === collapsed) {
+      return;
+    }
     wasCollapsed.current = collapsed;
-    if (!hasGutter) return;
+    if (!hasGutter) {
+      return;
+    }
     const active = document.activeElement;
     const from = collapsed ? panel.current : gutter.current;
-    if (active && active !== document.body && !from?.contains(active)) return;
+    if (active && active !== document.body && !from?.contains(active)) {
+      return;
+    }
     const to = collapsed ? gutter.current : panel.current;
     to?.querySelector<HTMLElement>(".x-govuk-ui-sidebar-trigger")?.focus();
   }, [collapsed, hasGutter]);
@@ -358,7 +379,9 @@ export function Sidebar({
   const hover = useCallback((row: HTMLElement | null, action?: HTMLElement | null) => {
     const mark = highlight.current;
     const scroller = content.current;
-    if (!mark) return;
+    if (!mark) {
+      return;
+    }
     // Rows in the header or footer have their own hover shading. Only the content's rows share the
     // gliding highlight, which must never reach past the content and make it scrollable.
     if (!row || !scroller?.contains(row)) {
@@ -379,8 +402,12 @@ export function Sidebar({
     mark.setAttribute("data-shown", "");
     // When shown again after hiding, it appears in place.
     const from = { top: was.top - base, height: was.height };
-    if (!shown || still.current) return;
-    if (Math.abs(from.top - top) < 0.5 && Math.abs(from.height - height) < 0.5) return;
+    if (!shown || still.current) {
+      return;
+    }
+    if (Math.abs(from.top - top) < 0.5 && Math.abs(from.height - height) < 0.5) {
+      return;
+    }
     const timing = { duration: glideEasing.duration, easing: glideEasing.easing };
     // It takes the row's height by scaling, as the active line does, so its glide is only a
     // transform. The browser runs that off the main thread, as it runs the action's glide, so a
@@ -394,7 +421,9 @@ export function Sidebar({
     );
     // The action's strip stays still, so the pointer is always over a strip as it moves down the
     // actions. Only the strip's content glides.
-    if (!action) return;
+    if (!action) {
+      return;
+    }
     const shift = from.top + from.height / 2 - (top + height / 2);
     for (const part of action.children) {
       riding.get(part)?.cancel();
@@ -433,7 +462,7 @@ export function Sidebar({
   };
 
   // On a small screen the sidebar is a Sheet, so a swipe towards its edge closes it.
-  if (sidebar.isMobile)
+  if (sidebar.isMobile) {
     return (
       <Sheet side={side} open={sidebar.openMobile} onOpenChange={sidebar.setOpenMobile}>
         <SheetContent
@@ -449,6 +478,7 @@ export function Sidebar({
         </SheetContent>
       </Sheet>
     );
+  }
 
   return (
     <nav
@@ -628,7 +658,7 @@ export function SidebarGroup({
       {children}
     </ul>
   );
-  if (!collapsible || !label)
+  if (!collapsible || !label) {
     return (
       <div {...props} className={`x-govuk-ui-sidebar-group ${className}`.trim()}>
         {label && (
@@ -639,6 +669,7 @@ export function SidebarGroup({
         {menu}
       </div>
     );
+  }
   return (
     // While the sidebar shows only icons, every group stays open so each item has its icon.
     <Collapsible.Root
@@ -685,7 +716,9 @@ export function SidebarSubmenu({
   const [open, setOpen] = useState(defaultOpen);
   // A submenu that contains the current page starts open, so the page shows in the sidebar.
   useLayoutEffect(() => {
-    if (panel.current?.querySelector('[aria-current="page"]')) setOpen(true);
+    if (panel.current?.querySelector('[aria-current="page"]')) {
+      setOpen(true);
+    }
   }, []);
   return (
     <li {...props} className={`x-govuk-ui-sidebar-menu-item ${className}`.trim()}>
@@ -703,7 +736,9 @@ export function SidebarSubmenu({
             className="x-govuk-ui-sidebar-item x-govuk-ui-sidebar-submenu-trigger"
             onPointerEnter={(event) => frame.hover(event.currentTarget)}
             onClick={() => {
-              if (!frame.iconsOnly) return;
+              if (!frame.iconsOnly) {
+                return;
+              }
               sidebar.setOpen(true);
               setOpen(true);
             }}
@@ -733,10 +768,13 @@ export function SidebarSubmenu({
 function inView(scroller: HTMLElement, box: DOMRect, place: DOMRect) {
   const margin = 32;
   let top = scroller.scrollTop;
-  if (place.bottom < box.top || place.top > box.bottom)
+  if (place.bottom < box.top || place.top > box.bottom) {
     top += place.top - box.top - (box.height - place.height) / 2;
-  else if (place.top < box.top + margin) top += place.top - box.top - margin;
-  else if (place.bottom > box.bottom - margin) top += place.bottom - box.bottom + margin;
+  } else if (place.top < box.top + margin) {
+    top += place.top - box.top - margin;
+  } else if (place.bottom > box.bottom - margin) {
+    top += place.bottom - box.bottom + margin;
+  }
   return Math.round(Math.max(0, Math.min(scroller.scrollHeight - scroller.clientHeight, top)));
 }
 
@@ -755,7 +793,9 @@ class LineSnapshot extends Component<LineSnapshotProps> {
   getSnapshotBeforeUpdate(previous: LineSnapshotProps) {
     if (previous.active && !this.props.active) {
       const box = this.props.line.current?.getBoundingClientRect();
-      if (box && box.height > 0) this.props.from.current = { top: box.top, height: box.height };
+      if (box && box.height > 0) {
+        this.props.from.current = { top: box.top, height: box.height };
+      }
     }
     return null;
   }
@@ -802,7 +842,9 @@ export function SidebarItem({
   useEffect(() => {
     const row = element.current;
     const scroller = frame.content.current;
-    if (!current || !row || !scroller || frame.settled.current) return;
+    if (!current || !row || !scroller || frame.settled.current) {
+      return;
+    }
     const box = scroller.getBoundingClientRect();
     const place = row.getBoundingClientRect();
     scroller.scrollTop += place.top - box.top - (box.height - place.height) / 2;
@@ -814,7 +856,9 @@ export function SidebarItem({
     const row = element.current;
     const scroller = frame.content.current;
     const from = frame.lineFrom.current;
-    if (!current || !row || !scroller || !frame.settled.current) return;
+    if (!current || !row || !scroller || !frame.settled.current) {
+      return;
+    }
     frame.lineFrom.current = null;
     // A glide still running stops where it is, and the next one starts from there.
     const layer = scroller.querySelector<HTMLElement>(".x-govuk-ui-scroll-area-content");
@@ -830,8 +874,9 @@ export function SidebarItem({
     const target = inView(scroller, box, place);
     const mark = line.current;
     if (!glides || !from || !mark || !layer) {
-      if (target !== scroller.scrollTop)
+      if (target !== scroller.scrollTop) {
         scroller.scrollTo({ top: target, behavior: timing.reduced ? "instant" : "smooth" });
+      }
       return;
     }
     // The list jumps to where it is going, then glides there from where it was, as the line glides
@@ -850,14 +895,18 @@ export function SidebarItem({
       ],
       glideTiming,
     );
-    if (moved + shifted === 0) return;
+    if (moved + shifted === 0) {
+      return;
+    }
     const glide = layer.animate(
       [{ transform: `translateY(${moved + shifted}px)` }, { transform: "none" }],
       glideTiming,
     );
     frame.scrollGlide.current = glide;
     glide.onfinish = () => {
-      if (frame.scrollGlide.current === glide) frame.scrollGlide.current = null;
+      if (frame.scrollGlide.current === glide) {
+        frame.scrollGlide.current = null;
+      }
     };
   }, [
     current,
@@ -885,7 +934,9 @@ export function SidebarItem({
       onClick: (event: MouseEvent<HTMLButtonElement>) => {
         onClick?.(event);
         // Choosing an item on a small screen closes the sheet, so the page it opens is visible.
-        if (sidebar.isMobile) sidebar.setOpenMobile(false);
+        if (sidebar.isMobile) {
+          sidebar.setOpenMobile(false);
+        }
       },
       children: (
         <>
@@ -930,7 +981,9 @@ export function SidebarItem({
           ref={actions}
           className="x-govuk-ui-sidebar-item-actions"
           onClick={(event) => {
-            if (event.target !== event.currentTarget) return;
+            if (event.target !== event.currentTarget) {
+              return;
+            }
             event.currentTarget.querySelector<HTMLElement>("button, a")?.click();
           }}
         >
@@ -981,8 +1034,11 @@ export function SidebarTrigger({ className = "", onClick, ...props }: ButtonProp
   const words = useLabels("sidebar", defaultSidebarLabels);
   const expanded = sidebar.isMobile ? sidebar.openMobile : sidebar.open;
   let label: string;
-  if (sidebar.isMobile) label = expanded ? words.close : words.open;
-  else label = expanded ? words.collapse : words.expand;
+  if (sidebar.isMobile) {
+    label = expanded ? words.close : words.open;
+  } else {
+    label = expanded ? words.collapse : words.expand;
+  }
   return (
     <Tooltip content={label} shortcut={sidebar.shortcut}>
       <Button

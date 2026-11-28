@@ -50,11 +50,17 @@ function withCode(text: string): ReactNode {
  */
 function needsOf(prop: PropDoc, all: readonly PropDoc[]): ReactNode {
   const needs = prop.needs ?? [];
-  if (needs.length === 0) return null;
+  if (needs.length === 0) {
+    return null;
+  }
   const parts = needs.map((need) => {
-    if (!("prop" in need) || !("is" in need)) return need.says;
+    if (!("prop" in need) || !("is" in need)) {
+      return need.says;
+    }
     const other = all.find((each) => each.name === need.prop);
-    if (other?.control?.kind === "switch") return `\`${need.prop}\` ${need.is[0] ? "on" : "off"}`;
+    if (other?.control?.kind === "switch") {
+      return `\`${need.prop}\` ${need.is[0] ? "on" : "off"}`;
+    }
     const options = other?.control && "options" in other.control ? other.control.options : [];
     const labels = need.is.map(
       (value) => options.find(([option]) => option === value)?.[1] ?? String(value),
@@ -66,7 +72,9 @@ function needsOf(prop: PropDoc, all: readonly PropDoc[]): ReactNode {
 
 /** Words in a list, as one writes them, such as "A, B or C". */
 function listed(words: readonly string[], last: "and" | "or") {
-  if (words.length < 2) return words.join("");
+  if (words.length < 2) {
+    return words.join("");
+  }
   return `${words.slice(0, -1).join(", ")} ${last} ${words.at(-1)}`;
 }
 
@@ -77,16 +85,27 @@ function listed(words: readonly string[], last: "and" | "or") {
  */
 function typeOf(prop: PropDoc) {
   const control = prop.control;
-  if (!control) return prop.type;
-  if (control.kind === "switch" && prop.type === "boolean") return null;
-  if (control.kind === "number" && prop.type === "number") return null;
-  if (control.kind === "text" && prop.type === "string") return null;
-  if (control.kind === "range" || control.kind === "checklist") return null;
+  if (!control) {
+    return prop.type;
+  }
+  if (control.kind === "switch" && prop.type === "boolean") {
+    return null;
+  }
+  if (control.kind === "number" && prop.type === "number") {
+    return null;
+  }
+  if (control.kind === "text" && prop.type === "string") {
+    return null;
+  }
+  if (control.kind === "range" || control.kind === "checklist") {
+    return null;
+  }
   if (
     control.kind === "select" &&
     prop.type === control.options.map(([option]) => option).join(" | ")
-  )
+  ) {
     return null;
+  }
   return prop.type;
 }
 
@@ -114,8 +133,12 @@ function PropRow({
   // What the hint says of the prop, which is its type, where the control does not say it, then its
   // note.
   const said: [name: string, part: ReactNode][] = [];
-  if (type) said.push(["type", type]);
-  if (prop.note) said.push(["note", withCode(prop.note)]);
+  if (type) {
+    said.push(["type", type]);
+  }
+  if (prop.note) {
+    said.push(["note", withCode(prop.note)]);
+  }
   const hint =
     said.length || needs ? (
       <>
@@ -132,7 +155,9 @@ function PropRow({
         )}
       </>
     ) : undefined;
-  if (!control) return null;
+  if (!control) {
+    return null;
+  }
 
   switch (control.kind) {
     case "switch":
@@ -246,7 +271,9 @@ function PropRow({
             value={String(value)}
             onValueChange={(next) => {
               const option = control.options.find(([each]) => String(each) === next);
-              if (option) onChange(prop, option[0]);
+              if (option) {
+                onChange(prop, option[0]);
+              }
             }}
           >
             {control.options.map(([option, label]) => (
@@ -265,8 +292,11 @@ function PropRow({
  */
 function effectiveArgs(all: readonly PropDoc[], args: Args) {
   const effective = { ...startingArgs(all) };
-  for (const [name, value] of Object.entries(args))
-    if (value !== undefined) effective[name] = value;
+  for (const [name, value] of Object.entries(args)) {
+    if (value !== undefined) {
+      effective[name] = value;
+    }
+  }
   return effective;
 }
 
@@ -329,7 +359,9 @@ function CodedProps({
   const parts = document
     ?.map((part) => ({ ...part, props: part.props.filter((prop) => !controlled.has(prop.name)) }))
     .filter((part) => part.props.length > 0);
-  if (parts?.length === 0) return null;
+  if (parts?.length === 0) {
+    return null;
+  }
   return (
     <section className="props-section" aria-labelledby="coded-heading">
       <h3 id="coded-heading">{heading}</h3>
@@ -440,10 +472,14 @@ export function PropsPanel({
   useLayoutEffect(() => {
     const kept = held.current;
     held.current = null;
-    if (!kept?.element.isConnected) return;
+    if (!kept?.element.isConnected) {
+      return;
+    }
     const moved = kept.element.getBoundingClientRect().top - kept.top;
     const viewport = kept.element.closest<HTMLElement>(".x-govuk-ui-scroll-area-viewport");
-    if (moved && viewport) viewport.scrollTop += moved;
+    if (moved && viewport) {
+      viewport.scrollTop += moved;
+    }
   });
 
   return (

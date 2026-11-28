@@ -72,7 +72,9 @@ export function registerEnter(editor: LexicalEditor, multiLine: boolean) {
   return editor.registerCommand(
     KEY_ENTER_COMMAND,
     (event) => {
-      if (!event) return false;
+      if (!event) {
+        return false;
+      }
       if (event.ctrlKey || event.metaKey || !multiLine) {
         event.preventDefault();
         return true;
@@ -87,60 +89,86 @@ export function registerEnter(editor: LexicalEditor, multiLine: boolean) {
 
 function $collapsedAnchor() {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection) || !selection.isCollapsed()) return null;
+  if (!$isRangeSelection(selection) || !selection.isCollapsed()) {
+    return null;
+  }
   return { node: selection.anchor.getNode(), offset: selection.anchor.offset };
 }
 
 function $nextSiblingUp(node: LexicalNode | null) {
   let current = node;
-  while (current && current.getNextSibling() === null) current = current.getParent();
+  while (current && current.getNextSibling() === null) {
+    current = current.getParent();
+  }
   return current?.getNextSibling() ?? null;
 }
 
 function $previousSiblingUp(node: LexicalNode | null) {
   let current = node;
-  while (current && current.getPreviousSibling() === null) current = current.getParent();
+  while (current && current.getPreviousSibling() === null) {
+    current = current.getParent();
+  }
   return current?.getPreviousSibling() ?? null;
 }
 
 /** The node just after the caret, if the caret is at the end of what it is in. */
 function $nodeAfterCaret() {
   const at = $collapsedAnchor();
-  if (!at) return null;
+  if (!at) {
+    return null;
+  }
   const { node, offset } = at;
   if ($isTextNode(node)) {
-    if (offset !== node.getTextContentSize()) return null;
+    if (offset !== node.getTextContentSize()) {
+      return null;
+    }
     const next = node.getNextSibling();
-    if ($isDecoratorNode(next)) return next;
-    if (next) return null;
+    if ($isDecoratorNode(next)) {
+      return next;
+    }
+    if (next) {
+      return null;
+    }
     return node.getParent()?.getNextSibling() ?? null;
   }
-  if ($isElementNode(node))
+  if ($isElementNode(node)) {
     return offset < node.getChildrenSize() ? node.getChildAtIndex(offset) : $nextSiblingUp(node);
+  }
   return $nextSiblingUp(node);
 }
 
 /** The node just before the caret, if the caret is at the start of what it is in. */
 function $nodeBeforeCaret() {
   const at = $collapsedAnchor();
-  if (!at) return null;
+  if (!at) {
+    return null;
+  }
   const { node, offset } = at;
   if ($isTextNode(node)) {
-    if (offset !== 0) return null;
+    if (offset !== 0) {
+      return null;
+    }
     const previous = node.getPreviousSibling();
-    if ($isDecoratorNode(previous)) return previous;
-    if (previous) return null;
+    if ($isDecoratorNode(previous)) {
+      return previous;
+    }
+    if (previous) {
+      return null;
+    }
     return node.getParent()?.getPreviousSibling() ?? null;
   }
-  if ($isElementNode(node))
+  if ($isElementNode(node)) {
     return offset > 0 ? node.getChildAtIndex(offset - 1) : $previousSiblingUp(node);
+  }
   return $previousSiblingUp(node);
 }
 
 /** The edge of the selection's DOM range, for telling which line of a block the caret is on. */
 function caretRect(editor: LexicalEditor) {
   const selection = editor.getRootElement()?.ownerDocument.getSelection();
-  if (!selection?.rangeCount) return null;
+  if (!selection?.rangeCount) {
+    return null;
+  }
   const rect = selection.getRangeAt(0).getBoundingClientRect();
   return rect.width === 0 && rect.height === 0 ? null : rect;
 }
@@ -149,14 +177,25 @@ function caretRect(editor: LexicalEditor) {
 function $onEdgeLine(editor: LexicalEditor, node: LexicalNode, edge: "first" | "last") {
   const top = node.getTopLevelElement();
   const element = top && editor.getElementByKey(top.getKey());
-  if (!element) return false;
+  if (!element) {
+    return false;
+  }
   const caret = caretRect(editor);
-  if (!caret) return false;
+  if (!caret) {
+    return false;
+  }
   const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   let text: Text | null = null;
-  if (edge === "first") text = walker.nextNode() as Text | null;
-  else while (walker.nextNode()) text = walker.currentNode as Text;
-  if (!text?.length) return false;
+  if (edge === "first") {
+    text = walker.nextNode() as Text | null;
+  } else {
+    while (walker.nextNode()) {
+      text = walker.currentNode as Text;
+    }
+  }
+  if (!text?.length) {
+    return false;
+  }
   const range = element.ownerDocument.createRange();
   range.setStart(text, edge === "first" ? 0 : text.length - 1);
   range.setEnd(text, edge === "first" ? 1 : text.length);
@@ -166,10 +205,14 @@ function $onEdgeLine(editor: LexicalEditor, node: LexicalNode, edge: "first" | "
 
 function $topLevelBeforeCaret(editor: LexicalEditor) {
   const at = $collapsedAnchor();
-  if (!at) return null;
+  if (!at) {
+    return null;
+  }
   const { node, offset } = at;
   if ($isTextNode(node)) {
-    if (offset === 0) return $nodeBeforeCaret();
+    if (offset === 0) {
+      return $nodeBeforeCaret();
+    }
     return $onEdgeLine(editor, node, "first")
       ? (node.getTopLevelElement()?.getPreviousSibling() ?? null)
       : null;
@@ -179,10 +222,14 @@ function $topLevelBeforeCaret(editor: LexicalEditor) {
 
 function $topLevelAfterCaret(editor: LexicalEditor) {
   const at = $collapsedAnchor();
-  if (!at) return null;
+  if (!at) {
+    return null;
+  }
   const { node, offset } = at;
   if ($isTextNode(node)) {
-    if (offset === node.getTextContentSize()) return $nodeAfterCaret();
+    if (offset === node.getTextContentSize()) {
+      return $nodeAfterCaret();
+    }
     return $onEdgeLine(editor, node, "last")
       ? (node.getTopLevelElement()?.getNextSibling() ?? null)
       : null;
@@ -195,8 +242,12 @@ function $topLevelAfterCaret(editor: LexicalEditor) {
  * step in the history, but a move that deletes as it goes does.
  */
 function $selectDecorator(node: LexicalNode | null, move = true) {
-  if (!$isDecoratorNode(node)) return false;
-  if (move) $addUpdateTag(HISTORY_MERGE_TAG);
+  if (!$isDecoratorNode(node)) {
+    return false;
+  }
+  if (move) {
+    $addUpdateTag(HISTORY_MERGE_TAG);
+  }
   $setSelection($createNodeSelectionWith(node));
   return true;
 }
@@ -212,14 +263,20 @@ export function registerDecoratorSelection(editor: LexicalEditor) {
   const arrow =
     (moveFrom: (node: LexicalNode) => void, beside: () => LexicalNode | null) =>
     (event: KeyboardEvent | null): boolean => {
-      if (!event || event.shiftKey) return false;
+      if (!event || event.shiftKey) {
+        return false;
+      }
       const node = $singleSelectedNode();
       let handled: boolean;
       if (node) {
         moveFrom(node);
         handled = true;
-      } else handled = $selectDecorator(beside());
-      if (handled) event.preventDefault();
+      } else {
+        handled = $selectDecorator(beside());
+      }
+      if (handled) {
+        event.preventDefault();
+      }
       return handled;
     };
   return mergeRegister(
@@ -252,13 +309,20 @@ export function registerDecoratorSelection(editor: LexicalEditor) {
     editor.registerCommand(
       DELETE_CHARACTER_COMMAND,
       (backwards) => {
-        if (backwards && $removeEmptyListItem()) return true;
+        if (backwards && $removeEmptyListItem()) {
+          return true;
+        }
         const node = backwards ? $nodeBeforeCaret() : $nodeAfterCaret();
-        if (!$isDecoratorNode(node)) return false;
-        if ($collapseListItemToParagraph(node)) return true;
+        if (!$isDecoratorNode(node)) {
+          return false;
+        }
+        if ($collapseListItemToParagraph(node)) {
+          return true;
+        }
         const anchor = $getSelection()?.getNodes()[0];
-        if ($isElementNode(anchor) && anchor.isEmpty() && !$isRootOrShadowRoot(anchor))
+        if ($isElementNode(anchor) && anchor.isEmpty() && !$isRootOrShadowRoot(anchor)) {
           anchor.remove();
+        }
         return $selectDecorator(node, false);
       },
       COMMAND_PRIORITY_LOW,
@@ -271,9 +335,13 @@ export function registerDecoratorSelection(editor: LexicalEditor) {
       KEY_BACKSPACE_COMMAND,
       (event) => {
         const selection = $getSelection();
-        if (!$isRangeSelection(selection)) return false;
+        if (!$isRangeSelection(selection)) {
+          return false;
+        }
         const item = $getNearestNodeOfType(selection.anchor.getNode(), ListItemNode);
-        if (!item || item.getIndent() > 0 || !$removeEmptyListItem()) return false;
+        if (!item || item.getIndent() > 0 || !$removeEmptyListItem()) {
+          return false;
+        }
         event.preventDefault();
         return true;
       },
@@ -288,7 +356,9 @@ export function registerDecoratorSelection(editor: LexicalEditor) {
     editor.registerCommand(
       KEY_DOWN_COMMAND,
       (event) => {
-        if (!typesText(event)) return false;
+        if (!typesText(event)) {
+          return false;
+        }
         // AltGr, which Windows reports as Ctrl and Alt, types characters such as @ and €. Alt on a
         // Mac also types, but elsewhere it is a shortcut, such as a menu's.
         const altGraph = event.getModifierState("AltGraph");
@@ -296,12 +366,17 @@ export function registerDecoratorSelection(editor: LexicalEditor) {
           event.metaKey ||
           (event.ctrlKey && !altGraph) ||
           (event.altKey && !altGraph && !IS_APPLE)
-        )
+        ) {
           return false;
+        }
         const node = $singleSelectedNode();
-        if (!node) return false;
+        if (!node) {
+          return false;
+        }
         $caretAfter(node);
-        if ([...event.key].length !== 1) return false;
+        if ([...event.key].length !== 1) {
+          return false;
+        }
         event.preventDefault();
         // In an update of its own, once the caret's move is done, so it is one step in the history
         // with the letters typed after it, as typing in a new line is.
@@ -309,7 +384,9 @@ export function registerDecoratorSelection(editor: LexicalEditor) {
         $onUpdate(() =>
           editor.update(() => {
             const selection = $getSelection();
-            if ($isRangeSelection(selection)) selection.insertText(text);
+            if ($isRangeSelection(selection)) {
+              selection.insertText(text);
+            }
           }),
         );
         return true;
@@ -321,15 +398,23 @@ export function registerDecoratorSelection(editor: LexicalEditor) {
     editor.registerCommand(
       CLICK_COMMAND,
       () => {
-        if ($isRangeSelection($getSelection())) return false;
+        if ($isRangeSelection($getSelection())) {
+          return false;
+        }
         const root = editor.getRootElement();
         const dom = root?.ownerDocument.getSelection() ?? null;
         const anchor = dom?.anchorNode;
-        if (!root || !dom || !anchor || !root.contains(anchor)) return false;
+        if (!root || !dom || !anchor || !root.contains(anchor)) {
+          return false;
+        }
         const element = anchor instanceof Element ? anchor : anchor.parentElement;
-        if (element?.closest('[contenteditable="false"]')) return false;
+        if (element?.closest('[contenteditable="false"]')) {
+          return false;
+        }
         const range = $createRangeSelectionFromDom(dom, editor);
-        if (!range) return false;
+        if (!range) {
+          return false;
+        }
         // The browser's selection is already where the press was, so it is not set again. Setting
         // it again would swallow the next key that moves it.
         $addUpdateTag(SKIP_DOM_SELECTION_TAG);
@@ -344,11 +429,14 @@ export function registerDecoratorSelection(editor: LexicalEditor) {
       SELECTION_CHANGE_COMMAND,
       () => {
         // Lexical tags the update that gives the editor focus "focus", but does not export the tag.
-        if ($hasUpdateTag("focus")) return false;
+        if ($hasUpdateTag("focus")) {
+          return false;
+        }
         const root = editor.getRootElement();
         const active = root?.ownerDocument.activeElement;
-        if (root && active && active !== root.ownerDocument.body && !root.contains(active))
+        if (root && active && active !== root.ownerDocument.body && !root.contains(active)) {
           $addUpdateTag(SKIP_DOM_SELECTION_TAG);
+        }
         return false;
       },
       COMMAND_PRIORITY_CRITICAL,
@@ -356,16 +444,26 @@ export function registerDecoratorSelection(editor: LexicalEditor) {
     // Chrome sends the caret out of the editor when Up is pressed on Lexical's own caret beside a
     // decorator at the top. It goes to whatever is above. Down at the bottom sends it below.
     editor.registerRootListener((root) => {
-      if (!root) return;
+      if (!root) {
+        return;
+      }
       const keydown = (event: KeyboardEvent) => {
-        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") {
+          return;
+        }
         const caret = root.querySelector("[data-lexical-cursor]");
-        if (!caret) return;
+        if (!caret) {
+          return;
+        }
         const step = (element: Element | null) =>
           event.key === "ArrowUp" ? element?.previousElementSibling : element?.nextElementSibling;
         let sibling = step(caret);
-        while (sibling?.hasAttribute("data-lexical-cursor")) sibling = step(sibling);
-        if (!sibling) event.preventDefault();
+        while (sibling?.hasAttribute("data-lexical-cursor")) {
+          sibling = step(sibling);
+        }
+        if (!sibling) {
+          event.preventDefault();
+        }
       };
       root.addEventListener("keydown", keydown, true);
       return () => root.removeEventListener("keydown", keydown, true);
@@ -392,7 +490,9 @@ export function registerSelectionLabel(editor: LexicalEditor, labels: () => Edit
       const target = editorState.read(
         () => {
           const node = $singleSelectedNode();
-          if (!node || !("label" in node) || typeof node.label !== "string") return null;
+          if (!node || !("label" in node) || typeof node.label !== "string") {
+            return null;
+          }
           return { key: node.getKey(), label: node.label };
         },
         { editor },
@@ -404,12 +504,20 @@ export function registerSelectionLabel(editor: LexicalEditor, labels: () => Edit
         return;
       }
       const text = target.label || labels().attachment;
-      if (label.textContent !== text) label.textContent = text;
-      if (label.parentNode !== container) container.append(label);
+      if (label.textContent !== text) {
+        label.textContent = text;
+      }
+      if (label.parentNode !== container) {
+        container.append(label);
+      }
       const root = editor.getRootElement();
-      if (parked === target.key || !root || root.ownerDocument.activeElement !== root) return;
+      if (parked === target.key || !root || root.ownerDocument.activeElement !== root) {
+        return;
+      }
       const node = label.firstChild;
-      if (!node) return;
+      if (!node) {
+        return;
+      }
       parked = target.key;
       const range = root.ownerDocument.createRange();
       range.setStart(node, 0);
@@ -477,16 +585,24 @@ export function $caretAfter(node: LexicalNode) {
  */
 function $removeEmptyListItem() {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection) || !selection.isCollapsed()) return false;
+  if (!$isRangeSelection(selection) || !selection.isCollapsed()) {
+    return false;
+  }
   const item = $getNearestNodeOfType(selection.anchor.getNode(), ListItemNode);
-  if (!item || !$isListItemEmpty(item)) return false;
+  if (!item || !$isListItemEmpty(item)) {
+    return false;
+  }
   const next = item.getNextSibling();
   const list = $getNearestNodeOfType(item, ListNode);
-  if (!next || !list) return false;
+  if (!next || !list) {
+    return false;
+  }
   const previous = item.getPreviousSibling();
-  if (previous) previous.selectEnd();
-  else if ($isQuoteNode(list.getParent())) next.selectStart();
-  else {
+  if (previous) {
+    previous.selectEnd();
+  } else if ($isQuoteNode(list.getParent())) {
+    next.selectStart();
+  } else {
     const paragraph = $createParagraphNode();
     list.insertBefore(paragraph);
     paragraph.selectStart();
@@ -502,13 +618,20 @@ function $removeEmptyListItem() {
 function $collapseListItemToParagraph(decorator: LexicalNode) {
   const anchor = $getSelection()?.getNodes()[0];
   const item = anchor && $getNearestNodeOfType(anchor, ListItemNode);
-  if (!item || item.isParentOf(decorator)) return false;
+  if (!item || item.isParentOf(decorator)) {
+    return false;
+  }
   const list = $getNearestNodeOfType(item, ListNode);
-  if (!list) return false;
+  if (!list) {
+    return false;
+  }
   const paragraph = $createParagraphNode().append(...item.getChildren());
   list.insertBefore(paragraph);
-  if (list.getChildrenSize() === 1) list.remove();
-  else item.remove();
+  if (list.getChildrenSize() === 1) {
+    list.remove();
+  } else {
+    item.remove();
+  }
   paragraph.selectStart();
   return true;
 }
@@ -524,13 +647,22 @@ export function registerKeys(editor: LexicalEditor) {
       KEY_ARROW_RIGHT_COMMAND,
       (event) => {
         const selection = $getSelection();
-        if (!$isRangeSelection(selection) || !selection.isCollapsed()) return false;
-        if (!selection.hasFormat("code")) return false;
-        const anchor = selection.anchor.getNode();
-        if ($getNearestNodeOfType(anchor, CodeNode)) return false;
-        if (!$isTextNode(anchor) || selection.anchor.offset !== anchor.getTextContentSize())
+        if (!$isRangeSelection(selection) || !selection.isCollapsed()) {
           return false;
-        if (anchor.getNextSibling() !== null) return false;
+        }
+        if (!selection.hasFormat("code")) {
+          return false;
+        }
+        const anchor = selection.anchor.getNode();
+        if ($getNearestNodeOfType(anchor, CodeNode)) {
+          return false;
+        }
+        if (!$isTextNode(anchor) || selection.anchor.offset !== anchor.getTextContentSize()) {
+          return false;
+        }
+        if (anchor.getNextSibling() !== null) {
+          return false;
+        }
         event?.preventDefault();
         selection.toggleFormat("code");
         return true;
@@ -541,12 +673,18 @@ export function registerKeys(editor: LexicalEditor) {
       KEY_TAB_COMMAND,
       (event) => {
         const selection = $getSelection();
-        if (!$isRangeSelection(selection)) return false;
+        if (!$isRangeSelection(selection)) {
+          return false;
+        }
         const anchor = selection.anchor.getNode();
-        if (!$getNearestNodeOfType(anchor, ListItemNode)) return false;
+        if (!$getNearestNodeOfType(anchor, ListItemNode)) {
+          return false;
+        }
         const list = $getNearestNodeOfType(anchor, ListNode);
         const nested = list?.getParent() && $isListItemNode(list.getParent());
-        if (event.shiftKey && !nested) return false;
+        if (event.shiftKey && !nested) {
+          return false;
+        }
         event.preventDefault();
         return editor.dispatchCommand(
           event.shiftKey ? OUTDENT_CONTENT_COMMAND : INDENT_CONTENT_COMMAND,
@@ -574,28 +712,35 @@ export function registerKeys(editor: LexicalEditor) {
     // Lexical keeps the code format on the caret after the last code character is deleted, so what
     // is typed next would be code. The format is removed once no code text remains.
     editor.registerUpdateListener(({ editorState, tags }) => {
-      if (tags.has(HISTORY_MERGE_TAG) || tags.has(SKIP_DOM_SELECTION_TAG)) return;
+      if (tags.has(HISTORY_MERGE_TAG) || tags.has(SKIP_DOM_SELECTION_TAG)) {
+        return;
+      }
       const stale = editorState.read(() => {
         const selection = $getSelection();
         if (
           !$isRangeSelection(selection) ||
           !selection.isCollapsed() ||
           !selection.hasFormat("code")
-        )
+        ) {
           return false;
+        }
         const anchor = selection.anchor.getNode();
         return (
           !$getNearestNodeOfType(anchor, CodeNode) &&
           !($isTextNode(anchor) && anchor.hasFormat("code"))
         );
       });
-      if (!stale) return;
+      if (!stale) {
+        return;
+      }
       setTimeout(() =>
         editor.update(() => {
           const selection = $getSelection();
           if ($isRangeSelection(selection) && selection.hasFormat("code")) {
             const anchor = selection.anchor.getNode();
-            if (!($isTextNode(anchor) && anchor.hasFormat("code"))) selection.toggleFormat("code");
+            if (!($isTextNode(anchor) && anchor.hasFormat("code"))) {
+              selection.toggleFormat("code");
+            }
           }
         }),
       );
@@ -619,9 +764,13 @@ export function registerEscapes(editor: LexicalEditor) {
       KEY_ARROW_DOWN_COMMAND,
       (event) => {
         const selection = $getSelection();
-        if (!$isRangeSelection(selection) || !selection.isCollapsed()) return false;
+        if (!$isRangeSelection(selection) || !selection.isCollapsed()) {
+          return false;
+        }
         const code = $getNearestNodeOfType(selection.anchor.getNode(), CodeNode);
-        if (!code || code.getNextSibling() || !$isCursorOnLastLine(selection)) return false;
+        if (!code || code.getNextSibling() || !$isCursorOnLastLine(selection)) {
+          return false;
+        }
         event?.preventDefault();
         const paragraph = $createParagraphNode();
         code.insertAfter(paragraph);
@@ -631,40 +780,58 @@ export function registerEscapes(editor: LexicalEditor) {
       COMMAND_PRIORITY_NORMAL,
     ),
     editor.registerNodeTransform(QuoteNode, (quote) => {
-      if (!quote.isEmpty()) return;
+      if (!quote.isEmpty()) {
+        return;
+      }
       const paragraph = $createParagraphNode();
       quote.append(paragraph);
       const selection = $getSelection();
-      if ($isRangeSelection(selection) && quote.isParentOf(selection.anchor.getNode()))
+      if ($isRangeSelection(selection) && quote.isParentOf(selection.anchor.getNode())) {
         paragraph.select();
+      }
     }),
   );
 }
 
 function $escapeBeforeQuote() {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection) || !selection.isCollapsed() || selection.anchor.offset !== 0)
+  if (!$isRangeSelection(selection) || !selection.isCollapsed() || selection.anchor.offset !== 0) {
     return false;
+  }
   const paragraph = $getNearestNodeOfType(selection.anchor.getNode(), ParagraphNode);
-  if (!paragraph || $isBlankNode(paragraph) || paragraph.getPreviousSibling()) return false;
+  if (!paragraph || $isBlankNode(paragraph) || paragraph.getPreviousSibling()) {
+    return false;
+  }
   const quote = paragraph.getParent();
-  if (!$isQuoteNode(quote)) return false;
+  if (!$isQuoteNode(quote)) {
+    return false;
+  }
   quote.insertBefore($createParagraphNode());
   return true;
 }
 
 function $escapeBlankQuoteLine() {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return false;
+  if (!$isRangeSelection(selection)) {
+    return false;
+  }
   const paragraph = $getNearestNodeOfType(selection.anchor.getNode(), ParagraphNode);
-  if (!paragraph || !$isBlankNode(paragraph)) return false;
+  if (!paragraph || !$isBlankNode(paragraph)) {
+    return false;
+  }
   const quote = paragraph.getParent();
-  if (!$isQuoteNode(quote)) return false;
+  if (!$isQuoteNode(quote)) {
+    return false;
+  }
   const following = paragraph.getNextSiblings().filter((sibling) => !$isBlankNode(sibling));
   if (following.length > 0) {
     const parts = $splitNode(quote, paragraph.getIndexWithinParent());
     parts[0]?.insertAfter(paragraph);
-    for (const part of parts) if (part) $trimTrailingBlankNodes(part);
+    for (const part of parts) {
+      if (part) {
+        $trimTrailingBlankNodes(part);
+      }
+    }
     paragraph.selectEnd();
   } else {
     quote.insertAfter(paragraph);
@@ -680,7 +847,9 @@ function $escapeBlankQuoteLine() {
  */
 export function registerFlushBlocks(editor: LexicalEditor) {
   const flush = (node: ElementNode) => {
-    if (node.getIndent() !== 0) node.setIndent(0);
+    if (node.getIndent() !== 0) {
+      node.setIndent(0);
+    }
   };
   return mergeRegister(
     editor.registerNodeTransform(ParagraphNode, flush),
@@ -700,14 +869,21 @@ export function registerProvisionalParagraphs(editor: LexicalEditor) {
         anchor && $isRootOrShadowRoot(anchor.getNode())
           ? root.getChildAtIndex(anchor.offset - 1)
           : null;
-      if (ProvisionalParagraphNode.neededBetween(null, root.getFirstChild()))
+      if (ProvisionalParagraphNode.neededBetween(null, root.getFirstChild())) {
         root.getFirstChild()?.insertBefore(new ProvisionalParagraphNode());
-      for (const node of root.getChildren()) {
-        if (!ProvisionalParagraphNode.neededBetween(node, node.getNextSibling())) continue;
-        node.insertAfter(new ProvisionalParagraphNode());
-        if (beforeCaret && node.is(beforeCaret)) node.selectNext();
       }
-      for (const paragraph of $all()) paragraph.removeUnlessRequired();
+      for (const node of root.getChildren()) {
+        if (!ProvisionalParagraphNode.neededBetween(node, node.getNextSibling())) {
+          continue;
+        }
+        node.insertAfter(new ProvisionalParagraphNode());
+        if (beforeCaret && node.is(beforeCaret)) {
+          node.selectNext();
+        }
+      }
+      for (const paragraph of $all()) {
+        paragraph.removeUnlessRequired();
+      }
     }),
     // Whether one shows depends on the selection. The selection changes without the document
     // changing, so this is drawn only on the page. Marking the paragraphs as changed would merge
@@ -717,10 +893,11 @@ export function registerProvisionalParagraphs(editor: LexicalEditor) {
       editorState.read(
         () => {
           const selection = $getSelection();
-          for (const paragraph of $all())
+          for (const paragraph of $all()) {
             editor
               .getElementByKey(paragraph.getKey())
               ?.toggleAttribute("data-hidden", !paragraph.isSelected(selection));
+          }
         },
         { editor },
       ),
@@ -735,9 +912,13 @@ export function registerProvisionalParagraphs(editor: LexicalEditor) {
 export function registerLineSeparators(editor: LexicalEditor) {
   const separators = /\r\n|[\n\r\u2028\u2029]/u;
   return editor.registerNodeTransform(TextNode, (node) => {
-    if ($isCodeHighlightNode(node) || $getNearestNodeOfType(node, CodeNode)) return;
+    if ($isCodeHighlightNode(node) || $getNearestNodeOfType(node, CodeNode)) {
+      return;
+    }
     const match = node.getTextContent().match(separators);
-    if (!match || match.index === undefined) return;
+    if (!match || match.index === undefined) {
+      return;
+    }
     const parts =
       match.index === 0
         ? node.splitText(match[0].length)
@@ -755,10 +936,14 @@ export function registerLinkOpener(editor: LexicalEditor, box: () => HTMLElement
   const modified = (event: MouseEvent | KeyboardEvent) =>
     IS_APPLE ? event.metaKey : event.ctrlKey;
   const $open = (target: EventTarget | null) => {
-    if (!isDOMNode(target)) return false;
+    if (!isDOMNode(target)) {
+      return false;
+    }
     const node = $getNearestNodeFromDOMNode(target);
     const link = node && $findMatchingParent(node, $isLinkNode);
-    if (!link) return false;
+    if (!link) {
+      return false;
+    }
     window.open(link.sanitizeUrl(link.getURL()), "_blank", "noopener,noreferrer");
     return true;
   };
@@ -773,9 +958,13 @@ export function registerLinkOpener(editor: LexicalEditor, box: () => HTMLElement
       COMMAND_PRIORITY_NORMAL,
     ),
     editor.registerRootListener((root) => {
-      if (!root) return;
+      if (!root) {
+        return;
+      }
       const auxclick = (event: MouseEvent) => {
-        if (event.button === 1) editor.read(() => $open(event.target));
+        if (event.button === 1) {
+          editor.read(() => $open(event.target));
+        }
       };
       root.addEventListener("auxclick", auxclick);
       return () => root.removeEventListener("auxclick", auxclick);
@@ -796,12 +985,18 @@ export function registerLinkOpener(editor: LexicalEditor, box: () => HTMLElement
 export function registerTripleClick(editor: LexicalEditor) {
   return mergeRegister(
     editor.registerRootListener((root) => {
-      if (!root) return;
+      if (!root) {
+        return;
+      }
       const click = (event: MouseEvent) => {
-        if (event.detail !== 3) return;
+        if (event.detail !== 3) {
+          return;
+        }
         // Only this editor's cells, as the editor can sit in a table of the page's own.
         const cell = (event.target as Element | null)?.closest?.("td, th");
-        if (!cell || !root.contains(cell)) event.stopPropagation();
+        if (!cell || !root.contains(cell)) {
+          event.stopPropagation();
+        }
       };
       root.addEventListener("click", click, true);
       return () => root.removeEventListener("click", click, true);
@@ -810,13 +1005,19 @@ export function registerTripleClick(editor: LexicalEditor) {
       CLICK_COMMAND,
       (event) => {
         // A selection of cells, or a press on an attachment, is left as it is.
-        if (event.detail < 3 || !$isRangeSelection($getSelection())) return false;
+        if (event.detail < 3 || !$isRangeSelection($getSelection())) {
+          return false;
+        }
         const node = isDOMNode(event.target) ? $getNearestNodeFromDOMNode(event.target) : null;
-        if (!node || $isDecoratorNode(node) || $isTablePart(node)) return false;
+        if (!node || $isDecoratorNode(node) || $isTablePart(node)) {
+          return false;
+        }
         const cell = $findCellNode(node);
         const block =
           cell && $findMatchingParent(node, (each) => $isElementNode(each) && !each.isInline());
-        if (!$isElementNode(block) || block.is(cell)) return false;
+        if (!$isElementNode(block) || block.is(cell)) {
+          return false;
+        }
         block.select(0, block.getChildrenSize());
         return true;
       },

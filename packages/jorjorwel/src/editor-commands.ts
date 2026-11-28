@@ -145,17 +145,25 @@ function $headingOf(node: LexicalNode) {
  * code character is deleted, so the format counts only where code text or a code block is there.
  */
 function $isInCode(selection: RangeSelection, anchor: LexicalNode) {
-  if ($getNearestNodeOfType(anchor, CodeNode)) return true;
-  if (!selection.hasFormat("code")) return false;
+  if ($getNearestNodeOfType(anchor, CodeNode)) {
+    return true;
+  }
+  if (!selection.hasFormat("code")) {
+    return false;
+  }
   return $isTextNode(anchor) && anchor.hasFormat("code");
 }
 
 /** The selection's formatting, for the toolbar. */
 export function $readFormat(): EditorFormat {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return noFormat;
+  if (!$isRangeSelection(selection)) {
+    return noFormat;
+  }
   const anchor = selection.anchor.getNode();
-  if (!anchor.getParent() && !$isRootNode(anchor)) return noFormat;
+  if (!anchor.getParent() && !$isRootNode(anchor)) {
+    return noFormat;
+  }
   const top = $isRootNode(anchor) ? null : anchor.getTopLevelElement();
   const list = $listTypeOf(anchor);
   const listNode = $getNearestNodeOfType(anchor, ListNode);
@@ -191,8 +199,9 @@ export function $readFormat(): EditorFormat {
 export function $linkAtCaret(selection: RangeSelection) {
   const { anchor } = selection;
   const link = $findMatchingParent(anchor.getNode(), $isLinkNode);
-  if (link || !selection.isCollapsed() || anchor.type !== "text" || anchor.offset !== 0)
+  if (link || !selection.isCollapsed() || anchor.type !== "text" || anchor.offset !== 0) {
     return link;
+  }
   const previous = anchor.getNode().getPreviousSibling();
   return $isLinkNode(previous) ? previous : null;
 }
@@ -202,7 +211,9 @@ function $selectionStyles(selection: RangeSelection) {
   let styles = getStyleObjectFromCSS(selection.style);
   if (!styles.color && !styles["background-color"]) {
     const anchor = selection.anchor.getNode();
-    if ($isTextNode(anchor)) styles = getStyleObjectFromCSS(anchor.getStyle());
+    if ($isTextNode(anchor)) {
+      styles = getStyleObjectFromCSS(anchor.getStyle());
+    }
   }
   return { colour: styles.color || null, background: styles["background-color"] || null };
 }
@@ -211,14 +222,18 @@ function $selectionStyles(selection: RangeSelection) {
 
 export function $createNodeSelectionWith(...nodes: LexicalNode[]) {
   const selection = $createNodeSelection();
-  for (const node of nodes) selection.add(node.getKey());
+  for (const node of nodes) {
+    selection.add(node.getKey());
+  }
   return selection;
 }
 
 /** The single node in a node selection, if it contains exactly one. */
 export function $singleSelectedNode(): LexicalNode | null {
   const selection = $getSelection();
-  if (!$isNodeSelection(selection)) return null;
+  if (!$isNodeSelection(selection)) {
+    return null;
+  }
   const nodes = selection.getNodes();
   return nodes.length === 1 ? (nodes[0] ?? null) : null;
 }
@@ -230,8 +245,12 @@ export function $isShadowRoot(node: LexicalNode | null | undefined): node is Ele
 
 /** A node that can sit at the top of the document, or the parent it needs to sit there. */
 export function $makeSafeForRoot(node: LexicalNode): LexicalNode {
-  if (($isElementNode(node) || $isDecoratorNode(node)) && !node.isParentRequired()) return node;
-  if (node.getParent()) return $wrapNodeInElement(node, () => node.createParentElementNode());
+  if (($isElementNode(node) || $isDecoratorNode(node)) && !node.isParentRequired()) {
+    return node;
+  }
+  if (node.getParent()) {
+    return $wrapNodeInElement(node, () => node.createParentElementNode());
+  }
   return node.createParentElementNode().append(node);
 }
 
@@ -245,14 +264,20 @@ export function $isAtNodeEdge(point: PointType, atStart: boolean) {
 
 /** Whether a node has nothing in it but white space and line breaks. */
 export function $isBlankNode(node: LexicalNode): boolean {
-  if (node.getTextContent().trim() !== "") return false;
-  if (!$isElementNode(node)) return true;
+  if (node.getTextContent().trim() !== "") {
+    return false;
+  }
+  if (!$isElementNode(node)) {
+    return true;
+  }
   return node.getChildren().every((child) => $isLineBreakNode(child) || $isBlankNode(child));
 }
 
 export function $trimTrailingBlankNodes(parent: ElementNode) {
   for (const child of $lastToFirstIterator(parent)) {
-    if (!$isBlankNode(child)) break;
+    if (!$isBlankNode(child)) {
+      break;
+    }
     child.remove();
   }
 }
@@ -263,8 +288,12 @@ export function $trimTrailingBlankNodes(parent: ElementNode) {
  */
 export function $isListItemEmpty(item: ListItemNode) {
   return item.getChildren().every((child) => {
-    if ($isDecoratorNode(child)) return false;
-    if ($isLineBreakNode(child)) return true;
+    if ($isDecoratorNode(child)) {
+      return false;
+    }
+    if ($isLineBreakNode(child)) {
+      return true;
+    }
     return child.getTextContent().trim() === "";
   });
 }
@@ -274,14 +303,24 @@ export function $isCursorOnLastLine(selection: RangeSelection) {
   const anchor = selection.anchor.getNode();
   const element = $isElementNode(anchor) ? anchor : anchor.getParentOrThrow();
   const children = element.getChildren();
-  if (children.length === 0) return true;
-  if (anchor.is(element) && selection.anchor.offset === children.length) return true;
-  if (anchor.is(children.at(-1))) return true;
+  if (children.length === 0) {
+    return true;
+  }
+  if (anchor.is(element) && selection.anchor.offset === children.length) {
+    return true;
+  }
+  if (anchor.is(children.at(-1))) {
+    return true;
+  }
   let lastBreak = -1;
   children.forEach((child, index) => {
-    if ($isLineBreakNode(child)) lastBreak = index;
+    if ($isLineBreakNode(child)) {
+      lastBreak = index;
+    }
   });
-  if (lastBreak === -1) return true;
+  if (lastBreak === -1) {
+    return true;
+  }
   return children.findIndex((child) => child.is(anchor)) > lastBreak;
 }
 
@@ -291,7 +330,9 @@ export function $isCursorOnLastLine(selection: RangeSelection) {
  * first.
  */
 export function $isPointOnBlockContainer(point: PointType) {
-  if (point.type !== "element") return false;
+  if (point.type !== "element") {
+    return false;
+  }
   const first = point.getNode().getFirstChild();
   return ($isElementNode(first) || $isDecoratorNode(first)) && !first.isInline();
 }
@@ -299,8 +340,12 @@ export function $isPointOnBlockContainer(point: PointType) {
 export function $normalizeBlockContainerSelection(
   selection: BaseSelection | null = $getSelection(),
 ) {
-  if (!$isRangeSelection(selection)) return false;
-  if (![selection.anchor, selection.focus].some($isPointOnBlockContainer)) return false;
+  if (!$isRangeSelection(selection)) {
+    return false;
+  }
+  if (![selection.anchor, selection.focus].some($isPointOnBlockContainer)) {
+    return false;
+  }
   $normalizeSelection(selection);
   return true;
 }
@@ -310,7 +355,9 @@ export function $textBefore(target: LexicalNode, offset: number) {
   const parts: string[] = [];
   let done = false;
   const visit = (node: LexicalNode) => {
-    if (done) return;
+    if (done) {
+      return;
+    }
     if (node.is(target)) {
       parts.push(node.getTextContent().slice(0, offset));
       done = true;
@@ -320,10 +367,13 @@ export function $textBefore(target: LexicalNode, offset: number) {
       const children = node.getChildren();
       children.forEach((child, index) => {
         visit(child);
-        if (!done && $isElementNode(child) && !child.isInline() && index < children.length - 1)
+        if (!done && $isElementNode(child) && !child.isInline() && index < children.length - 1) {
           parts.push("\n\n");
+        }
       });
-    } else parts.push(node.getTextContent());
+    } else {
+      parts.push(node.getTextContent());
+    }
   };
   visit($getRoot());
   return parts.join("");
@@ -353,10 +403,15 @@ function $blocksIn(selection: RangeSelection) {
 function $blockRunsIn(selection: RangeSelection) {
   const runs: Set<ElementNode>[] = [new Set()];
   for (const node of selection.getNodes()) {
-    if ($isRootOrShadowRoot(node)) continue;
+    if ($isRootOrShadowRoot(node)) {
+      continue;
+    }
     const block = $blockOf(node);
-    if (block) runs.at(-1)?.add(block);
-    else if (runs.at(-1)?.size) runs.push(new Set());
+    if (block) {
+      runs.at(-1)?.add(block);
+    } else if (runs.at(-1)?.size) {
+      runs.push(new Set());
+    }
   }
   return runs.filter((run) => run.size > 0).map((run) => [...run]);
 }
@@ -373,7 +428,9 @@ function $topLevelIn(selection: RangeSelection) {
   const elements = new Set<ElementNode>();
   for (const node of selection.getNodes()) {
     const top = node.getTopLevelElement();
-    if ($isElementNode(top)) elements.add(top);
+    if ($isElementNode(top)) {
+      elements.add(top);
+    }
   }
   return [...elements];
 }
@@ -381,9 +438,13 @@ function $topLevelIn(selection: RangeSelection) {
 /** Puts a node at the root when the caret is there, as in an empty document. */
 function $insertIfAtRoot(node: ElementNode) {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return false;
+  if (!$isRangeSelection(selection)) {
+    return false;
+  }
   const anchor = selection.anchor.getNode();
-  if (!$isRootOrShadowRoot(anchor)) return false;
+  if (!$isRootOrShadowRoot(anchor)) {
+    return false;
+  }
   anchor.append(node);
   node.selectEnd();
   return true;
@@ -394,11 +455,15 @@ function $insertIfAtRoot(node: ElementNode) {
  */
 function $unwrap(node: ElementNode) {
   const children = node.getChildren();
-  if (children.length === 0) node.insertBefore($createParagraphNode());
+  if (children.length === 0) {
+    node.insertBefore($createParagraphNode());
+  }
   for (const child of children) {
     if ($isTextNode(child) && child.getTextContent().trim() !== "") {
       node.insertBefore($createParagraphNode().append(child));
-    } else if (!$isLineBreakNode(child)) node.insertBefore(child);
+    } else if (!$isLineBreakNode(child)) {
+      node.insertBefore(child);
+    }
   }
   node.remove();
 }
@@ -419,13 +484,17 @@ export function $expandSelectionToLines(
   const outwardOnly = selection.isCollapsed();
   const focusBreak = $lineBreakBoundary(focusCaret, outwardOnly);
   let anchorBreak = $lineBreakBoundary(anchorCaret, outwardOnly);
-  if (focusBreak && anchorBreak && focusBreak.origin.is(anchorBreak.origin)) anchorBreak = null;
+  if (focusBreak && anchorBreak && focusBreak.origin.is(anchorBreak.origin)) {
+    anchorBreak = null;
+  }
   // The focus is split first, so the anchor's break stays where it was.
   const focusOuter = focusBreak && $splitAroundLineBreak(focusBreak);
   const anchorOuter = anchorBreak && $splitAroundLineBreak(anchorBreak);
   const start = anchorOuter?.getNextSibling() ?? fallback(selection.anchor.getNode());
   const end = focusOuter?.getPreviousSibling() ?? fallback(selection.focus.getNode());
-  if (!$isElementNode(start) || !$isElementNode(end)) return;
+  if (!$isElementNode(start) || !$isElementNode(end)) {
+    return;
+  }
   $setSelectionFromCaretRange(
     $getCaretRange(
       $normalizeCaret($getChildCaret(start, "next")),
@@ -440,17 +509,25 @@ export function $expandSelectionToLines(
  * paragraph.
  */
 function $shrinkPastBlockEdges(selection: RangeSelection) {
-  if (selection.isCollapsed()) return;
+  if (selection.isCollapsed()) {
+    return;
+  }
   const anchorBlock = selection.anchor.getNode().getTopLevelElement();
   const focusBlock = selection.focus.getNode().getTopLevelElement();
-  if (!anchorBlock || !focusBlock || anchorBlock.is(focusBlock)) return;
+  if (!anchorBlock || !focusBlock || anchorBlock.is(focusBlock)) {
+    return;
+  }
   if ($atBlockBoundary($caretFromPoint(selection.anchor, "next"), anchorBlock)) {
     const next = $elementSibling(anchorBlock, "next");
-    if (next) selection.anchor.set(next.getKey(), 0, "element");
+    if (next) {
+      selection.anchor.set(next.getKey(), 0, "element");
+    }
   }
   if ($atBlockBoundary($caretFromPoint(selection.focus, "previous"), focusBlock)) {
     const previous = $elementSibling(focusBlock, "previous");
-    if (previous) selection.focus.set(previous.getKey(), previous.getChildrenSize(), "element");
+    if (previous) {
+      selection.focus.set(previous.getKey(), previous.getChildrenSize(), "element");
+    }
   }
   $ensureForwardRangeSelection(selection);
 }
@@ -458,16 +535,21 @@ function $shrinkPastBlockEdges(selection: RangeSelection) {
 /** The nearest sibling that is an element, past decorators, which cannot take a selection. */
 function $elementSibling(block: LexicalNode, direction: CaretDirection) {
   let sibling: LexicalNode | null = block;
-  do sibling = direction === "next" ? sibling.getNextSibling() : sibling.getPreviousSibling();
-  while (sibling && !$isElementNode(sibling));
+  do {
+    sibling = direction === "next" ? sibling.getNextSibling() : sibling.getPreviousSibling();
+  } while (sibling && !$isElementNode(sibling));
   return sibling as ElementNode | null;
 }
 
 function $atBlockBoundary(caret: PointCaret<CaretDirection>, block: ElementNode) {
-  if ($isTextPointCaret(caret) && $isExtendableTextPointCaret(caret)) return false;
+  if ($isTextPointCaret(caret) && $isExtendableTextPointCaret(caret)) {
+    return false;
+  }
   let cursor: PointCaret<CaretDirection> | null = $normalizeCaret(caret);
   while (cursor && block.isParentOf(cursor.origin)) {
-    if (cursor.getNodeAtCaret()) return false;
+    if (cursor.getNodeAtCaret()) {
+      return false;
+    }
     cursor = cursor.getParentCaret();
   }
   return true;
@@ -475,7 +557,9 @@ function $atBlockBoundary(caret: PointCaret<CaretDirection>, block: ElementNode)
 
 function $lineBreakBoundary(caret: PointCaret<CaretDirection>, outwardOnly: boolean) {
   const paragraph = caret.origin.getTopLevelElement();
-  if (!paragraph || !$isParagraphNode(paragraph)) return null;
+  if (!paragraph || !$isParagraphNode(paragraph)) {
+    return null;
+  }
   const lineBreak =
     (outwardOnly ? null : $inwardEdgeLineBreak(caret, paragraph)) ??
     $outwardLineBreak(caret, paragraph);
@@ -487,16 +571,19 @@ function $inwardEdgeLineBreak(caret: PointCaret<CaretDirection>, paragraph: Elem
   if (
     ($isChildCaret(caret) && caret.origin.is(paragraph)) ||
     ($isTextPointCaret(caret) && $isExtendableTextPointCaret(caret.getFlipped()))
-  )
+  ) {
     candidate = null;
-  else if ($isSiblingCaret(caret) && caret.getParentAtCaret()?.is(paragraph)) candidate = caret;
-  else {
+  } else if ($isSiblingCaret(caret) && caret.getParentAtCaret()?.is(paragraph)) {
+    candidate = caret;
+  } else {
     const child = $childCaretAt(caret, paragraph, true);
     candidate = child
       ? ($rewindSiblingCaret(child) as SiblingCaret<LexicalNode, CaretDirection>)
       : null;
   }
-  if (!candidate || !$isLineBreakNode(candidate.origin)) return null;
+  if (!candidate || !$isLineBreakNode(candidate.origin)) {
+    return null;
+  }
   return $isLineBreakNode(candidate.getNodeAtCaret()) ? null : candidate.origin;
 }
 
@@ -504,10 +591,16 @@ function $outwardLineBreak(caret: PointCaret<CaretDirection>, paragraph: Element
   const start = caret.getParentAtCaret()?.is(paragraph)
     ? caret
     : $childCaretAt(caret, paragraph, false);
-  if (!start) return null;
+  if (!start) {
+    return null;
+  }
   for (const { origin } of start as Iterable<{ origin: LexicalNode }>) {
-    if (!origin.getParent()?.is(paragraph)) break;
-    if ($isLineBreakNode(origin)) return origin;
+    if (!origin.getParent()?.is(paragraph)) {
+      break;
+    }
+    if ($isLineBreakNode(origin)) {
+      return origin;
+    }
   }
   return null;
 }
@@ -519,7 +612,9 @@ function $outwardLineBreak(caret: PointCaret<CaretDirection>, paragraph: Element
 function $childCaretAt(caret: PointCaret<CaretDirection>, paragraph: ElementNode, atEdge: boolean) {
   let cursor: SiblingCaret<LexicalNode, CaretDirection> | null = caret.getSiblingCaret();
   while (cursor && !cursor.origin.getParent()?.is(paragraph)) {
-    if (atEdge && cursor.getNodeAtCaret()) return null;
+    if (atEdge && cursor.getNodeAtCaret()) {
+      return null;
+    }
     cursor = cursor.getParentCaret() as SiblingCaret<LexicalNode, CaretDirection> | null;
   }
   return cursor?.origin.getParent()?.is(paragraph) ? cursor : null;
@@ -540,21 +635,31 @@ function $splitAroundLineBreak(caret: SiblingCaret<LexicalNode, CaretDirection>)
 /** Splits each selected paragraph at its line breaks, one paragraph per line, as a list needs. */
 function $splitParagraphsAtLineBreaks(selection: RangeSelection) {
   for (const element of $topLevelIn(selection)) {
-    if (!$isParagraphNode(element)) continue;
+    if (!$isParagraphNode(element)) {
+      continue;
+    }
     const children = element.getChildren();
-    if (!children.some($isLineBreakNode)) continue;
+    if (!children.some($isLineBreakNode)) {
+      continue;
+    }
     const groups: LexicalNode[][] = [[]];
     for (const child of children) {
       if ($isLineBreakNode(child)) {
         groups.push([]);
         child.remove();
-      } else groups.at(-1)?.push(child);
+      } else {
+        groups.at(-1)?.push(child);
+      }
     }
     for (const group of groups) {
-      if (group.length === 0) continue;
+      if (group.length === 0) {
+        continue;
+      }
       element.insertBefore($createParagraphNode().append(...group));
     }
-    if (groups.some((group) => group.length > 0)) element.remove();
+    if (groups.some((group) => group.length > 0)) {
+      element.remove();
+    }
   }
 }
 
@@ -565,9 +670,11 @@ function $consecutive(blocks: ElementNode[]) {
   for (const block of ordered) {
     const last = groups.at(-1);
     const previous = last?.at(-1);
-    if (previous?.getParent()?.is(block.getParent()) && previous.getNextSibling()?.is(block))
+    if (previous?.getParent()?.is(block.getParent()) && previous.getNextSibling()?.is(block)) {
       last?.push(block);
-    else groups.push([block]);
+    } else {
+      groups.push([block]);
+    }
   }
   return groups;
 }
@@ -576,14 +683,18 @@ function $consecutive(blocks: ElementNode[]) {
 
 export function $setParagraph() {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return;
+  if (!$isRangeSelection(selection)) {
+    return;
+  }
   $expandSelectionToLines(selection, (node) => $getNearestBlockElementAncestorOrThrow(node));
   $setBlocksType(selection, () => $createParagraphNode());
 }
 
 export function $setHeading(tag: HeadingTagType) {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return;
+  if (!$isRangeSelection(selection)) {
+    return;
+  }
   $expandSelectionToLines(selection);
   $setBlocksType(selection, () => $createHeadingNode(tag));
 }
@@ -591,27 +702,39 @@ export function $setHeading(tag: HeadingTagType) {
 /** Removes the selection's formatting, including marks, colours, links, quotations and headings. */
 export function $clearFormatting() {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return;
+  if (!$isRangeSelection(selection)) {
+    return;
+  }
   $forEachSelectedTextNode((node) => {
     node.setFormat(0);
     node.setStyle("");
   });
   $toggleLink(null);
-  for (const node of $topLevelIn(selection).filter($isQuoteNode)) $unwrap(node);
+  for (const node of $topLevelIn(selection).filter($isQuoteNode)) {
+    $unwrap(node);
+  }
   $setBlocksType(selection, () => $createParagraphNode());
 }
 
 /** Puts a quotation around the selected blocks, or removes it when they are all quoted already. */
 export function $toggleQuote() {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return;
-  if ($insertIfAtRoot($createQuoteNode())) return;
-  const top = $topLevelIn(selection);
-  if (top.length > 0 && top.every($isQuoteNode)) {
-    for (const node of top) $unwrap(node);
+  if (!$isRangeSelection(selection)) {
     return;
   }
-  for (const node of top.filter($isQuoteNode)) $unwrap(node);
+  if ($insertIfAtRoot($createQuoteNode())) {
+    return;
+  }
+  const top = $topLevelIn(selection);
+  if (top.length > 0 && top.every($isQuoteNode)) {
+    for (const node of top) {
+      $unwrap(node);
+    }
+    return;
+  }
+  for (const node of top.filter($isQuoteNode)) {
+    $unwrap(node);
+  }
   $expandSelectionToLines(selection);
   // Each run of blocks between dividers or attachments has a quotation of its own, so a divider
   // stays where it was.
@@ -628,8 +751,12 @@ export function $toggleQuote() {
  */
 export function $toggleCode(editor: LexicalEditor) {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return;
-  if ($selectsWordsOnOneLine(selection)) return $toggleInlineCode(editor, selection);
+  if (!$isRangeSelection(selection)) {
+    return;
+  }
+  if ($selectsWordsOnOneLine(selection)) {
+    return $toggleInlineCode(editor, selection);
+  }
   $toggleCodeBlock();
 }
 
@@ -637,7 +764,9 @@ export function $toggleInlineCode(editor: LexicalEditor, selection: RangeSelecti
   if (!selection.isCollapsed()) {
     const texts = selection.getNodes().filter($isTextNode);
     // Code has one typeface, so the words lose their other formatting and become one code element.
-    if (!texts.every((node) => node.hasFormat("code"))) $stripFormatting(selection, texts);
+    if (!texts.every((node) => node.hasFormat("code"))) {
+      $stripFormatting(selection, texts);
+    }
   }
   editor.dispatchCommand(FORMAT_TEXT_COMMAND, "code");
 }
@@ -647,7 +776,9 @@ function $stripFormatting(selection: RangeSelection, texts: LexicalNode[]) {
   const start = backward ? selection.focus : selection.anchor;
   const end = backward ? selection.anchor : selection.focus;
   texts.forEach((node, index) => {
-    if (!$isTextNode(node) || node.getFormat() === 0) return;
+    if (!$isTextNode(node) || node.getFormat() === 0) {
+      return;
+    }
     const first = index === 0;
     const last = index === texts.length - 1;
     const from = first && start.type === "text" ? start.offset : 0;
@@ -658,33 +789,51 @@ function $stripFormatting(selection: RangeSelection, texts: LexicalNode[]) {
     }
     const parts = node.splitText(from, to);
     const target = from === 0 ? parts[0] : parts[1];
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     target.setFormat(0);
-    if (first && start.type === "text") start.set(target.getKey(), 0, "text");
-    if (last && end.type === "text") end.set(target.getKey(), to - from, "text");
+    if (first && start.type === "text") {
+      start.set(target.getKey(), 0, "text");
+    }
+    if (last && end.type === "text") {
+      end.set(target.getKey(), to - from, "text");
+    }
   });
 }
 
 function $selectsWordsOnOneLine(selection: RangeSelection) {
-  if (selection.isCollapsed()) return false;
+  if (selection.isCollapsed()) {
+    return false;
+  }
   const anchor = selection.anchor.getNode();
   const focus = selection.focus.getNode();
   const top = anchor.getTopLevelElement();
-  if (!top?.is(focus.getTopLevelElement())) return false;
+  if (!top?.is(focus.getTopLevelElement())) {
+    return false;
+  }
   // Anchor and focus in two blocks of one quotation are two lines.
   const anchorBlock = $isElementNode(anchor) ? anchor : anchor.getParent();
   const focusBlock = $isElementNode(focus) ? focus : focus.getParent();
-  if (anchorBlock && !anchorBlock.is(focusBlock) && !anchorBlock.is(top)) return false;
+  if (anchorBlock && !anchorBlock.is(focusBlock) && !anchorBlock.is(top)) {
+    return false;
+  }
   return !selection.getNodes().some($isLineBreakNode);
 }
 
 export function $toggleCodeBlock() {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return;
-  if ($insertIfAtRoot($createCodeNode())) return;
+  if (!$isRangeSelection(selection)) {
+    return;
+  }
+  if ($insertIfAtRoot($createCodeNode())) {
+    return;
+  }
   const blocks = $blocksIn(selection);
   if (blocks.length > 0 && blocks.every($isCodeNode)) {
-    for (const node of blocks) $unwrapCodeBlock(node as CodeNode);
+    for (const node of blocks) {
+      $unwrapCodeBlock(node as CodeNode);
+    }
     return;
   }
   $expandSelectionToLines(selection);
@@ -693,16 +842,24 @@ export function $toggleCodeBlock() {
   let code: CodeNode | null = null;
   for (const elements of $blockRunsIn(selection).map($outermost)) {
     const last = elements.at(-1);
-    if (!last) continue;
+    if (!last) {
+      continue;
+    }
     const block = $createCodeNode();
     last.insertAfter(block);
     // The lines become the code's text, with a line break between blocks.
     const lines = elements.map((element) => element.getTextContent());
     lines.forEach((line, index) => {
-      if (index > 0) block.append($createLineBreakNode());
-      if (line) block.append($createTextNode(line));
+      if (index > 0) {
+        block.append($createLineBreakNode());
+      }
+      if (line) {
+        block.append($createTextNode(line));
+      }
     });
-    for (const element of elements) element.remove();
+    for (const element of elements) {
+      element.remove();
+    }
     code = block;
   }
   code?.selectEnd();
@@ -712,7 +869,9 @@ function $unwrapCodeBlock(code: CodeNode) {
   const lines = code.getTextContent().split("\n");
   for (const line of lines) {
     const paragraph = $createParagraphNode();
-    if (line) paragraph.append($createTextNode(line));
+    if (line) {
+      paragraph.append($createTextNode(line));
+    }
     code.insertBefore(paragraph);
   }
   code.remove();
@@ -728,20 +887,26 @@ const listCommands = {
 /** Makes a list of the kind, or removes it when the selection is in a list of that kind already. */
 export function $toggleList(editor: LexicalEditor, type: ListType) {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return;
+  if (!$isRangeSelection(selection)) {
+    return;
+  }
   const anchor = selection.anchor.getNode();
   if ($getNearestNodeOfType(anchor, ListItemNode) && $listTypeOf(anchor) === type) {
     $setParagraph();
     return;
   }
   if ($getNearestNodeOfType(anchor, QuoteNode)) {
-    for (const group of $consecutive($quotedBlocks(selection))) $wrapInList(group, type);
+    for (const group of $consecutive($quotedBlocks(selection))) {
+      $wrapInList(group, type);
+    }
     return;
   }
   if (!$getNearestNodeOfType(anchor, ListItemNode)) {
     $expandSelectionToLines(selection);
     const current = $getSelection();
-    if ($isRangeSelection(current)) $splitParagraphsAtLineBreaks(current);
+    if ($isRangeSelection(current)) {
+      $splitParagraphsAtLineBreaks(current);
+    }
   }
   editor.dispatchCommand(listCommands[type], undefined);
 }
@@ -755,11 +920,13 @@ function $wrapInList(blocks: ElementNode[], type: ListType) {
   blocks[0]?.insertBefore(list);
   for (const block of blocks) {
     const item = $createListItemNode();
-    if ($isListNode(block))
+    if ($isListNode(block)) {
       item.append(
         ...block.getChildren().flatMap((each) => ($isElementNode(each) ? each.getChildren() : [])),
       );
-    else item.append(...block.getChildren());
+    } else {
+      item.append(...block.getChildren());
+    }
     list.append(item);
     block.remove();
   }
@@ -771,7 +938,9 @@ function $wrapInList(blocks: ElementNode[], type: ListType) {
  */
 export function $insertLink(url: string) {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return;
+  if (!$isRangeSelection(selection)) {
+    return;
+  }
   const link = $linkAtCaret(selection);
   if (selection.isCollapsed() && !link) {
     selection.insertNodes([$createAutoLinkNode(url).append($createTextNode(url))]);
@@ -788,10 +957,14 @@ export function $insertLink(url: string) {
 
 export function $removeLink() {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return;
+  if (!$isRangeSelection(selection)) {
+    return;
+  }
   const link = $linkAtCaret(selection);
   if (selection.isCollapsed() && link) {
-    for (const child of link.getChildren()) link.insertBefore(child);
+    for (const child of link.getChildren()) {
+      link.insertBefore(child);
+    }
     link.remove();
     return;
   }
@@ -804,7 +977,9 @@ export function $toggleColours(styles: {
   "background-color"?: string | null;
 }) {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return;
+  if (!$isRangeSelection(selection)) {
+    return;
+  }
   const patch: Record<string, string | null> = {};
   for (const [property, value] of Object.entries(styles)) {
     const old = $getSelectionStyleValueForProperty(selection, property, "\u0000");
@@ -825,18 +1000,23 @@ export function $toggleColours(styles: {
  */
 export function $insertAtCursor(nodes: LexicalNode[]) {
   let selection = $getSelection();
-  if (!selection || ($isNodeSelection(selection) && selection.getNodes().length === 0))
+  if (!selection || ($isNodeSelection(selection) && selection.getNodes().length === 0)) {
     selection = $getRoot().selectEnd();
+  }
   if ($isNodeSelection(selection)) {
     let last = selection.getNodes().at(-1);
     for (const node of nodes) {
-      if (!last) break;
+      if (!last) {
+        break;
+      }
       const placed = last.is(last.getTopLevelElement()) ? $makeSafeForRoot(node) : node;
       last = last.insertAfter(placed);
     }
     return;
   }
-  if (!$isRangeSelection(selection)) return;
+  if (!$isRangeSelection(selection)) {
+    return;
+  }
   const anchor = selection.anchor.getNode();
   if ($isShadowRoot(anchor)) {
     const paragraph = $createParagraphNode();
@@ -846,22 +1026,29 @@ export function $insertAtCursor(nodes: LexicalNode[]) {
   }
   const code = $getNearestNodeOfType(anchor, CodeNode);
   if (code) {
-    if (!selection.isCollapsed()) selection.removeText();
+    if (!selection.isCollapsed()) {
+      selection.removeText();
+    }
     const text: LexicalNode[] = nodes.filter((node) => $isTextNode(node) || $isLineBreakNode(node));
     const rest = nodes.filter((node) => !text.includes(node));
     if (text.length) {
       const current = $getSelection();
-      if ($isRangeSelection(current))
+      if ($isRangeSelection(current)) {
         current.insertNodes(
           text.map(
             (node): LexicalNode =>
               $isTextNode(node) ? $createTextNode(node.getTextContent()) : node,
           ),
         );
+      }
     }
     let previous: LexicalNode = code;
-    for (const node of rest) previous = previous.insertAfter($makeSafeForRoot(node));
-    if (rest.length) previous.selectEnd();
+    for (const node of rest) {
+      previous = previous.insertAfter($makeSafeForRoot(node));
+    }
+    if (rest.length) {
+      previous.selectEnd();
+    }
     return;
   }
   const item = $getNearestNodeOfType(anchor, ListItemNode);
@@ -870,7 +1057,9 @@ export function $insertAtCursor(nodes: LexicalNode[]) {
     return;
   }
   $normalizeBlockContainerSelection(selection);
-  if (!$insertBesideNestedBlock(selection, nodes)) selection.insertNodes(nodes);
+  if (!$insertBesideNestedBlock(selection, nodes)) {
+    selection.insertNodes(nodes);
+  }
 }
 
 /**
@@ -884,12 +1073,16 @@ export function $insertAtCursor(nodes: LexicalNode[]) {
  * table cell's paragraph are left to Lexical, which keeps blocks whole there. @internal
  */
 export function $insertBesideNestedBlock(selection: RangeSelection, nodes: LexicalNode[]) {
-  if (!$nestedBlockAt(selection)) return false;
+  if (!$nestedBlockAt(selection)) {
+    return false;
+  }
   if (!nodes.some($isBlock)) {
     selection.insertNodes(nodes);
     return true;
   }
-  if (!selection.isCollapsed()) selection.removeText();
+  if (!selection.isCollapsed()) {
+    selection.removeText();
+  }
   const target = $nestedBlockAt(selection);
   if (!target) {
     selection.insertNodes(nodes);
@@ -906,20 +1099,28 @@ export function $insertBesideNestedBlock(selection: RangeSelection, nodes: Lexic
     rest.shift();
   }
   let previous: LexicalNode = target;
-  for (const block of rest) previous = previous.insertAfter(block);
+  for (const block of rest) {
+    previous = previous.insertAfter(block);
+  }
   // A list, a table or a quotation put in last stays whole, and the words after the caret stay in
   // a line of their own after it. With no words after the caret, there is no line.
   const lastLine = $holdsLine(last) && end ? $blockOf(end) : null;
   if (trailing && lastLine) {
     lastLine.append(...trailing.getChildren());
     trailing.remove();
-  } else if (trailing?.isEmpty()) trailing.remove();
-  if (target.isEmpty()) target.remove();
+  } else if (trailing?.isEmpty()) {
+    trailing.remove();
+  }
+  if (target.isEmpty()) {
+    target.remove();
+  }
   end?.selectEnd();
   // A line break just before the caret parted the words on each side of it. The words after the
   // caret have moved on, so the break would only leave a blank line.
   const lastChild = target.isAttached() ? target.getLastChild() : null;
-  if ($isLineBreakNode(lastChild) && !lastLine?.is(target)) lastChild.remove();
+  if ($isLineBreakNode(lastChild) && !lastLine?.is(target)) {
+    lastChild.remove();
+  }
   return true;
 }
 
@@ -931,13 +1132,17 @@ function $isBlock(node: LexicalNode) {
 function $nestedBlockAt(selection: RangeSelection) {
   const block = $blockOf(selection.anchor.getNode());
   const parent = block?.getParent();
-  if (!block || block.isParentRequired() || !parent || $isRootOrShadowRoot(parent)) return null;
+  if (!block || block.isParentRequired() || !parent || $isRootOrShadowRoot(parent)) {
+    return null;
+  }
   return block;
 }
 
 /** Whether a node is a block of words, such as a paragraph or a heading, and not of other blocks. */
 function $holdsLine(node: LexicalNode | undefined): node is ElementNode {
-  if (!$isElementNode(node) || node.isInline() || $isRootOrShadowRoot(node)) return false;
+  if (!$isElementNode(node) || node.isInline() || $isRootOrShadowRoot(node)) {
+    return false;
+  }
   const child = node.getFirstChild();
   return child === null || $isTextNode(child) || $isLineBreakNode(child) || child.isInline();
 }
@@ -962,7 +1167,9 @@ function $asBlocks(nodes: LexicalNode[]) {
 }
 
 function $insertAroundList(selection: RangeSelection, nodes: LexicalNode[]) {
-  if (!selection.isCollapsed()) selection.removeText();
+  if (!selection.isCollapsed()) {
+    selection.removeText();
+  }
   const anchor = selection.anchor.getNode();
   const outer = [anchor, ...anchor.getParents()].reverse().find($isListNode);
   if (!outer) {
@@ -976,12 +1183,22 @@ function $insertAroundList(selection: RangeSelection, nodes: LexicalNode[]) {
   // stays in the list, and the block goes after it.
   const after = top && $isBlankNode(top) ? top.getPreviousSibling() : top;
   let index = selection.anchor.offset;
-  if (top) index = after ? after.getIndexWithinParent() + 1 : 0;
+  if (top) {
+    index = after ? after.getIndexWithinParent() + 1 : 0;
+  }
   const [before, rest] = $splitList(outer, index);
-  if (top && $isBlankNode(top)) top.remove();
+  if (top && $isBlankNode(top)) {
+    top.remove();
+  }
   let previous: LexicalNode = before ?? rest;
-  for (const node of nodes) previous = previous.insertAfter(node);
-  for (const half of [before, rest]) if (half) $removeEmptyLists(half);
+  for (const node of nodes) {
+    previous = previous.insertAfter(node);
+  }
+  for (const half of [before, rest]) {
+    if (half) {
+      $removeEmptyLists(half);
+    }
+  }
   nodes.at(-1)?.selectNext();
 }
 
@@ -993,14 +1210,21 @@ function $insertAroundList(selection: RangeSelection, nodes: LexicalNode[]) {
  */
 function $splitList(list: ElementNode, index: number): [ElementNode | null, ElementNode] {
   const parent = list.getParent();
-  if (index < list.getChildrenSize() || !parent || $isRootOrShadowRoot(parent))
+  if (index < list.getChildrenSize() || !parent || $isRootOrShadowRoot(parent)) {
     return $splitNode(list, index);
+  }
   return $splitList(parent, list.getIndexWithinParent() + 1);
 }
 
 /** Removes the lists a split left empty, and the quotations they leave empty. */
 function $removeEmptyLists(node: LexicalNode) {
-  if (!$isElementNode(node)) return;
-  for (const child of node.getChildren()) $removeEmptyLists(child);
-  if (($isListNode(node) || $isQuoteNode(node)) && node.isEmpty()) node.remove();
+  if (!$isElementNode(node)) {
+    return;
+  }
+  for (const child of node.getChildren()) {
+    $removeEmptyLists(child);
+  }
+  if (($isListNode(node) || $isQuoteNode(node)) && node.isEmpty()) {
+    node.remove();
+  }
 }

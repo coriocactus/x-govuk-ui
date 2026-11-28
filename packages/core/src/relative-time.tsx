@@ -44,8 +44,9 @@ export const defaultRelativeTimeLabels: RelativeTimeLabels = {
   relative: (date, now) => {
     const gap = date.getTime() - now.getTime();
     for (const [unit, size] of units) {
-      if (Math.abs(gap) >= size)
+      if (Math.abs(gap) >= size) {
         return english.format(Math.sign(gap) * Math.round(Math.abs(gap) / size), unit);
+      }
     }
     return "just now";
   },
@@ -67,15 +68,21 @@ const minute = () => Math.floor(Date.now() / MINUTE);
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 const tick = () => {
-  for (const listener of listeners) listener();
+  for (const listener of listeners) {
+    listener();
+  }
   timer = setTimeout(tick, MINUTE - (Date.now() % MINUTE));
 };
 const subscribe = (listener: () => void) => {
-  if (listeners.size === 0) timer = setTimeout(tick, MINUTE - (Date.now() % MINUTE));
+  if (listeners.size === 0) {
+    timer = setTimeout(tick, MINUTE - (Date.now() % MINUTE));
+  }
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
-    if (listeners.size === 0) clearTimeout(timer);
+    if (listeners.size === 0) {
+      clearTimeout(timer);
+    }
   };
 };
 

@@ -58,9 +58,13 @@ const CLEAR = 8;
  */
 function scrollerOf(element: HTMLElement) {
   for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-    if (parent === document.body) break;
+    if (parent === document.body) {
+      break;
+    }
     const { overflowY } = getComputedStyle(parent);
-    if (overflowY !== "visible" && overflowY !== "clip") return parent;
+    if (overflowY !== "visible" && overflowY !== "clip") {
+      return parent;
+    }
   }
   return document.documentElement;
 }
@@ -108,7 +112,9 @@ export function SelectionBar({
   // how tall the bar is too, and its rows do the same.
   useLayoutEffect(() => {
     const element = bar.current;
-    if (!shown || !element) return;
+    if (!shown || !element) {
+      return;
+    }
     const scroller = scrollerOf(element);
     const own = scroller.style.scrollPaddingBottom;
     const fit = () => {
@@ -128,8 +134,12 @@ export function SelectionBar({
   // in it. A popup that closes then gives focus back to its trigger, which has gone from view and
   // takes none. Focus goes back to where it came from instead, before the popup closes.
   useLayoutEffect(() => {
-    if (shown || !within.current) return;
-    if (before.current?.isConnected) before.current.focus({ preventScroll: true });
+    if (shown || !within.current) {
+      return;
+    }
+    if (before.current?.isConnected) {
+      before.current.focus({ preventScroll: true });
+    }
   }, [shown]);
   return (
     <>
@@ -146,14 +156,18 @@ export function SelectionBar({
         hidden={!shown}
         onFocus={both(onFocus, (event) => {
           const from = event.relatedTarget;
-          if (!within.current && from instanceof HTMLElement) before.current = from;
+          if (!within.current && from instanceof HTMLElement) {
+            before.current = from;
+          }
           within.current = true;
           leaving.current = false;
         })}
         onBlur={both(onBlur, () => {
           leaving.current = true;
           queueMicrotask(() => {
-            if (!leaving.current) return;
+            if (!leaving.current) {
+              return;
+            }
             within.current = false;
             leaving.current = false;
           });

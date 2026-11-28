@@ -48,7 +48,9 @@ export function PreviewStage({ name, args, generation, muted, children, ref }: P
     // The stage sits in the preview's Scroll area, whose viewport is the preview's visible height.
     const frame = element?.closest<HTMLElement>(".x-govuk-ui-scroll-area-viewport");
     const example = element?.firstElementChild;
-    if (!element || !frame || !(example instanceof HTMLElement)) return;
+    if (!element || !frame || !(example instanceof HTMLElement)) {
+      return;
+    }
     if (anchor === "bottom") {
       const settle = () => {
         // Centred, unless that would leave too little space above for the example to grow into,
@@ -71,7 +73,9 @@ export function PreviewStage({ name, args, generation, muted, children, ref }: P
         element.style.removeProperty("--anchor-bottom");
       };
     }
-    if (anchor !== "top") return;
+    if (anchor !== "top") {
+      return;
+    }
     const settle = () => {
       // Centred, unless that would leave too little space beneath for the example to grow into.
       const below = Number.parseFloat(getComputedStyle(element).paddingBottom) || 0;

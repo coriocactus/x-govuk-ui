@@ -60,8 +60,9 @@ test("a chart set out from its parts keeps their order and its name, and Rechart
   await playground.set("parts", false);
   await playground.set("type", "Pie");
   await playground.set("direct", true);
-  for (const name of ["wrapper", "surface", "sector", "pie-label-text"])
+  for (const name of ["wrapper", "surface", "sector", "pie-label-text"]) {
     await expect(frame.locator(`.x-govuk-ui-chart .recharts-${name}`).first()).toBeAttached();
+  }
   const sector = (await frame.locator(".recharts-sector").first().boundingBox())!;
   await page.mouse.move(sector.x + sector.width / 2, sector.y + sector.height / 2);
   await expect(frame.locator(".recharts-tooltip-wrapper .x-govuk-ui-chart-tooltip")).toBeVisible();
@@ -298,9 +299,13 @@ test("a brush shows part of a long chart, a category at a time from the keyboard
   await frame.getByText("Show the figures as a table").click();
   await expect(frame.getByRole("row", { name: /^Jan/u })).toBeVisible();
   // The first handle stops a month short of the last.
-  for (let step = 0; step < 12; step++) await page.keyboard.press("ArrowLeft");
+  for (let step = 0; step < 12; step++) {
+    await page.keyboard.press("ArrowLeft");
+  }
   await first.focus();
-  for (let step = 0; step < 12; step++) await page.keyboard.press("ArrowRight");
+  for (let step = 0; step < 12; step++) {
+    await page.keyboard.press("ArrowRight");
+  }
   const ends = [
     await first.getAttribute("aria-valuetext"),
     await last.getAttribute("aria-valuetext"),

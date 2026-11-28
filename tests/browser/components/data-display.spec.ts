@@ -151,7 +151,9 @@ test("a data table's rows scroll between its headings and its foot, with the scr
   await page.keyboard.press(tab);
   await expect(rows.nth(8).getByRole("checkbox")).toBeFocused();
   await expect.poll(clear).toBe(true);
-  for (let step = 0; step < 8; step++) await page.keyboard.press(`Shift+${tab}`);
+  for (let step = 0; step < 8; step++) {
+    await page.keyboard.press(`Shift+${tab}`);
+  }
   await expect(rows.nth(0).getByRole("checkbox")).toBeFocused();
   await expect.poll(clear).toBe(true);
   // A thousand rows scroll in the same box.
@@ -195,7 +197,9 @@ test("a grouped table folds its bands, and gives way step by step as it narrows"
   await narrow.focus();
   await page.keyboard.press("Home");
   await expect(frame.locator(".x-govuk-ui-grouped-table")).toHaveAttribute("data-step", "tight");
-  for (const each of bands.slice(0, 2)) await each.click();
+  for (const each of bands.slice(0, 2)) {
+    await each.click();
+  }
   await expect(frame.locator(".x-govuk-ui-grouped-table-row")).toHaveCount(0);
   await narrow.focus();
   await page.keyboard.press("End");
@@ -215,7 +219,9 @@ test("a grouped table folds its bands, and gives way step by step as it narrows"
       }),
     )
     .toBe(true);
-  for (const each of bands.slice(1)) await each.click();
+  for (const each of bands.slice(1)) {
+    await each.click();
+  }
   // Narrowing the table leaves the area out, then the changes join each title, the dates join the
   // people, and past the last step the groups scroll. No title is ever cut short or wrapped.
   const table = frame.locator(".x-govuk-ui-grouped-table");
@@ -223,10 +229,14 @@ test("a grouped table folds its bands, and gives way step by step as it narrows"
   await expect(table).toHaveAttribute("data-step", "full");
   const handle = frame.getByRole("separator", { name: "Width of the table" });
   await handle.focus();
-  for (let press = 0; press < 2; press++) await page.keyboard.press("Shift+ArrowLeft");
+  for (let press = 0; press < 2; press++) {
+    await page.keyboard.press("Shift+ArrowLeft");
+  }
   await expect(table).toHaveAttribute("data-step", "drop");
   await expect(frame.getByText("Payments", { exact: true })).toHaveCount(0);
-  for (let press = 0; press < 6; press++) await page.keyboard.press("Shift+ArrowLeft");
+  for (let press = 0; press < 6; press++) {
+    await page.keyboard.press("Shift+ArrowLeft");
+  }
   await expect(table).toHaveAttribute("data-step", "tight");
   await expect(
     frame.locator('.x-govuk-ui-grouped-table-cell[data-place="inline"]').first(),
@@ -254,8 +264,9 @@ test("a grouped table folds its bands, and gives way step by step as it narrows"
   const grip = (await handle.boundingBox())!;
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
   await page.mouse.down();
-  for (let step = 1; step <= 30; step++)
+  for (let step = 1; step <= 30; step++) {
     await page.mouse.move(grip.x + grip.width / 2 - step * 12, grip.y + grip.height / 2);
+  }
   await page.mouse.up();
   await expect(table).toHaveAttribute("data-step", "tight");
   expect(await page.evaluate(() => (window as unknown as { loops: string[] }).loops.length)).toBe(
@@ -476,8 +487,9 @@ test("a timeline highlights a run of events, loads earlier ones beneath and take
   // whole way to the foot of the plain event. The rail above the highlighted tick is blue, and the
   // last dash runs into it. The test highlights the fifth event alone, as a service may.
   await items.evaluateAll((all) => {
-    for (const [index, item] of all.entries())
+    for (const [index, item] of all.entries()) {
       item.toggleAttribute("data-highlighted", index === 4);
+    }
   });
   const join = await items.evaluateAll((all) => {
     const [plain, highlighted] = [all[3], all[4]];

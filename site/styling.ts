@@ -75,15 +75,21 @@ function skip(code: string, at: number): number {
   }
   if (char === '"' || char === "'") {
     let index = at + 1;
-    while (index < code.length && code[index] !== char) index += code[index] === "\\" ? 2 : 1;
+    while (index < code.length && code[index] !== char) {
+      index += code[index] === "\\" ? 2 : 1;
+    }
     return index + 1;
   }
   if (char === "`") {
     let index = at + 1;
     while (index < code.length && code[index] !== "`") {
-      if (code[index] === "\\") index += 2;
-      else if (code[index] === "$" && code[index + 1] === "{") index = close(code, index + 1) + 1;
-      else index += 1;
+      if (code[index] === "\\") {
+        index += 2;
+      } else if (code[index] === "$" && code[index + 1] === "{") {
+        index = close(code, index + 1) + 1;
+      } else {
+        index += 1;
+      }
     }
     return index + 1;
   }
@@ -101,7 +107,9 @@ function withoutComments(code: string) {
       kept += code[index];
       index += 1;
     } else {
-      if (!comment) kept += code.slice(index, end);
+      if (!comment) {
+        kept += code.slice(index, end);
+      }
       index = end;
     }
   }
@@ -124,8 +132,11 @@ function varsIn(value: string): [string, string | undefined][] {
     let depth = 0;
     const start = at + 1;
     for (; at < value.length; at++) {
-      if (value[at] === "(") depth++;
-      else if (value[at] === ")" && depth-- === 0) break;
+      if (value[at] === "(") {
+        depth++;
+      } else if (value[at] === ")" && depth-- === 0) {
+        break;
+      }
     }
     found.push([name, value.slice(start, at).trim()]);
   }
@@ -144,8 +155,11 @@ function close(code: string, at: number): number {
       continue;
     }
     const char = code[index] ?? "";
-    if (pairs[char]) stack.push(pairs[char]);
-    else if (char === stack.at(-1)) stack.pop();
+    if (pairs[char]) {
+      stack.push(pairs[char]);
+    } else if (char === stack.at(-1)) {
+      stack.pop();
+    }
     index += 1;
   }
   return index - 1;
@@ -180,10 +194,15 @@ function tags(body: string): Tag[] {
     let index = (start.index ?? 0) + start[0].length;
     while (index < body.length && body[index] !== ">") {
       const skipped = skip(body, index);
-      if (skipped !== index) index = skipped;
-      else if (body[index] === "{") index = close(body, index) + 1;
-      else if (body[index] === "<" || body[index] === ";") break;
-      else index += 1;
+      if (skipped !== index) {
+        index = skipped;
+      } else if (body[index] === "{") {
+        index = close(body, index) + 1;
+      } else if (body[index] === "<" || body[index] === ";") {
+        break;
+      } else {
+        index += 1;
+      }
     }
     const tag = body.slice(start.index, index);
     const className = /\bclassName=(?<value>\{[\s\S]*|"[^"]*")/u.exec(tag)?.groups?.value ?? "";
@@ -232,15 +251,18 @@ async function readSources(): Promise<Source[]> {
     const code = withoutComments(await Bun.file(index).text());
     for (const { groups } of code.matchAll(
       /export\s*\{(?<names>[^}]*)\}\s*from\s*"\.\/(?<file>[\w-]+)"/gu,
-    ))
-      for (const name of (groups!.names ?? "").split(","))
-        if (!/^\s*type\s/u.test(name) && name.trim())
+    )) {
+      for (const name of (groups!.names ?? "").split(",")) {
+        if (!/^\s*type\s/u.test(name) && name.trim()) {
           published.add(
             `${folder}/${groups!.file}.tsx:${name
               .trim()
               .split(/\s+as\s+/u)
               .at(-1)}`,
           );
+        }
+      }
+    }
   }
   return Promise.all(
     files.map(async (file) => {
@@ -281,7 +303,9 @@ function resolve(
   visited = new Set<Source["functions"]>(),
 ): { classes: string[]; inner: string[] } {
   const own = functions.get(name);
-  if (!own || seen.has(name)) return { classes: [], inner: [] };
+  if (!own || seen.has(name)) {
+    return { classes: [], inner: [] };
+  }
   seen.add(name);
   visited.add(functions);
   const found = tags(own.body);
@@ -289,22 +313,32 @@ function resolve(
   let classes = root?.classes ?? [];
   const inner = found.flatMap((tag) => (tag === root ? [] : tag.classes));
   for (const tag of found) {
-    if (tag.name === name) continue;
+    if (tag.name === name) {
+      continue;
+    }
     const local = functions.has(tag.name);
     const home = local ? functions : parts.get(tag.name);
-    if (!home) continue;
+    if (!home) {
+      continue;
+    }
     const inside = !home.get(tag.name)?.exported;
     // Only what is inside the part says where its data attributes come from.
     const rendered = resolve(home, tag.name, parts, new Set(seen), inside ? visited : new Set());
     if (!classes.length && tag.passes && rendered.classes.length) {
       classes = rendered.classes;
-      if (local || inside) inner.push(...rendered.inner);
+      if (local || inside) {
+        inner.push(...rendered.inner);
+      }
     } else if (tag === root && tag.passes) {
       // A root that is another part, given the props passed on and classes of its own, renders the
       // other part's root with both, as a Chart's figure is a Figure.
       classes = [...new Set([...classes, ...rendered.classes])];
-      if (local || inside) inner.push(...rendered.inner);
-    } else if (inside) inner.push(...rendered.classes, ...rendered.inner);
+      if (local || inside) {
+        inner.push(...rendered.inner);
+      }
+    } else if (inside) {
+      inner.push(...rendered.classes, ...rendered.inner);
+    }
   }
   return { classes, inner: [...new Set(inner)].filter((value) => !classes.includes(value)) };
 }
@@ -320,12 +354,16 @@ function rules(css: string, file: string): Rule[] {
   let index = 0;
   while (index < text.length) {
     const open = text.indexOf("{", index);
-    if (open === -1) break;
+    if (open === -1) {
+      break;
+    }
     const prelude = text.slice(index, open).trim();
     const end = close(text, open);
     const block = text.slice(open + 1, end);
     if (prelude.startsWith("@")) {
-      if (!/^@(?:keyframes|font-face|property)/u.test(prelude)) found.push(...rules(block, file));
+      if (!/^@(?:keyframes|font-face|property)/u.test(prelude)) {
+        found.push(...rules(block, file));
+      }
     } else if (prelude) {
       found.push({
         selectors: split(prelude, ","),
@@ -350,10 +388,13 @@ function split(text: string, separator: string): string[] {
   let from = 0;
   for (let index = 0; index < text.length; index++) {
     const char = text[index];
-    if (char === '"' || char === "'") index = skip(text, index) - 1;
-    else if (char === "(" || char === "[") depth += 1;
-    else if (char === ")" || char === "]") depth -= 1;
-    else if (char === separator && depth === 0) {
+    if (char === '"' || char === "'") {
+      index = skip(text, index) - 1;
+    } else if (char === "(" || char === "[") {
+      depth += 1;
+    } else if (char === ")" || char === "]") {
+      depth -= 1;
+    } else if (char === separator && depth === 0) {
       parts.push(text.slice(from, index).trim());
       from = index + 1;
     }
@@ -372,10 +413,13 @@ function compounds(selector: string) {
   let from = 0;
   for (let index = 0; index < selector.length; index++) {
     const char = selector[index] ?? "";
-    if (char === '"' || char === "'") index = skip(selector, index) - 1;
-    else if (char === "(" || char === "[") depth += 1;
-    else if (char === ")" || char === "]") depth -= 1;
-    else if (depth === 0 && /[\s>+~]/u.test(char)) {
+    if (char === '"' || char === "'") {
+      index = skip(selector, index) - 1;
+    } else if (char === "(" || char === "[") {
+      depth += 1;
+    } else if (char === ")" || char === "]") {
+      depth -= 1;
+    } else if (depth === 0 && /[\s>+~]/u.test(char)) {
       list.push(selector.slice(from, index));
       from = index + 1;
     }
@@ -454,13 +498,16 @@ export async function stylingContracts(): Promise<Record<ComponentName, StylingC
   const flat = (name: string) => name.toLowerCase().replaceAll("-", "");
   const exportOf = new Map<ComponentName, string>();
   const fileOf = new Map<ComponentName, string>();
-  for (const component of componentNames)
-    for (const { file, functions } of sources)
-      for (const [name, { exported }] of functions)
+  for (const component of componentNames) {
+    for (const { file, functions } of sources) {
+      for (const [name, { exported }] of functions) {
         if (exported && flat(name) === flat(component)) {
           exportOf.set(component, name);
           fileOf.set(component, file);
         }
+      }
+    }
+  }
   // A part belongs to the component whose name starts its own, the longest such name, as
   // InputOTPSlot belongs to InputOTP, not Input. A part with no such name, such as Label or
   // MenuItem, belongs to the components of its own file, or those of them whose examples use it,
@@ -492,12 +539,18 @@ export async function stylingContracts(): Promise<Record<ComponentName, StylingC
     const named = componentNames
       .filter((component) => part.startsWith(exportOf.get(component) ?? "\0"))
       .sort((a, b) => (exportOf.get(b)?.length ?? 0) - (exportOf.get(a)?.length ?? 0));
-    if (named[0]) return [named[0]];
+    if (named[0]) {
+      return [named[0]];
+    }
     const using = (list: readonly ComponentName[]) =>
       list.filter((component) => examples.get(component)?.has(part));
     const housed = componentNames.filter((component) => fileOf.get(component) === file);
-    if (housed.length === 1) return housed;
-    if (housed.length) return using(housed).length ? using(housed) : housed;
+    if (housed.length === 1) {
+      return housed;
+    }
+    if (housed.length) {
+      return using(housed).length ? using(housed) : housed;
+    }
     return using(componentNames);
   };
   const owners = (part: string, file: string) => [
@@ -524,9 +577,11 @@ export async function stylingContracts(): Promise<Record<ComponentName, StylingC
     contracts[component] = emptyContract();
     files.set(component, new Set());
   }
-  for (const { file, functions } of sources)
+  for (const { file, functions } of sources) {
     for (const [name, { exported }] of functions) {
-      if (!exported) continue;
+      if (!exported) {
+        continue;
+      }
       const visited = new Set<Source["functions"]>();
       const { classes, inner } = resolve(functions, name, parts, new Set(), visited);
       for (const component of owners(name, file)) {
@@ -535,9 +590,12 @@ export async function stylingContracts(): Promise<Record<ComponentName, StylingC
           continue;
         }
         contracts[component].parts.push({ name, classes, inner });
-        for (const read of visited) files.get(component)?.add(fileOfFunctions.get(read) ?? file);
+        for (const read of visited) {
+          files.get(component)?.add(fileOfFunctions.get(read) ?? file);
+        }
       }
     }
+  }
   // An element inside a part that is another component's, such as a Visually hidden, is that
   // component's to describe.
   for (const component of componentNames) {
@@ -546,8 +604,9 @@ export async function stylingContracts(): Promise<Record<ComponentName, StylingC
         other === component ? [] : contracts[other].parts.flatMap((part) => part.classes),
       ),
     );
-    for (const part of contracts[component].parts)
+    for (const part of contracts[component].parts) {
       part.inner = part.inner.filter((name) => !others.has(name));
+    }
   }
 
   for (const component of componentNames) {
@@ -571,42 +630,65 @@ export async function stylingContracts(): Promise<Record<ComponentName, StylingC
     // or else where it is declared anywhere, such as on the page's root.
     const read = new Map<string, string | undefined>();
     const declared = new Map<string, { value: string; classes: string[]; depth: number }>();
-    for (const rule of allRules)
+    for (const rule of allRules) {
       for (const selector of rule.selectors) {
         const parts = compounds(selector);
         // A rule that names another component's class, such as one for a Button in a Chat input,
         // belongs to that component, and is about how the two go together.
-        if (parts.some((part) => part.classes.some((name) => !mine(name)))) continue;
+        if (parts.some((part) => part.classes.some((name) => !mine(name)))) {
+          continue;
+        }
         for (const part of parts) {
           const classes = part.classes.filter(mine);
-          if (!classes.length) continue;
+          if (!classes.length) {
+            continue;
+          }
           for (const { name, value } of part.data) {
-            if (name === "data-theme") continue;
+            if (name === "data-theme") {
+              continue;
+            }
             const state = states.get(name) ?? {
               attribute: name,
               values: [],
               classes: [],
               by: ours.has(name) ? "x-govuk-ui" : "Base UI",
             };
-            if (value !== undefined && !state.values.includes(value)) state.values.push(value);
-            for (const name of classes) if (!state.classes.includes(name)) state.classes.push(name);
+            if (value !== undefined && !state.values.includes(value)) {
+              state.values.push(value);
+            }
+            for (const name of classes) {
+              if (!state.classes.includes(name)) {
+                state.classes.push(name);
+              }
+            }
             states.set(name, state);
           }
         }
         const classes = parts.at(-1)?.classes.filter(mine) ?? [];
-        if (!classes.length) continue;
+        if (!classes.length) {
+          continue;
+        }
         for (const [property, value] of rule.declarations) {
-          for (const [used, fallback] of varsIn(value))
-            if (!read.get(used)) read.set(used, fallback);
-          if (!property.startsWith("--x-govuk-ui-")) continue;
+          for (const [used, fallback] of varsIn(value)) {
+            if (!read.get(used)) {
+              read.set(used, fallback);
+            }
+          }
+          if (!property.startsWith("--x-govuk-ui-")) {
+            continue;
+          }
           const known = declared.get(property);
-          if (!known || parts.length < known.depth)
+          if (!known || parts.length < known.depth) {
             declared.set(property, { value, classes, depth: parts.length });
+          }
         }
       }
+    }
     const properties: StylingProperty[] = [];
     for (const [name, fallback] of read) {
-      if (tokens.has(name)) continue;
+      if (tokens.has(name)) {
+        continue;
+      }
       const own = declared.get(name);
       const anywhere = allRules
         .flatMap((rule) =>

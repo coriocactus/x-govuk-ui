@@ -37,25 +37,33 @@ const found = new Map<string, string[]>();
 const note = (address: string, where: string) =>
   found.set(address, [...(found.get(address) ?? []), where]);
 
-for (const pattern of sources)
+for (const pattern of sources) {
   for await (const path of new Bun.Glob(pattern).scan({ onlyFiles: true })) {
-    if (/(?:^|\/)(?:node_modules|dist)\//u.test(path)) continue;
+    if (/(?:^|\/)(?:node_modules|dist)\//u.test(path)) {
+      continue;
+    }
     const lines = (await Bun.file(path).text()).split("\n");
-    for (const [index, line] of lines.entries())
+    for (const [index, line] of lines.entries()) {
       for (const [match] of line.matchAll(/https?:\/\/[^\s"'`<>\]\\]+/gu)) {
         // A full stop or comma after an address belongs to the sentence. A closing bracket whose
         // pair opens before the address does too, as a Markdown link's does. An address's own
         // brackets pair, as in a photo's file name such as The_Shard_(cropped).jpg.
         let address = match.replace(/[.,;:]+$/u, "");
-        while (address.endsWith(")") && address.split("(").length < address.split(")").length)
+        while (address.endsWith(")") && address.split("(").length < address.split(")").length) {
           address = address.slice(0, -1).replace(/[.,;:]+$/u, "");
-        if (!notFollowed.some((pattern) => pattern.test(address)))
+        }
+        if (!notFollowed.some((pattern) => pattern.test(address))) {
           note(address, `${path}:${index + 1}`);
+        }
       }
+    }
   }
-for (const name of componentNames)
-  if (catalogue[name].upstream)
+}
+for (const name of componentNames) {
+  if (catalogue[name].upstream) {
     note(upstreamPage(catalogue[name].upstream), `site/catalogue.ts, ${name}'s upstream`);
+  }
+}
 
 type Verdict =
   | { kind: "fine" }
@@ -101,15 +109,20 @@ async function follow(address: string): Promise<Verdict> {
         const to = movedTo(asked, response.url);
         return to ? { kind: "moved", to } : { kind: "fine" };
       }
-      if (response.status === 404 || response.status === 410)
+      if (response.status === 404 || response.status === 410) {
         return { kind: "gone", why: String(response.status) };
+      }
       why = String(response.status);
     } catch (error) {
       const { code, message } = error as Error & { code?: string };
-      if (code === "ENOTFOUND") return { kind: "gone", why: "no such site" };
+      if (code === "ENOTFOUND") {
+        return { kind: "gone", why: "no such site" };
+      }
       why = code ?? message;
     }
-    if (attempt === 1) await Bun.sleep(2000);
+    if (attempt === 1) {
+      await Bun.sleep(2000);
+    }
   }
   return { kind: "unanswered", why };
 }
@@ -125,8 +138,11 @@ const verdicts = new Map<string, Verdict>();
 const queue = [...bySite.values()];
 await Promise.all(
   Array.from({ length: 8 }, async () => {
-    for (let site = queue.shift(); site; site = queue.shift())
-      for (const address of site) verdicts.set(address, await follow(address));
+    for (let site = queue.shift(); site; site = queue.shift()) {
+      for (const address of site) {
+        verdicts.set(address, await follow(address));
+      }
+    }
   }),
 );
 
@@ -142,11 +158,15 @@ const report = <K extends Verdict["kind"]>(
   say: (verdict: Extract<Verdict, { kind: K }>) => string,
 ) => {
   const entries = of(kind);
-  if (!entries.length) return;
+  if (!entries.length) {
+    return;
+  }
   console.log(`\n${title} (${entries.length}):`);
   for (const [address, verdict] of entries) {
     console.log(`  ${address} ${say(verdict)}`);
-    for (const where of found.get(address) ?? []) console.log(`    ${where}`);
+    for (const where of found.get(address) ?? []) {
+      console.log(`    ${where}`);
+    }
   }
 };
 report("Gone", "gone", (verdict) => `(${verdict.why})`);
@@ -156,4 +176,6 @@ const gone = of("gone").length;
 console.log(
   `\nFollowed ${verdicts.size} addresses: ${of("fine").length} fine, ${of("moved").length} moved, ${gone} gone, ${of("unanswered").length} unanswered.`,
 );
-if (gone) process.exit(1);
+if (gone) {
+  process.exit(1);
+}

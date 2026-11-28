@@ -15,10 +15,14 @@ export function Marker({ colour = "yellow", className = "", ...props }: MarkerPr
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
     const element = mark.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry?.isIntersecting) return;
+        if (!entry?.isIntersecting) {
+          return;
+        }
         setDrawn(true);
         observer.disconnect();
       },

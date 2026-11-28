@@ -462,7 +462,9 @@ test("comboboxes, file uploads, one-time codes, sliders and the editor are their
   );
   expect(labels).toHaveLength(2);
   expect(new Set(labels).size).toBe(2);
-  for (const id of labels) expect(named).toContain(id);
+  for (const id of labels) {
+    expect(named).toContain(id);
+  }
 });
 
 test("a switch's control takes its id, name and descriptions from a Field of your own", () => {
@@ -764,7 +766,9 @@ test("an answer in a wrapper of your own takes an id of its own, never the first
   expect(ids[0]).toBe("where");
   expect(ids[3]).toBe("where-other");
   // Each label names its own answer.
-  for (const id of ids) expect(html).toContain(`for="${id}"`);
+  for (const id of ids) {
+    expect(html).toContain(`for="${id}"`);
+  }
   // A group inside a follow-up question numbers its own answers, never by its outer answer's place.
   const nested = renderToStaticMarkup(
     <Radios id="contact" name="contact" legend="Contact?" defaultValue="phone">
@@ -934,9 +938,12 @@ test("the editor is a field whose label names its document, with Lexxy's toolbar
     "Undo",
     "Redo",
   ];
-  for (const name of lexxy) expect(html).toContain(`aria-label="${name}"`);
-  for (const name of ["Add an image or video", "Attach a file", "Source", "Checklist"])
+  for (const name of lexxy) {
+    expect(html).toContain(`aria-label="${name}"`);
+  }
+  for (const name of ["Add an image or video", "Attach a file", "Source", "Checklist"]) {
     expect(html).not.toContain(`aria-label="${name}"`);
+  }
   const files = renderToStaticMarkup(<Editor label="Notes" onUpload={async () => "/a.png"} />);
   expect(files).toContain('aria-label="Add an image or video"');
   expect(files).toContain('aria-label="Attach a file"');
@@ -1007,7 +1014,9 @@ test("the toolbar's groups hold every control once, and its labels name each", (
   const grouped = editorToolbarGroups.flat();
   expect(new Set(grouped).size).toBe(grouped.length);
   expect(defaultEditorToolbar.every((kind) => grouped.includes(kind))).toBe(true);
-  for (const kind of grouped) expect(defaultEditorLabels[kind]).toBeTruthy();
+  for (const kind of grouped) {
+    expect(defaultEditorLabels[kind]).toBeTruthy();
+  }
   expect(Object.keys(controlIcons).sort()).toEqual([...grouped].sort());
   expect(defaultEditorLabels.heading("h2", 0)).toBe("Large heading");
   expect(defaultEditorLabels.heading("h5", 3)).toBe("Heading 5");
@@ -1129,7 +1138,9 @@ test("validateWith checks a form's answers with a Standard Schema, each message 
     .refine((answers) => answers.email !== "taken@example.com", "That email address is taken");
   const data = (entries: [string, string][]) => {
     const form = new FormData();
-    for (const [name, value] of entries) form.append(name, value);
+    for (const [name, value] of entries) {
+      form.append(name, value);
+    }
     return form;
   };
   const birth: [string, string][] = [
@@ -1266,15 +1277,18 @@ test("a labels provider gives every component inside it a service's words, and a
       />
     </LabelsProvider>,
   );
-  for (const word of ["Diwrnod", "Mis", "Blwyddyn", "Mae problem wedi codi", "Gwall: "])
+  for (const word of ["Diwrnod", "Mis", "Blwyddyn", "Mae problem wedi codi", "Gwall: "]) {
     expect(welsh).toContain(word);
+  }
   // An inner provider adds to the outer one's words, and a component's own come before both.
   expect(welsh).toContain("Blaenorol");
   expect(welsh).toContain("Ymlaen");
   expect(welsh).toContain("Yn ôl");
   // Outside any provider, the words are English.
   const english = renderToStaticMarkup(<DateInput legend="Date of birth" />);
-  for (const word of ["Day", "Month", "Year"]) expect(english).toContain(word);
+  for (const word of ["Day", "Month", "Year"]) {
+    expect(english).toContain(word);
+  }
 });
 
 test("pagination names Previous and Next for screen readers in a language's own word order", () => {
@@ -1368,8 +1382,9 @@ test("a part's own name comes first, and its default comes from a labels provide
     "Previous question",
     "Ydy’r dudalen hon yn ddefnyddiol?",
     "Derbyn cwcis dadansoddi",
-  ])
+  ]) {
     expect(html).toContain(words);
+  }
 });
 
 test("a step takes a fieldset's props and the level of its title", () => {
@@ -1477,8 +1492,11 @@ test("storage that the browser blocks is no storage, not an error", () => {
   try {
     expect(browserStorage()).toBeNull();
   } finally {
-    if (before) Object.defineProperty(globalThis, "localStorage", before);
-    else Reflect.deleteProperty(globalThis, "localStorage");
+    if (before) {
+      Object.defineProperty(globalThis, "localStorage", before);
+    } else {
+      Reflect.deleteProperty(globalThis, "localStorage");
+    }
   }
 });
 

@@ -92,21 +92,29 @@ export function Timeline({
     wanted.current = true;
   }, []);
   useLayoutEffect(() => {
-    if (!wanted.current) return;
+    if (!wanted.current) {
+      return;
+    }
     if (firstEarlier === undefined) {
-      if (!loading) wanted.current = false;
+      if (!loading) {
+        wanted.current = false;
+      }
       return;
     }
     wanted.current = false;
     const title = nodes.current
       .get(firstEarlier)
       ?.querySelector<HTMLElement>(".x-govuk-ui-timeline-title");
-    if (!title) return;
+    if (!title) {
+      return;
+    }
     // Focus moves only from the button, or from nowhere once the last earlier events take the
     // button away. Users who moved on while the events loaded stay where they are.
     const page = title.ownerDocument;
     const active = page.activeElement;
-    if (active && active !== page.body && !foot.current?.contains(active)) return;
+    if (active && active !== page.body && !foot.current?.contains(active)) {
+      return;
+    }
     title.tabIndex = -1;
     // The event is still opening, and its item clips it. Scrolling to the heading would scroll the
     // item itself.
@@ -125,8 +133,11 @@ export function Timeline({
                   <TimelineRow
                     key={item.key}
                     ref={(node: HTMLLIElement | null) => {
-                      if (node) nodes.current.set(item.key, node);
-                      else nodes.current.delete(item.key);
+                      if (node) {
+                        nodes.current.set(item.key, node);
+                      } else {
+                        nodes.current.delete(item.key);
+                      }
                     }}
                     highlighted={highlighted}
                     arrival={arrival}
@@ -202,7 +213,9 @@ function useArrivals(items: ReactElement[]) {
   const before = shown.current;
   let lowest = -1;
   items.forEach((item, index) => {
-    if (before?.has(item.key)) lowest = index;
+    if (before?.has(item.key)) {
+      lowest = index;
+    }
   });
   const arrivals = items.map(
     (item, index): Arrival =>

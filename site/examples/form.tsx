@@ -57,11 +57,20 @@ const answer = (data: FormData, name: string) => String(data.get(name) ?? "").tr
 
 function birthError(data: FormData) {
   const [day, month, year] = ["day", "month", "year"].map((part) => answer(data, `birth-${part}`));
-  if (!day && !month && !year) return "Enter your date of birth";
+  if (!day && !month && !year) {
+    return "Enter your date of birth";
+  }
   const born = new Date(Number(year), Number(month) - 1, Number(day));
-  if (year.length !== 4 || born.getDate() !== Number(day) || born.getMonth() !== Number(month) - 1)
+  if (
+    year.length !== 4 ||
+    born.getDate() !== Number(day) ||
+    born.getMonth() !== Number(month) - 1
+  ) {
     return "Date of birth must be a real date";
-  if (born > new Date()) return "Date of birth must be in the past";
+  }
+  if (born > new Date()) {
+    return "Date of birth must be in the past";
+  }
 }
 
 // Every answer is checked when the form is sent, as GOV.UK recommends.
@@ -74,8 +83,12 @@ const validate = (data: FormData): FormErrors => ({
 });
 
 export default function FormExample({ example = "page", ...props }: Props) {
-  if (example === "stages") return <FeedbackInStages {...props} />;
-  if (example === "pages") return <ApplyInPages />;
+  if (example === "stages") {
+    return <FeedbackInStages {...props} />;
+  }
+  if (example === "pages") {
+    return <ApplyInPages />;
+  }
   return <OnePage {...props} />;
 }
 
@@ -192,13 +205,17 @@ function OwnErrorList() {
  */
 function SaveForLater({ saved }: { saved: (data: FormData) => void }) {
   const steps = useFormSteps();
-  if (!steps || steps.reviewing) return null;
+  if (!steps || steps.reviewing) {
+    return null;
+  }
   return (
     <Button
       variant="secondary"
       onClick={() => {
         const data = steps.data();
-        if (data) saved(data);
+        if (data) {
+          saved(data);
+        }
       }}
     >
       Save and come back later
@@ -214,7 +231,9 @@ function LicenceAnswer() {
   const listed = useFormStepsAnswers({ summary: true });
   const steps = useFormSteps();
   const licence = listed?.answers.find((answer) => answer.step === 2);
-  if (!listed || !licence) return null;
+  if (!listed || !licence) {
+    return null;
+  }
   return (
     <div className="x-govuk-ui-form-steps-review">
       <h2 className="x-govuk-ui-form-steps-review-title">Your licence</h2>
@@ -233,7 +252,9 @@ function LicenceAnswer() {
 /** Heads Check your answers, above the answers listed in sections. */
 function CheckHeading() {
   const steps = useFormSteps();
-  if (!steps?.reviewing) return null;
+  if (!steps?.reviewing) {
+    return null;
+  }
   return <Heading>Check your answers before you apply</Heading>;
 }
 

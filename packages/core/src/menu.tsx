@@ -75,7 +75,7 @@ export function DropdownMenuTrigger({
   children,
   ...props
 }: DropdownMenuTriggerProps) {
-  if (render)
+  if (render) {
     return (
       <Menu.Trigger
         {...withoutButtonLook(props)}
@@ -85,6 +85,7 @@ export function DropdownMenuTrigger({
         {children}
       </Menu.Trigger>
     );
+  }
   return (
     <Menu.Trigger
       render={
@@ -117,7 +118,9 @@ export function ContextMenu({
       onOpenChange={(next, details) => {
         // SoundScope does not hear a right-click as a press, so the menu plays its own sound as it
         // opens.
-        if (next) play("open");
+        if (next) {
+          play("open");
+        }
         sound(next, details.reason);
         onOpenChange?.(next);
       }}

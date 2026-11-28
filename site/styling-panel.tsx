@@ -46,7 +46,7 @@ export function StylingPanel({ name }: { name: ComponentName }) {
     retry,
   } = useLoaded<StylingContract>(`/styling/${name}.json`);
 
-  if (failed)
+  if (failed) {
     return (
       <EmptyState size="small" className="styling-status">
         <EmptyStateTitle level={3}>The styling could not be loaded</EmptyStateTitle>
@@ -58,7 +58,8 @@ export function StylingPanel({ name }: { name: ComponentName }) {
         </EmptyStateActions>
       </EmptyState>
     );
-  if (!contract)
+  }
+  if (!contract) {
     return (
       <div className="styling-status" aria-busy="true">
         <span className="visually-hidden" role="status">
@@ -67,6 +68,7 @@ export function StylingPanel({ name }: { name: ComponentName }) {
         {slow && <Skeleton lines={6} />}
       </div>
     );
+  }
 
   return (
     <div className="inspector-stack">

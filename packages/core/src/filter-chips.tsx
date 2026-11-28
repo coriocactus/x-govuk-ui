@@ -117,12 +117,16 @@ export function FilterChips({
       const on = new Set(chips.filter((chip) => chip.hasAttribute("data-pressed")).map(valueFor));
       const groups: HTMLElement[][] = [];
       chips.forEach((chip, index) => {
-        if (!on.has(valueFor(chip))) return;
+        if (!on.has(valueFor(chip))) {
+          return;
+        }
         const last = groups.at(-1);
         const previous = chips[index - 1];
-        if (last && previous && last.at(-1) === previous && previous.offsetTop === chip.offsetTop)
+        if (last && previous && last.at(-1) === previous && previous.offsetTop === chip.offsetTop) {
           last.push(chip);
-        else groups.push([chip]);
+        } else {
+          groups.push([chip]);
+        }
       });
       const was = before.current;
       const added = new Set([...on].filter((item) => !was.on.has(item)));
@@ -136,40 +140,48 @@ export function FilterChips({
       const pointedRun = pointed && was.runs.find((run) => run.members.includes(valueFor(pointed)));
       if (pointed && !window.matchMedia("(forced-colors: active)").matches) {
         const brand = getComputedStyle(pointed).getPropertyValue("--x-govuk-ui-brand").trim();
-        if (!timing.reduced && brand)
+        if (!timing.reduced && brand) {
           pointed.animate([{ backgroundColor: brand, offset: 0 }], {
             duration: duration.medium * 1000,
             easing: "ease",
           });
+        }
       }
       const next = groups.map((members): Run => {
         const values = members.map(valueFor);
         const same = was.runs.find((run) => run.members.join(" ") === values.join(" "));
-        if (same) return { ...same, box: boxOf(members), from: undefined };
+        if (same) {
+          return { ...same, box: boxOf(members), from: undefined };
+        }
         const grown = members.filter((chip) => added.has(valueFor(chip)));
         // The chosen chips beside it keep their colour, which draws back off the chip turned off.
         if (
           pointedRun &&
           !grown.length &&
           values.every((item) => pointedRun.members.includes(item))
-        )
+        ) {
           return {
             key: `run-${count.current++}`,
             members: values,
             box: boxOf(members),
             from: { ...pointedRun.box, opacity: 1 },
           };
+        }
         // A run that gained a chip grows out of that chip. A chip on its own fades in, unless it is
         // under the pointer, where its hover tint fades away over the shape instead.
         const alone =
           grown.length === members.length && !grown.some((chip) => chip.matches(":hover"));
         let from: Run["from"];
-        if (animate && grown.length) from = { ...boxOf(grown), opacity: alone ? 0 : 1 };
+        if (animate && grown.length) {
+          from = { ...boxOf(grown), opacity: alone ? 0 : 1 };
+        }
         return { key: `run-${count.current++}`, members: values, box: boxOf(members), from };
       });
       const slow = duration.medium;
       for (const run of was.runs) {
-        if (next.some((kept) => kept.key === run.key)) continue;
+        if (next.some((kept) => kept.key === run.key)) {
+          continue;
+        }
         const left = chips.filter(
           (chip) => run.members.includes(valueFor(chip)) && removed.has(valueFor(chip)),
         );
@@ -181,8 +193,9 @@ export function FilterChips({
           opacity: 0,
           transition: { duration: 0, delay: timing.reduced ? 0 : slow },
         };
-        if (run === pointedRun) exit = { opacity: 0, transition: { duration: 0 } };
-        else if (animate && left.length)
+        if (run === pointedRun) {
+          exit = { opacity: 0, transition: { duration: 0 } };
+        } else if (animate && left.length) {
           exit = {
             ...boxOf(left),
             opacity: 0,
@@ -191,6 +204,7 @@ export function FilterChips({
               opacity: { ...timing.ease(duration.fast), delay: timing.reduced || alone ? 0 : slow },
             },
           };
+        }
         exits.current.set(run.key, exit);
       }
       before.current = { on, runs: next };
@@ -209,7 +223,9 @@ export function FilterChips({
   }, [chosen.join(" ")]);
   useEffect(() => {
     const element = group.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     // A new width can rewrap the chips, so the shapes are drawn again in place, without moving.
     const observer = new ResizeObserver(() => measure(false));
     observer.observe(element);
@@ -275,10 +291,14 @@ export function FilterChip({
 }: FilterChipProps) {
   const labels = useContext(ChipLabels);
   useLayoutEffect(() => {
-    if (!labels) return;
+    if (!labels) {
+      return;
+    }
     labels.set(value, children);
     return () => {
-      if (labels.get(value) === children) labels.delete(value);
+      if (labels.get(value) === children) {
+        labels.delete(value);
+      }
     };
   });
   return (

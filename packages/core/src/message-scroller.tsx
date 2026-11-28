@@ -162,18 +162,24 @@ export function MessageScroller({
   const fit = () => {
     const scroller = log.current;
     const gap = spacer.current;
-    if (!scroller || !gap) return;
+    if (!scroller || !gap) {
+      return;
+    }
     const anchor = turn.current;
     const reach = anchor?.isConnected
       ? Math.round(anchor.offsetTop - settings.current.peek + scroller.clientHeight - 1)
       : 0;
     const next = `${Math.max(0, reach)}px`;
-    if (gap.style.top !== next) gap.style.top = next;
+    if (gap.style.top !== next) {
+      gap.style.top = next;
+    }
   };
   /** Glides the log to a place, or jumps there with reduced motion. */
   const steer = (top: number, then?: () => void) => {
     const scroller = log.current;
-    if (!scroller) return;
+    if (!scroller) {
+      return;
+    }
     steering.current?.stop();
     const end = Math.max(0, Math.min(top, scroller.scrollHeight - scroller.clientHeight));
     if (timing.reduced || Math.abs(end - scroller.scrollTop) < 1) {
@@ -196,7 +202,9 @@ export function MessageScroller({
   };
   const toEnd = () => {
     const scroller = log.current;
-    if (!scroller) return;
+    if (!scroller) {
+      return;
+    }
     pinned.current = true;
     setAway(false);
     setUnseen(false);
@@ -208,7 +216,9 @@ export function MessageScroller({
       const row = content.current?.querySelector<HTMLElement>(
         `[data-message-id="${CSS.escape(id)}"]`,
       );
-      if (!row) return false;
+      if (!row) {
+        return false;
+      }
       pinned.current = false;
       steer(topOf(row) - 16);
       // The row glows in the focus colour for a moment, so the eye finds it.
@@ -229,7 +239,9 @@ export function MessageScroller({
   useLayoutEffect(() => {
     const scroller = log.current;
     const box = content.current;
-    if (!scroller || !box) return;
+    if (!scroller || !box) {
+      return;
+    }
     // The space for the footer is made first, so the end of the log is where it will stay.
     root.current?.style.setProperty(
       "--x-govuk-ui-message-scroller-footer",
@@ -238,14 +250,17 @@ export function MessageScroller({
     const rows = [...box.querySelectorAll<HTMLElement>("[data-anchor]")];
     anchors.current = new Set(rows.map((row) => row.dataset.messageId ?? ""));
     const last = rows.at(-1);
-    if (defaultPosition === "start") scroller.scrollTop = 0;
-    else if (
+    if (defaultPosition === "start") {
+      scroller.scrollTop = 0;
+    } else if (
       defaultPosition === "last-anchor" &&
       last &&
       scroller.scrollHeight - topOf(last) + peek > scroller.clientHeight
-    )
+    ) {
       scroller.scrollTop = topOf(last) - peek;
-    else scroller.scrollTop = scroller.scrollHeight;
+    } else {
+      scroller.scrollTop = scroller.scrollHeight;
+    }
     pinned.current = atEnd(scroller);
     setAway(!pinned.current);
     height.current = scroller.scrollHeight;
@@ -256,7 +271,9 @@ export function MessageScroller({
   useLayoutEffect(() => {
     const scroller = log.current;
     const box = content.current;
-    if (!scroller || !box) return;
+    if (!scroller || !box) {
+      return;
+    }
     const rows = [...box.querySelectorAll<HTMLElement>("[data-message-id]")];
     const was = tops.current;
     // At the end of a log that follows, the end is the reader's place, and the log keeps to it.
@@ -282,13 +299,19 @@ export function MessageScroller({
     tops.current = new Map(rows.map((row) => [row.dataset.messageId ?? "", row.offsetTop]));
 
     const known = anchors.current;
-    if (!known) return;
+    if (!known) {
+      return;
+    }
     const all = [...box.querySelectorAll<HTMLElement>("[data-anchor]")];
     const fresh = all.filter((row) => !known.has(row.dataset.messageId ?? ""));
-    for (const row of fresh) known.add(row.dataset.messageId ?? "");
+    for (const row of fresh) {
+      known.add(row.dataset.messageId ?? "");
+    }
     // Only a new anchor after every other one starts a turn. An anchor loaded above does not.
     const newest = all.at(-1);
-    if (!newest || !fresh.includes(newest)) return;
+    if (!newest || !fresh.includes(newest)) {
+      return;
+    }
     turn.current = newest;
     fit();
     pinned.current = true;
@@ -301,23 +324,32 @@ export function MessageScroller({
   useEffect(() => {
     const element = rows.current;
     const scroller = log.current;
-    if (!element || !scroller) return;
+    if (!element || !scroller) {
+      return;
+    }
     // Rows open and grow, and words stream into them. At the end of the log, the log follows in the
     // same frame, before anything is painted, so the text never jumps. Away from the end, the log
     // stays where it is, and a dot says more has arrived.
     let live = true;
     document.fonts?.ready.then(() =>
       requestAnimationFrame(() => {
-        if (live) settled.current = true;
+        if (live) {
+          settled.current = true;
+        }
       }),
     );
     const observer = new ResizeObserver(() => {
       fit();
       const grew = scroller.scrollHeight > height.current + 1;
       height.current = scroller.scrollHeight;
-      if (steering.current) return;
-      if (pinned.current && settings.current.autoScroll) scroller.scrollTop = scroller.scrollHeight;
-      else if (grew && settled.current && !atEnd(scroller)) setUnseen(true);
+      if (steering.current) {
+        return;
+      }
+      if (pinned.current && settings.current.autoScroll) {
+        scroller.scrollTop = scroller.scrollHeight;
+      } else if (grew && settled.current && !atEnd(scroller)) {
+        setUnseen(true);
+      }
     });
     observer.observe(element);
     observer.observe(scroller);
@@ -331,23 +363,33 @@ export function MessageScroller({
       cancelAnimationFrame(roomFrame);
       roomFrame = requestAnimationFrame(() => {
         const next = footerBox.current?.offsetHeight ?? 0;
-        if (next === room) return;
+        if (next === room) {
+          return;
+        }
         room = next;
         root.current?.style.setProperty("--x-govuk-ui-message-scroller-footer", `${room}px`);
         // A taller footer, such as a composer growing a line, keeps the newest message clear of it.
-        if (pinned.current && settings.current.autoScroll && !steering.current)
+        if (pinned.current && settings.current.autoScroll && !steering.current) {
           scroller.scrollTop = scroller.scrollHeight;
+        }
       });
     });
-    if (footerBox.current) footer.observe(footerBox.current);
+    if (footerBox.current) {
+      footer.observe(footerBox.current);
+    }
     // Only the reader's own scrolling decides whether the log follows. Rows opening and closing can
     // move the scroll position too, and must never stop the log following.
     const scrolled = () => {
       const end = atEnd(scroller);
-      if (performance.now() - readerScrolled.current < 800) pinned.current = end;
-      else if (end) pinned.current = true;
+      if (performance.now() - readerScrolled.current < 800) {
+        pinned.current = end;
+      } else if (end) {
+        pinned.current = true;
+      }
       setAway(!end && !pinned.current);
-      if (end) setUnseen(false);
+      if (end) {
+        setUnseen(false);
+      }
     };
     scroller.addEventListener("scroll", scrolled, { passive: true });
     return () => {

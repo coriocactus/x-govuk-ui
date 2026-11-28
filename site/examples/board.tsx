@@ -33,7 +33,9 @@ export default function BoardExample({ markers = true }: Props) {
       onMove={(id, stage, before) =>
         setCompanies((current) => {
           const moving = current.find((company) => company.id === id);
-          if (!moving) return current;
+          if (!moving) {
+            return current;
+          }
           const rest = current.filter((company) => company.id !== id);
           const at = before ? rest.findIndex((company) => company.id === before) : rest.length;
           return [...rest.slice(0, at), { ...moving, stage }, ...rest.slice(at)];

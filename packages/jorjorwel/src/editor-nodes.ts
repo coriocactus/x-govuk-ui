@@ -104,8 +104,12 @@ export class ProvisionalParagraphNode extends ParagraphNode {
    * draws that caret in the paragraph, because the paragraph has no size of its own.
    */
   isSelected(selection: BaseSelection | null = $getSelection()) {
-    if (!selection) return false;
-    if (selection.getNodes().some((node) => node.is(this) || this.isParentOf(node))) return true;
+    if (!selection) {
+      return false;
+    }
+    if (selection.getNodes().some((node) => node.is(this) || this.isParentOf(node))) {
+      return true;
+    }
     if ($isRangeSelection(selection) && selection.isCollapsed()) {
       const { anchor } = selection;
       const parent = this.getParent();
@@ -126,7 +130,9 @@ export class ProvisionalParagraphNode extends ParagraphNode {
   }
 
   removeUnlessRequired() {
-    if (!this.required) this.remove();
+    if (!this.required) {
+      this.remove();
+    }
   }
 }
 
@@ -158,8 +164,9 @@ export class EscapingCodeNode extends CodeNode {
   }
 
   insertNewAfter(selection: RangeSelection, restoreSelection?: boolean) {
-    if ($hasUpdateTag(PASTE_TAG) || !selection.isCollapsed())
+    if ($hasUpdateTag(PASTE_TAG) || !selection.isCollapsed()) {
       return super.insertNewAfter(selection, restoreSelection);
+    }
     const text = this.getTextContent();
     const { anchor } = selection;
     const node = anchor.getNode();
@@ -208,21 +215,28 @@ export class EscapingListItemNode extends ListItemNode {
   }
 
   insertNewAfter(selection: RangeSelection, restoreSelection = true) {
-    if (this.shouldEscape(selection))
+    if (this.shouldEscape(selection)) {
       return this.escape() ?? super.insertNewAfter(selection, restoreSelection);
+    }
     return super.insertNewAfter(selection, restoreSelection);
   }
 
   private shouldEscape(selection: RangeSelection) {
-    if ($hasUpdateTag(PASTE_TAG) || !$getNearestNodeOfType(this, QuoteNode)) return false;
-    if ($isBlankNode(this)) return true;
+    if ($hasUpdateTag(PASTE_TAG) || !$getNearestNodeOfType(this, QuoteNode)) {
+      return false;
+    }
+    if ($isBlankNode(this)) {
+      return true;
+    }
     const paragraph = $getNearestNodeOfType(selection.anchor.getNode(), ParagraphNode);
     return Boolean(paragraph && $isBlankNode(paragraph) && $isListItemNode(paragraph.getParent()));
   }
 
   private escape() {
     const list = this.getParent();
-    if (!$isListNode(list)) return null;
+    if (!$isListNode(list)) {
+      return null;
+    }
     const quote = list.getParent();
     const itemsFollow = this.getNextSiblings().some(
       (sibling) => $isListItemNode(sibling) && !$isBlankNode(sibling),
@@ -232,7 +246,11 @@ export class EscapingListItemNode extends ListItemNode {
       this.remove();
       const paragraph = $createParagraphNode();
       parts[0]?.insertAfter(paragraph);
-      for (const part of parts) if (part) $trimTrailingBlankNodes(part);
+      for (const part of parts) {
+        if (part) {
+          $trimTrailingBlankNodes(part);
+        }
+      }
       return paragraph;
     }
     const paragraph = $createParagraphNode();

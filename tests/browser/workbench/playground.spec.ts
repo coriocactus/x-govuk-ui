@@ -121,7 +121,9 @@ test("the usage code is the example's file, and copies, and the server answers f
 }) => {
   // Only Chromium lets a test grant clipboard access. Elsewhere the copy is checked by its label.
   const clipboard = browserName === "chromium";
-  if (clipboard) await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  if (clipboard) {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  }
   await open("input");
   // The usage code is the example file that renders the preview.
   await expect(page.locator(".code-panel")).toContainText('from "x-govuk-ui"');
@@ -218,8 +220,9 @@ test("the usage code's skeleton shows only when the code is slow to come", async
   });
   await page.evaluate(() => {
     new MutationObserver(() => {
-      if (document.querySelector(".source-skeleton"))
+      if (document.querySelector(".source-skeleton")) {
         (window as unknown as { sawSkeleton: () => void }).sawSkeleton();
+      }
     }).observe(document.body, { childList: true, subtree: true });
   });
   await page.getByRole("button", { name: /^Next: /u }).click();

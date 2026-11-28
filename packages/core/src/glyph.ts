@@ -12,8 +12,12 @@ const segmenter =
  */
 export function isOneCharacter(text: string) {
   const trimmed = text.trim();
-  if (!trimmed) return false;
-  if (!segmenter) return Array.from(trimmed).length === 1;
+  if (!trimmed) {
+    return false;
+  }
+  if (!segmenter) {
+    return Array.from(trimmed).length === 1;
+  }
   const characters = segmenter.segment(trimmed)[Symbol.iterator]();
   characters.next();
   return Boolean(characters.next().done);
@@ -32,13 +36,17 @@ export function isOneGlyph(children: ReactNode) {
   let pictures = 0;
   let more = false;
   const visit = (node: ReactNode) => {
-    if (node === null || node === undefined || typeof node === "boolean") return;
+    if (node === null || node === undefined || typeof node === "boolean") {
+      return;
+    }
     if (typeof node === "string" || typeof node === "number") {
       text += String(node);
       return;
     }
     if (Array.isArray(node)) {
-      for (const child of node) visit(child);
+      for (const child of node) {
+        visit(child);
+      }
       return;
     }
     if (!isValidElement(node)) {
@@ -49,13 +57,20 @@ export function isOneGlyph(children: ReactNode) {
     if (
       typeof props.className === "string" &&
       /\bx-govuk-ui-visually-hidden\b/u.test(props.className)
-    )
+    ) {
       return;
-    if (node.type === Fragment) visit(props.children);
-    else if (node.type === "svg" || node.type === "img") pictures += 1;
-    else more = true;
+    }
+    if (node.type === Fragment) {
+      visit(props.children);
+    } else if (node.type === "svg" || node.type === "img") {
+      pictures += 1;
+    } else {
+      more = true;
+    }
   };
   visit(children);
-  if (more) return false;
+  if (more) {
+    return false;
+  }
   return pictures === 0 ? isOneCharacter(text) : pictures === 1 && !text.trim();
 }

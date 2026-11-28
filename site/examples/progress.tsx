@@ -13,12 +13,16 @@ export default function ProgressExample({ showValue = true, indeterminate = fals
   // The example uploads in uneven steps, as a real upload does, and stops once it is complete.
   // Each step is chosen here, not inside the update, which React may run twice.
   useEffect(() => {
-    if (!running) return;
+    if (!running) {
+      return;
+    }
     const step = 6 + Math.round(Math.random() * 18);
     const timer = setTimeout(() => {
       const next = Math.min(100, value + step);
       setValue(next);
-      if (next === 100) setRunning(false);
+      if (next === 100) {
+        setRunning(false);
+      }
     }, 260);
     return () => clearTimeout(timer);
   }, [running, value]);

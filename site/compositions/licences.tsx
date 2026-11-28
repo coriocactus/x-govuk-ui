@@ -10,12 +10,16 @@ export default function Licences() {
   const weeks = useLicenceWeeks();
   const last = weeks.at(-1);
   const before = weeks.at(-2);
-  if (!last || !before) return <p>There are no figures yet.</p>;
+  if (!last || !before) {
+    return <p>There are no figures yet.</p>;
+  }
   const rise = last.year - before.year;
   const total = last.day + last.eight + last.year;
   // The weeks in a row, up to the last, in which 12-month licences rose.
   let rising = 0;
-  for (let at = weeks.length - 1; at > 0 && weeks[at]!.year > weeks[at - 1]!.year; at--) rising++;
+  for (let at = weeks.length - 1; at > 0 && weeks[at]!.year > weeks[at - 1]!.year; at--) {
+    rising++;
+  }
 
   return (
     <Stack>

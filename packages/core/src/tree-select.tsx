@@ -165,9 +165,13 @@ export function TreeSelect({
  * part of a name gives its value, not its label.
  */
 function nameOf(button: HTMLButtonElement | null) {
-  if (!button) return;
+  if (!button) {
+    return;
+  }
   const own = button.getAttribute("aria-label");
-  if (own) return own;
+  if (own) {
+    return own;
+  }
   const ids = button.getAttribute("aria-labelledby")?.split(" ");
   const names = ids
     ? ids.map((each) => button.ownerDocument.getElementById(each))
@@ -220,7 +224,9 @@ export function TreeSelectControl(given: TreeSelectControlProps) {
     value,
     saved ? saved[0] || null : (defaultValue ?? null),
     (next) => {
-      if (next !== null) onValueChange?.(next);
+      if (next !== null) {
+        onValueChange?.(next);
+      }
     },
   );
   useFieldSummary({
@@ -246,7 +252,9 @@ export function TreeSelectControl(given: TreeSelectControlProps) {
   // How many nodes match, for screen readers. Only the ones users can choose count, so a branch
   // listed again inside itself counts once. A search that finds only branches counts them.
   const matches = useMemo(() => {
-    if (!search.trim()) return null;
+    if (!search.trim()) {
+      return null;
+    }
     const matched = [...searchTree(items, search, filter ?? labelHas).matched];
     const choosable = matched.filter((each) => {
       const node = index.get(each)?.node;
@@ -260,8 +268,11 @@ export function TreeSelectControl(given: TreeSelectControlProps) {
     popup.current?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]') ?? null;
 
   const change = (next: boolean) => {
-    if (next) setOpened({ width: trigger.current?.offsetWidth, name: nameOf(trigger.current) });
-    else setSearch("");
+    if (next) {
+      setOpened({ width: trigger.current?.offsetWidth, name: nameOf(trigger.current) });
+    } else {
+      setSearch("");
+    }
     setOpen(next);
   };
 
@@ -280,9 +291,13 @@ export function TreeSelectControl(given: TreeSelectControlProps) {
         disabled={disabled}
         // The arrow keys open the popup, as they open a Select's list.
         onKeyDown={chain(onKeyDown, (event) => {
-          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
+            return;
+          }
           event.preventDefault();
-          if (open) return;
+          if (open) {
+            return;
+          }
           change(true);
           play("open");
         })}
@@ -328,9 +343,13 @@ export function TreeSelectControl(given: TreeSelectControlProps) {
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   onKeyDown={(event) => {
-                    if (event.key !== "ArrowDown" && event.key !== "Enter") return;
+                    if (event.key !== "ArrowDown" && event.key !== "Enter") {
+                      return;
+                    }
                     const node = tabStop();
-                    if (!node) return;
+                    if (!node) {
+                      return;
+                    }
                     event.preventDefault();
                     node.focus();
                   }}
@@ -355,8 +374,12 @@ export function TreeSelectControl(given: TreeSelectControlProps) {
                     aria-label={opened.name}
                     onKeyDown={(event) => {
                       const first = popup.current?.querySelector('[role="treeitem"]');
-                      if (event.key !== "ArrowUp" || event.target !== first) return;
-                      if (!searchField.current) return;
+                      if (event.key !== "ArrowUp" || event.target !== first) {
+                        return;
+                      }
+                      if (!searchField.current) {
+                        return;
+                      }
                       event.preventDefault();
                       searchField.current.focus();
                     }}

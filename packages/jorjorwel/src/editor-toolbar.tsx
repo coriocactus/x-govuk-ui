@@ -132,7 +132,9 @@ const controls: Record<EditorControlKind, ControlSpec> = {
   "inline-code": {
     run: update((editor) => {
       const selection = $getSelection();
-      if ($isRangeSelection(selection)) $toggleInlineCode(editor, selection);
+      if ($isRangeSelection(selection)) {
+        $toggleInlineCode(editor, selection);
+      }
     }),
     active: (state) => state.code && !state.codeBlock,
     can: (state) => !state.codeBlock,
@@ -202,8 +204,9 @@ const shown = (shortcut: string | undefined) => shortcut?.replace("Mod", modifie
  */
 function runControl(context: EditorShared, run: () => void, event: MouseEvent) {
   const byKey = event.detail === 0;
-  if (byKey) context.editor.update(run, { tag: SKIP_DOM_SELECTION_TAG });
-  else {
+  if (byKey) {
+    context.editor.update(run, { tag: SKIP_DOM_SELECTION_TAG });
+  } else {
     run();
     focusDocument(context.editor);
   }
@@ -265,7 +268,9 @@ export function EditorToolbar({
   const measuring = measured?.signature !== signature;
   useLayoutEffect(() => {
     const element = toolbar.current;
-    if (!measuring || !element) return;
+    if (!measuring || !element) {
+      return;
+    }
     const cells = [...element.querySelectorAll<HTMLElement>(":scope > [data-item]")];
     const plain = element.querySelector<HTMLElement>(
       ":scope > [data-item='control'] > .x-govuk-ui-editor-control:not([data-choice])",
@@ -292,7 +297,9 @@ export function EditorToolbar({
   // cannot report it, and calls that a loop of resize observers.
   useEffect(() => {
     const element = toolbar.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     let timer = 0;
     const observer = new ResizeObserver(() => {
       clearTimeout(timer);
@@ -361,7 +368,9 @@ type Measured = {
  * from. Anything else it drew, such as a group of controls of your own, makes it a control.
  */
 function roleOf(cell: HTMLElement): Item["role"] {
-  if (cell.dataset.item === "spacer") return "spacer";
+  if (cell.dataset.item === "spacer") {
+    return "spacer";
+  }
   const drawn = [...cell.children];
   return drawn.length > 0 && drawn.every((part) => part.matches('[role="separator"]'))
     ? "separator"
@@ -377,8 +386,12 @@ function controlItems(
   const included = new Set(
     chosen ??
       defaultEditorToolbar.filter((kind) => {
-        if (kind === "image" || kind === "file") return files;
-        if (kind.startsWith("heading-")) return headings.includes(`h${kind.slice(-1)}`);
+        if (kind === "image" || kind === "file") {
+          return files;
+        }
+        if (kind.startsWith("heading-")) {
+          return headings.includes(`h${kind.slice(-1)}`);
+        }
         return true;
       }),
   );
@@ -390,9 +403,11 @@ function controlItems(
     // History sits at the end of the row, after a gap. Every other group except the first follows a
     // keyline.
     const before: Item[] = [];
-    if (history) before.push({ key: "spacer", role: "spacer", node: null });
-    else if (index > 0)
+    if (history) {
+      before.push({ key: "spacer", role: "spacer", node: null });
+    } else if (index > 0) {
       before.push({ key: `separator-${group[0]}`, role: "separator", node: <EditorSeparator /> });
+    }
     return [
       ...before,
       ...group.map(
@@ -425,8 +440,12 @@ function contentWidth(element: HTMLElement) {
 function trim(items: Item[]) {
   let start = 0;
   let end = items.length;
-  while (start < end && items[start]?.role !== "control") start++;
-  while (end > start && items[end - 1]?.role !== "control") end--;
+  while (start < end && items[start]?.role !== "control") {
+    start++;
+  }
+  while (end > start && items[end - 1]?.role !== "control") {
+    end--;
+  }
   return items.slice(start, end);
 }
 
@@ -435,20 +454,28 @@ function trim(items: Item[]) {
  * ending the row on a keyline.
  */
 function fitting(items: Item[], measured: Measured | null, room: number) {
-  if (!measured) return items.length;
+  if (!measured) {
+    return items.length;
+  }
   const { widths, gap, more } = measured;
   const total = widths.reduce((sum, width) => sum + width, 0) + gap * (widths.length - 1);
-  if (total <= room) return items.length;
+  if (total <= room) {
+    return items.length;
+  }
   const left = room - more - gap * 2;
   let used = 0;
   let count = 0;
   for (const width of widths) {
     const next = used + (count > 0 ? gap : 0) + width;
-    if (next > left) break;
+    if (next > left) {
+      break;
+    }
     used = next;
     count++;
   }
-  while (count > 0 && items[count - 1]?.role !== "control") count--;
+  while (count > 0 && items[count - 1]?.role !== "control") {
+    count--;
+  }
   return count;
 }
 
@@ -578,14 +605,17 @@ export function EditorControl({
   // While the source shows, only the source control is available. A read-only document's source can
   // be shown and read, but not changed.
   const blocked = disabled || (kind !== "source" && (readOnly || source));
-  if (kind === "format")
+  if (kind === "format") {
     return <FormatControl {...props} className={className} label={label} blocked={blocked} />;
-  if (kind === "highlight")
+  }
+  if (kind === "highlight") {
     return (
       <ColourControl {...props} className={className} label={label} blocked={blocked || !can} />
     );
-  if (kind === "link")
+  }
+  if (kind === "link") {
     return <LinkControl {...props} className={className} label={label} blocked={blocked} />;
+  }
   return (
     <Tooltip
       content={label}
@@ -604,14 +634,18 @@ export function EditorControl({
             aria-label={label}
             aria-pressed={ownActive || spec?.active ? on : undefined}
             onClick={chain(onClick, (event) => {
-              if (blocked || !can) return;
-              if (action)
+              if (blocked || !can) {
+                return;
+              }
+              if (action) {
                 runControl(
                   context,
                   () => context.editor.update(() => action(context.editor)),
                   event,
                 );
-              else if (spec) runControl(context, () => spec.run(context), event);
+              } else if (spec) {
+                runControl(context, () => spec.run(context), event);
+              }
             })}
           >
             {children ?? (kind ? controlIcons[kind] : null)}
@@ -835,9 +869,15 @@ function ColourControl({ label, blocked, className, ...props }: ChoiceControlPro
 /** An address as users type one. A domain alone is taken as a web page's address. */
 function normaliseAddress(text: string) {
   const address = text.trim();
-  if (!address) return null;
-  if (/^(?:https?:\/\/|mailto:|tel:|\/|#)/iu.test(address)) return address;
-  if (/^[\w-]+(?:\.[\w-]+)+(?:\/\S*)?$/u.test(address)) return `https://${address}`;
+  if (!address) {
+    return null;
+  }
+  if (/^(?:https?:\/\/|mailto:|tel:|\/|#)/iu.test(address)) {
+    return address;
+  }
+  if (/^[\w-]+(?:\.[\w-]+)+(?:\/\S*)?$/u.test(address)) {
+    return `https://${address}`;
+  }
   try {
     const url = new URL(address);
     return /^(?:https?|mailto|tel):$/u.test(url.protocol) ? address : null;
@@ -873,7 +913,9 @@ function LinkControl({ label, blocked, className, onClick, ...props }: ChoiceCon
             aria-haspopup="dialog"
             aria-expanded={link.open}
             onClick={chain(onClick, () => {
-              if (!blocked) context.openLink(button.current);
+              if (!blocked) {
+                context.openLink(button.current);
+              }
             })}
           >
             {controlIcons.link}
@@ -903,7 +945,9 @@ export function LinkPopover() {
   const close = () => context.link.set({ ...context.link.get(), open: false });
   // Each opening starts from the address the caret is in.
   useEffect(() => {
-    if (!state.open) return;
+    if (!state.open) {
+      return;
+    }
     setAddress(context.format.get().href ?? "");
     setInvalid(false);
     fromDocument.current = state.anchor === null;
@@ -914,9 +958,16 @@ export function LinkPopover() {
       editor.registerCommand(
         KEY_DOWN_COMMAND,
         (event) => {
-          if (!(event.metaKey || event.ctrlKey) || event.altKey || event.key.toLowerCase() !== "k")
+          if (
+            !(event.metaKey || event.ctrlKey) ||
+            event.altKey ||
+            event.key.toLowerCase() !== "k"
+          ) {
             return false;
-          if (disabled || readOnly) return false;
+          }
+          if (disabled || readOnly) {
+            return false;
+          }
           event.preventDefault();
           context.openLink(null);
           return true;
@@ -942,7 +993,9 @@ export function LinkPopover() {
   // Placed against the control while it is there, or else where the caret was, because a control
   // behind More goes as More closes.
   const anchor = () => {
-    if (state.anchor?.isConnected) return state.anchor;
+    if (state.anchor?.isConnected) {
+      return state.anchor;
+    }
     const caret = state.caret;
     return caret ? { getBoundingClientRect: () => caret } : null;
   };

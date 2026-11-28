@@ -60,7 +60,9 @@ export default function FileUploadExample({
         files={files}
         onFilesChange={(next) => {
           setStatus("");
-          if (!next.every(taken)) return setProblem("The selected file must be a JPG, PNG or PDF.");
+          if (!next.every(taken)) {
+            return setProblem("The selected file must be a JPG, PNG or PDF.");
+          }
           setFiles(next);
           setProblem("");
         }}

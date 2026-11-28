@@ -43,7 +43,9 @@ const BubbleContext = createContext<{
 
 function useBubble(part: string) {
   const context = useContext(BubbleContext);
-  if (!context) throw new Error(`${part} must be inside Bubble.`);
+  if (!context) {
+    throw new Error(`${part} must be inside Bubble.`);
+  }
   return context;
 }
 
@@ -252,7 +254,9 @@ export function BubbleReactionPicker({
   // cancels the hold. Once the picker opens, a held link or button does not follow its press.
   useEffect(() => {
     const frame = bubble.frame.current;
-    if (!frame) return;
+    if (!frame) {
+      return;
+    }
     let timer: ReturnType<typeof setTimeout> | undefined;
     let start: { x: number; y: number } | null = null;
     let held = false;
@@ -271,7 +275,9 @@ export function BubbleReactionPicker({
     };
     const down = (event: PointerEvent) => {
       held = false;
-      if (event.button !== 0 || !onContent(event)) return;
+      if (event.button !== 0 || !onContent(event)) {
+        return;
+      }
       start = { x: event.clientX, y: event.clientY };
       frame.style.setProperty("--x-govuk-ui-bubble-hold", `${hold}ms`);
       frame.setAttribute("data-holding", "");
@@ -282,28 +288,39 @@ export function BubbleReactionPicker({
       }, hold);
     };
     const move = (event: PointerEvent) => {
-      if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) letGo();
+      if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) {
+        letGo();
+      }
     };
     const click = (event: MouseEvent) => {
-      if (!held) return;
+      if (!held) {
+        return;
+      }
       held = false;
       event.preventDefault();
       event.stopPropagation();
     };
     const context = (event: MouseEvent) => {
-      if (!onContent(event)) return;
+      if (!onContent(event)) {
+        return;
+      }
       event.preventDefault();
       letGo();
-      if (!held) show();
+      if (!held) {
+        show();
+      }
     };
     // While the bubble is held, its text is not selected, and a phone shows no menu of its own.
     const select = (event: Event) => {
-      if (frame.hasAttribute("data-holding")) event.preventDefault();
+      if (frame.hasAttribute("data-holding")) {
+        event.preventDefault();
+      }
     };
     frame.addEventListener("pointerdown", down);
     frame.addEventListener("pointermove", move);
-    for (const type of ["pointerup", "pointercancel", "pointerleave"])
+    for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
       frame.addEventListener(type, letGo);
+    }
     frame.addEventListener("click", click, true);
     frame.addEventListener("contextmenu", context);
     frame.addEventListener("selectstart", select);
@@ -311,8 +328,9 @@ export function BubbleReactionPicker({
       letGo();
       frame.removeEventListener("pointerdown", down);
       frame.removeEventListener("pointermove", move);
-      for (const type of ["pointerup", "pointercancel", "pointerleave"])
+      for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
         frame.removeEventListener(type, letGo);
+      }
       frame.removeEventListener("click", click, true);
       frame.removeEventListener("contextmenu", context);
       frame.removeEventListener("selectstart", select);

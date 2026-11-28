@@ -318,11 +318,15 @@ function figuresOf(
     withRange: (datum, each) => {
       const own = each.format ?? figure;
       const value = figureOf(datum?.[each.key]);
-      if (value === null) return <CellFigure value={null} format={own} missing={words.noFigure} />;
+      if (value === null) {
+        return <CellFigure value={null} format={own} missing={words.noFigure} />;
+      }
       const [lowKey, highKey] = each.range ?? [];
       const low = lowKey ? figureOf(datum?.[lowKey]) : null;
       const high = highKey ? figureOf(datum?.[highKey]) : null;
-      if (low === null || high === null) return own(value);
+      if (low === null || high === null) {
+        return own(value);
+      }
       return `${own(value)} (${words.range(own(low), own(high))})`;
     },
     // A share of nothing, or of an unknown whole, is no figure, instead of one made up.
@@ -350,7 +354,9 @@ const keyOf = (figures: ChartFigures): ChartKeyEntry[] | null => {
 /** A chart's table, or none where the chart is its own table. */
 const tableOf = (figures: ChartFigures, caption?: ReactNode): FigureTable | null => {
   const kind = KINDS[figures.type];
-  if (kind.untabled) return null;
+  if (kind.untabled) {
+    return null;
+  }
   return {
     caption,
     head: (kind.head ?? seriesHead)(figures),
@@ -477,7 +483,9 @@ type DrawingProps = {
  * @internal
  */
 function ChartDrawing({ figures, description, height, sync }: DrawingProps) {
-  if (KINDS[figures.type].untabled) return <HeatmapTable chart={figures} />;
+  if (KINDS[figures.type].untabled) {
+    return <HeatmapTable chart={figures} />;
+  }
   return <PlotDrawing figures={figures} description={description} height={height} sync={sync} />;
 }
 
@@ -519,7 +527,9 @@ function PlotDrawing({ figures, description, height, sync = {} }: DrawingProps) 
   const floating = Boolean(kind.floats?.(figures));
   useLayoutEffect(() => {
     const element = plot.current;
-    if (!floating || !element) return;
+    if (!floating || !element) {
+      return;
+    }
     // Recharts sets each label's place again as its animation ends, so their places are observed
     // as well as their arrival. The card under the pointer changes as it moves, and moves no label,
     // so its changes are ignored. A pass that moves nothing sets nothing, so the observer sees no
@@ -530,7 +540,9 @@ function PlotDrawing({ figures, description, height, sync = {} }: DrawingProps) 
       frame = requestAnimationFrame(() => spreadLabels(element));
     };
     const changes = new MutationObserver((records) => {
-      if (movesLabels(records)) spread();
+      if (movesLabels(records)) {
+        spread();
+      }
     });
     changes.observe(element, {
       childList: true,
@@ -551,7 +563,9 @@ function PlotDrawing({ figures, description, height, sync = {} }: DrawingProps) 
   const [box, setBox] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     const element = plot.current;
-    if (type !== "beeswarm" || !element) return;
+    if (type !== "beeswarm" || !element) {
+      return;
+    }
     const sizes = new ResizeObserver(() =>
       setBox({ width: element.clientWidth, height: element.clientHeight }),
     );

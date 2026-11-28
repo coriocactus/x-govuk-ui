@@ -43,11 +43,17 @@ type Doc = {
 /** The names a package's index exports, values and types alike. */
 async function exportsOf(directory: string) {
   const file = Bun.file(join(directory, "dist/lib/index.d.ts"));
-  if (!(await file.exists())) return new Set<string>();
+  if (!(await file.exists())) {
+    return new Set<string>();
+  }
   const names = new Set<string>();
-  for (const { groups } of (await file.text()).matchAll(/export \{(?<list>[^}]*)\}/gu))
-    for (const name of (groups!.list ?? "").split(","))
-      if (name.trim()) names.add(name.trim().replace(/^type /u, ""));
+  for (const { groups } of (await file.text()).matchAll(/export \{(?<list>[^}]*)\}/gu)) {
+    for (const name of (groups!.list ?? "").split(",")) {
+      if (name.trim()) {
+        names.add(name.trim().replace(/^type /u, ""));
+      }
+    }
+  }
   return names;
 }
 
@@ -55,11 +61,12 @@ async function exportsOf(directory: string) {
 async function docsOf(core: string) {
   const directory = join(core, "dist/lib/docs");
   const docs = new Map<string, Doc>();
-  for (const file of await readdir(directory))
+  for (const file of await readdir(directory)) {
     if (file.endsWith(".json") && file !== "index.json") {
       const doc: Doc = await Bun.file(join(directory, file)).json();
       docs.set(doc.slug, doc);
     }
+  }
   return docs;
 }
 
@@ -76,10 +83,14 @@ function choices(type: string) {
 function compareDocs(before: Doc, after: Doc | undefined, add: (change: ApiChange) => void) {
   const where = before.package;
   const breaking = (what: string) => add({ package: where, kind: "breaking", what });
-  if (!after) return breaking(`removed ${before.name}`);
+  if (!after) {
+    return breaking(`removed ${before.name}`);
+  }
   for (const part of before.parts) {
     const now = after.parts.find((one) => one.name === part.name)?.props;
-    if (!part.props || !now) continue;
+    if (!part.props || !now) {
+      continue;
+    }
     for (const prop of part.props) {
       const current = now.find((one) => one.name === prop.name);
       if (!current) {
@@ -89,43 +100,57 @@ function compareDocs(before: Doc, after: Doc | undefined, add: (change: ApiChang
       const had = choices(prop.type);
       const has = choices(current.type);
       const lost = had && has ? had.filter((choice) => !has.includes(choice)) : [];
-      if (lost.length) breaking(`removed ${lost.join(", ")} from ${part.name}'s \`${prop.name}\``);
+      if (lost.length) {
+        breaking(`removed ${lost.join(", ")} from ${part.name}'s \`${prop.name}\``);
+      }
       // Only a default written as a value is compared. One written as a name, such as a
       // constant's, can change its name and stay the same value.
       const from = prop.default ?? "";
       const to = current.default ?? "";
-      if (from !== to && literal.test(from) && literal.test(to))
+      if (from !== to && literal.test(from) && literal.test(to)) {
         breaking(`changed ${part.name}'s \`${prop.name}\` default from ${from} to ${to}`);
+      }
     }
-    for (const prop of now)
-      if (!part.props.some((one) => one.name === prop.name))
+    for (const prop of now) {
+      if (!part.props.some((one) => one.name === prop.name)) {
         add({ package: where, kind: "added", what: `added ${part.name}'s \`${prop.name}\` prop` });
+      }
+    }
   }
 
   const classes = (styling: Styling) =>
     new Set(styling.parts.flatMap((part) => [...part.classes, ...part.inner]));
   const nowClasses = classes(after.styling);
-  for (const name of classes(before.styling))
-    if (!nowClasses.has(name)) breaking(`removed ${before.name}'s class \`.${name}\``);
+  for (const name of classes(before.styling)) {
+    if (!nowClasses.has(name)) {
+      breaking(`removed ${before.name}'s class \`.${name}\``);
+    }
+  }
   const states = new Map(after.styling.states.map((state) => [state.attribute, state]));
   for (const state of before.styling.states) {
     const now = states.get(state.attribute);
     if (now) {
-      for (const value of state.values)
-        if (!now.values.includes(value))
+      for (const value of state.values) {
+        if (!now.values.includes(value)) {
           breaking(`removed ${before.name}'s \`${state.attribute}="${value}"\``);
-    } else breaking(`removed ${before.name}'s \`${state.attribute}\``);
+        }
+      }
+    } else {
+      breaking(`removed ${before.name}'s \`${state.attribute}\``);
+    }
   }
   const properties = new Map(after.styling.properties.map((property) => [property.name, property]));
   for (const property of before.styling.properties) {
     const now = properties.get(property.name);
-    if (!now) breaking(`removed ${before.name}'s custom property \`${property.name}\``);
-    else if (property.value !== now.value)
+    if (!now) {
+      breaking(`removed ${before.name}'s custom property \`${property.name}\``);
+    } else if (property.value !== now.value) {
       add({
         package: where,
         kind: "visual",
         what: `changed ${before.name}'s \`${property.name}\` from \`${property.value}\` to \`${now.value}\``,
       });
+    }
   }
 }
 
@@ -135,8 +160,9 @@ export async function apiDiff(version: string): Promise<ApiChange[]> {
   const changes: ApiChange[] = [];
   // A part on two components' pages, such as MenuItem, is in both records, so its change is too.
   const add = (change: ApiChange) => {
-    if (!changes.some((one) => one.package === change.package && one.what === change.what))
+    if (!changes.some((one) => one.package === change.package && one.what === change.what)) {
       changes.push(change);
+    }
   };
   for (const directory of packages) {
     const { name } = await Bun.file(`${directory}/package.json`).json();
@@ -149,26 +175,36 @@ export async function apiDiff(version: string): Promise<ApiChange[]> {
       "--silent",
     ]);
     const tarball = pack.stdout.toString().trim().split("\n").at(-1);
-    if (pack.exitCode !== 0 || !tarball) continue;
+    if (pack.exitCode !== 0 || !tarball) {
+      continue;
+    }
     const unpacked = join(into, name.replace("/", "-"));
     Bun.spawnSync(["mkdir", "-p", unpacked]);
     Bun.spawnSync(["tar", "xzf", join(into, tarball), "-C", unpacked]);
     const published = join(unpacked, "package");
 
     const [was, is] = await Promise.all([exportsOf(published), exportsOf(directory)]);
-    for (const exported of was)
-      if (!is.has(exported))
+    for (const exported of was) {
+      if (!is.has(exported)) {
         add({ package: name, kind: "breaking", what: `removed the export \`${exported}\`` });
-    for (const exported of is)
-      if (!was.has(exported))
+      }
+    }
+    for (const exported of is) {
+      if (!was.has(exported)) {
         add({ package: name, kind: "added", what: `added the export \`${exported}\`` });
+      }
+    }
 
     if (directory === "packages/core") {
       const [before, after] = await Promise.all([docsOf(published), docsOf(directory)]);
-      for (const doc of before.values()) compareDocs(doc, after.get(doc.slug), add);
-      for (const doc of after.values())
-        if (!before.has(doc.slug))
+      for (const doc of before.values()) {
+        compareDocs(doc, after.get(doc.slug), add);
+      }
+      for (const doc of after.values()) {
+        if (!before.has(doc.slug)) {
           add({ package: doc.package, kind: "added", what: `added ${doc.name}` });
+        }
+      }
     }
   }
   return changes;
@@ -177,13 +213,19 @@ export async function apiDiff(version: string): Promise<ApiChange[]> {
 if (import.meta.main) {
   const version = process.argv[2] ?? (await Bun.file("packages/core/package.json").json()).version;
   const changes = await apiDiff(version);
-  if (!changes.length) console.log(`No API changes since ${version}.`);
+  if (!changes.length) {
+    console.log(`No API changes since ${version}.`);
+  }
   for (const kind of ["breaking", "visual", "added"] as const) {
     const found = changes.filter((change) => change.kind === kind);
-    if (!found.length) continue;
+    if (!found.length) {
+      continue;
+    }
     console.log(
       `\n${{ breaking: "Breaking", visual: "Probably visual", added: "Added" }[kind]} since ${version}:`,
     );
-    for (const change of found) console.log(`- ${change.package}: ${change.what}`);
+    for (const change of found) {
+      console.log(`- ${change.package}: ${change.what}`);
+    }
   }
 }

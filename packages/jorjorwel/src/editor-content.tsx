@@ -103,9 +103,13 @@ export function EditorContent({ className = "", style, ref, tools, ...props }: E
   // because a new one would observe again at every render.
   const height = useRef(0);
   const watched = useCallback((element: HTMLDivElement | null) => {
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     const observer = new ResizeObserver(() => {
-      if (!element.hidden) height.current = element.offsetHeight;
+      if (!element.hidden) {
+        height.current = element.offsetHeight;
+      }
     });
     observer.observe(element);
     return () => observer.disconnect();
@@ -224,12 +228,19 @@ function EditorSource({ height }: { height: number }) {
  * counts for nothing, and a mention counts as its name. It is null for a node that is not text.
  */
 function $countedText(node: LexicalNode): string | null {
-  if ($isTextNode(node) || $isLineBreakNode(node)) return node.getTextContent();
-  if ($isDecoratorNode(node))
+  if ($isTextNode(node) || $isLineBreakNode(node)) {
+    return node.getTextContent();
+  }
+  if ($isDecoratorNode(node)) {
     return node.isInline() && $holdsText(node.getParent()) ? node.getTextContent() : null;
-  if (!$isElementNode(node)) return null;
+  }
+  if (!$isElementNode(node)) {
+    return null;
+  }
   const parts = node.getChildren().map($countedText);
-  if (node.isInline() || $holdsText(node)) return parts.join("");
+  if (node.isInline() || $holdsText(node)) {
+    return parts.join("");
+  }
   return parts.filter((part) => part !== null).join("\n");
 }
 
@@ -257,7 +268,9 @@ export function EditorCount({ id, limit, unit, threshold }: EditorCountProps) {
     };
     measure();
     return editor.registerUpdateListener(({ dirtyElements, dirtyLeaves }) => {
-      if (dirtyElements.size > 0 || dirtyLeaves.size > 0) measure();
+      if (dirtyElements.size > 0 || dirtyLeaves.size > 0) {
+        measure();
+      }
     });
   }, [editor, unit, limit, box]);
   return (

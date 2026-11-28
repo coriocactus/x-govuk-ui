@@ -59,8 +59,9 @@ export default function ErrorSummaryExample({ title = "There is a problem", auto
           onChange={(event) => {
             const next = event.target.value;
             setEmail(next);
-            if (!check(next, contact).email)
+            if (!check(next, contact).email) {
               setProblems((current) => ({ ...current, email: undefined }));
+            }
           }}
           errorMessage={problems.email}
         />

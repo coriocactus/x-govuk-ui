@@ -23,7 +23,9 @@ export function useMergedRef<T>(own: Ref<T>, theirs: Ref<T> | undefined): RefCal
     (node: T | null) => {
       const cleanups: (() => void)[] = [];
       for (const ref of [own, theirs]) {
-        if (!ref) continue;
+        if (!ref) {
+          continue;
+        }
         if (typeof ref === "function") {
           const cleanup = ref(node);
           cleanups.push(typeof cleanup === "function" ? cleanup : () => ref(null));
@@ -35,7 +37,9 @@ export function useMergedRef<T>(own: Ref<T>, theirs: Ref<T> | undefined): RefCal
         }
       }
       return () => {
-        for (const cleanup of cleanups) cleanup();
+        for (const cleanup of cleanups) {
+          cleanup();
+        }
       };
     },
     [own, theirs],

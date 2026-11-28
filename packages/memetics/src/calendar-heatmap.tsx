@@ -115,9 +115,13 @@ export function CalendarHeatmap({
   // of these, there are no days to show.
   const latest = dates.at(-1);
   let last = Number.NaN;
-  if (end) last = dayOf(end);
-  else if (latest) last = dayOf(latest);
-  else if (start) last = dayOf(start) + 364;
+  if (end) {
+    last = dayOf(end);
+  } else if (latest) {
+    last = dayOf(latest);
+  } else if (start) {
+    last = dayOf(start) + 364;
+  }
   const first = start ? dayOf(start) : last - 364;
   const counted = Number.isFinite(last) && last >= first;
   const monday = counted ? first - weekdayOf(first) : 0;
@@ -164,7 +168,9 @@ export function CalendarHeatmap({
                 name: names.date(from * DAY),
                 cells: names.weekdays.map((_, weekday) => {
                   const day = from + weekday;
-                  if (day < first || day > last) return "";
+                  if (day < first || day > last) {
+                    return "";
+                  }
                   return (
                     <CellFigure
                       key={day}
@@ -242,7 +248,9 @@ function CalendarDrawing({
   const point = (event: PointerEvent<HTMLDivElement>) => {
     const cell = (event.target as Element).closest<HTMLElement>("[data-date]");
     const box = plot.current?.getBoundingClientRect();
-    if (!cell || !box) return;
+    if (!cell || !box) {
+      return;
+    }
     const at = cell.getBoundingClientRect();
     show(cell.dataset.date ?? "", at.left + at.width / 2 - box.left, at.top - box.top);
   };

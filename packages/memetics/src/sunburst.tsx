@@ -106,7 +106,9 @@ export function Sunburst({
                   isAnimationActive={false}
                   content={(given) => {
                     const node = given.payload?.[0]?.payload as Ring | undefined;
-                    if (!given.active || !node) return null;
+                    if (!given.active || !node) {
+                      return null;
+                    }
                     return (
                       <ChartCard
                         heading={node.path}

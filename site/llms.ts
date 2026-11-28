@@ -175,7 +175,9 @@ function usageText({ parts, functions, types }: Omit<LibraryDocs, "components">)
       // A long type is named and not written out. The longest are the maps of every component's
       // words, which each component's page gives already.
       const written = members ? `{ ${members.map(memberCode).join(" ")} }` : type;
-      if (written.length > LONG_TYPE) return [`${start}.${about}`];
+      if (written.length > LONG_TYPE) {
+        return [`${start}.${about}`];
+      }
       return members
         ? [`${start}.${about} Its members:`, ...membersList(members)]
         : [`${start}, is ${asCode(type)}.${about}`];
@@ -185,7 +187,9 @@ function usageText({ parts, functions, types }: Omit<LibraryDocs, "components">)
 
 /** A part's own props as a table, or a line where it has none. */
 function propsMarkdown(props: readonly ApiProp[]) {
-  if (!props.length) return ["It has no props of its own."];
+  if (!props.length) {
+    return ["It has no props of its own."];
+  }
   return [
     "| Prop | Type | Default | What it does |",
     "| --- | --- | --- | --- |",
@@ -198,7 +202,9 @@ function propsMarkdown(props: readonly ApiProp[]) {
 
 /** A type's members as a table, or the type as the compiler writes it. */
 function typeMarkdown({ members, type }: DocType) {
-  if (!members) return [asCode(type ?? "")];
+  if (!members) {
+    return [asCode(type ?? "")];
+  }
   return [
     "| Member | Type | Required | What it is |",
     "| --- | --- | --- | --- |",
@@ -231,7 +237,7 @@ async function partDocs(): Promise<Map<string, string>> {
     const code = await Bun.file(file).text();
     for (const match of code.matchAll(
       /\/\*\*(?<comment>(?:(?!\*\/)[\s\S])*)\*\/\s*export function (?<name>\w+)/gu,
-    ))
+    )) {
       docs.set(
         match.groups!.name ?? "",
         (match.groups!.comment ?? "")
@@ -242,6 +248,7 @@ async function partDocs(): Promise<Map<string, string>> {
           .replace(/\s+/gu, " ")
           .trim(),
       );
+    }
   }
   return docs;
 }
@@ -262,7 +269,7 @@ export function stylingMarkdown(contract: StylingContract) {
       return `- \`${name}\`: ${own}${within}`;
     }),
   ];
-  if (contract.states.length)
+  if (contract.states.length) {
     lines.push(
       "",
       "### Data attributes",
@@ -273,7 +280,8 @@ export function stylingMarkdown(contract: StylingContract) {
         return `- \`${attribute}\`${as}, on ${selectors(classes)}. Set by ${by}.`;
       }),
     );
-  if (contract.properties.length)
+  }
+  if (contract.properties.length) {
     lines.push(
       "",
       "### Custom properties",
@@ -287,13 +295,15 @@ export function stylingMarkdown(contract: StylingContract) {
         return `- \`${name}\`${worth}${where}.${written}`;
       }),
     );
-  if (contract.tokens.length)
+  }
+  if (contract.tokens.length) {
     lines.push(
       "",
       "### Theme tokens",
       "",
       `It reads ${contract.tokens.map((token) => `\`${token}\``).join(", ")}. Changing a token changes every component that reads it.`,
     );
+  }
   return lines.join("\n");
 }
 
@@ -306,8 +316,8 @@ async function exportPackages(): Promise<Map<string, string>> {
   for (const manifest of new Bun.Glob("packages/*/package.json").scanSync(".")) {
     const { name } = await Bun.file(manifest).json();
     const index = await Bun.file(manifest.replace("package.json", "src/index.ts")).text();
-    for (const match of index.matchAll(/export\s*\{(?<names>[^}]*)\}\s*from/gu))
-      for (const part of (match.groups!.names ?? "").split(","))
+    for (const match of index.matchAll(/export\s*\{(?<names>[^}]*)\}\s*from/gu)) {
+      for (const part of (match.groups!.names ?? "").split(",")) {
         owners.set(
           part
             .replace(/^\s*type\s+/u, "")
@@ -316,6 +326,8 @@ async function exportPackages(): Promise<Map<string, string>> {
             ?.trim() ?? "",
           name,
         );
+      }
+    }
   }
   return owners;
 }
@@ -341,8 +353,12 @@ function componentMarkdown(
       ? `Import it from \`${from}\`.`
       : `Import it from \`${from}\`, an extension, with its stylesheet, \`${from}/styles.css\`, after x-govuk-ui's.`,
   ];
-  if (entry.experimental) about.push("Experimental: a first version whose API may yet change.");
-  if (entry.upstream) about.push(`GOV.UK's own: ${upstreamPage(entry.upstream)}`);
+  if (entry.experimental) {
+    about.push("Experimental: a first version whose API may yet change.");
+  }
+  if (entry.upstream) {
+    about.push(`GOV.UK's own: ${upstreamPage(entry.upstream)}`);
+  }
   const parts = allParts
     .filter((part) => part.doc)
     .map(
@@ -507,7 +523,9 @@ export async function libraryDocs(
       const read = (texts: readonly (string | undefined)[]) => {
         for (const name of texts.flatMap((text) => text?.match(/[\w$]+/gu) ?? [])) {
           const type = types.get(name);
-          if (!type || named.has(name)) continue;
+          if (!type || named.has(name)) {
+            continue;
+          }
           named.add(name);
           read(type.members?.map((member) => member.type) ?? [type.type]);
         }

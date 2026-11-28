@@ -123,7 +123,9 @@ export const waterfall: ChartKind = {
   card: (chart, point) => {
     const datum = chart.rowOf(point);
     const step = stepsOf(chart)[Number(point[STEP])];
-    if (!datum || !step) return null;
+    if (!datum || !step) {
+      return null;
+    }
     const running = step.running === null ? null : chart.figure(step.running);
     return (
       <ChartCard
@@ -234,7 +236,9 @@ export function WaterfallPlot({ chart }: { chart: ChartContext }) {
       <ChartAxes chart={chart} />
       {steps.slice(0, -1).map((step, index) => {
         // A line runs on only from a step whose total is known to a step that is drawn.
-        if (step.running === null || !steps[index + 1]?.span) return null;
+        if (step.running === null || !steps[index + 1]?.span) {
+          return null;
+        }
         const from = String(data[index]?.[category]);
         const to = String(data[index + 1]?.[category]);
         const segment: readonly [End, End] = across
@@ -319,7 +323,9 @@ export function DotPlot({ chart }: { chart: ChartContext }) {
             let high = Number.NEGATIVE_INFINITY;
             for (const each of shown) {
               const value = figureOf(datum[each.key]);
-              if (value === null) continue;
+              if (value === null) {
+                continue;
+              }
               low = Math.min(low, value);
               high = Math.max(high, value);
             }
@@ -415,7 +421,9 @@ export function SlopePlot({ chart }: { chart: ChartContext }) {
         const to = figureOf(datum?.[shown.at(-1)?.key ?? ""]) ?? 0;
         const quiet = highlight !== undefined && name !== highlight;
         let stroke = to >= from ? RISE : FALL;
-        if (highlight !== undefined) stroke = quiet ? muted : colour(0);
+        if (highlight !== undefined) {
+          stroke = quiet ? muted : colour(0);
+        }
         return (
           <Line
             key={index}

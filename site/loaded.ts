@@ -25,12 +25,16 @@ export function useLoaded<Document>(path: string) {
     const late = setTimeout(() => setSlow(true), 300);
     fetch(path, { signal: controller.signal })
       .then((response) => {
-        if (!response.ok) throw new Error(`${path} is unavailable`);
+        if (!response.ok) {
+          throw new Error(`${path} is unavailable`);
+        }
         return response.json() as Promise<Document>;
       })
       .then((document) => setLoaded({ path, document }))
       .catch((error) => {
-        if (error.name !== "AbortError") setFailed(true);
+        if (error.name !== "AbortError") {
+          setFailed(true);
+        }
       })
       .finally(() => clearTimeout(late));
     return () => {

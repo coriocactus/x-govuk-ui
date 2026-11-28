@@ -154,8 +154,9 @@ export function useEditorRead<T>(
       previous.state === state &&
       previous.deps.length === deps.length &&
       previous.deps.every((each, index) => Object.is(each, deps[index]))
-    )
+    ) {
       return previous.value;
+    }
     const next = state.read(read, { editor });
     const value = previous && equal(previous.value, next) ? previous.value : next;
     last.current = { state, deps, value };
@@ -171,15 +172,21 @@ export function useEditorRead<T>(
 export function useEditorAltF10(toolbar: { current: HTMLElement | null }, active: boolean) {
   const { editor } = useEditorContext("useEditorAltF10");
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      return;
+    }
     return editor.registerCommand(
       KEY_DOWN_COMMAND,
       (event) => {
-        if (!event.altKey || event.key !== "F10") return false;
+        if (!event.altKey || event.key !== "F10") {
+          return false;
+        }
         const first = toolbar.current?.querySelector<HTMLElement>(
           "a[href], button:not([disabled]), select, input",
         );
-        if (!first) return false;
+        if (!first) {
+          return false;
+        }
         event.preventDefault();
         first.focus({ focusVisible: true } as FocusOptions);
         return true;
@@ -245,15 +252,18 @@ export function EditorTools({
       }
       onKeyDown={(event) => {
         onKeyDown?.(event);
-        if (event.defaultPrevented || event.key !== "Escape") return;
+        if (event.defaultPrevented || event.key !== "Escape") {
+          return;
+        }
         event.preventDefault();
         focusDocument(editor);
       }}
       onMouseDown={(event) => {
         onMouseDown?.(event);
         // Fields take focus. Anything else keeps the caret in the document.
-        if (!(event.target instanceof Element && event.target.closest("select, input")))
+        if (!(event.target instanceof Element && event.target.closest("select, input"))) {
           event.preventDefault();
+        }
       }}
     >
       <TooltipGroup side={placement === "below" ? "bottom" : "top"}>{children}</TooltipGroup>
@@ -282,12 +292,19 @@ export function finalFocusFor(
   return (closeType: string) => {
     const back = closeType === "keyboard" && !done.current && !fromDocument?.current;
     done.current = false;
-    if (fromDocument) fromDocument.current = false;
-    if (back) return true;
-    if (free())
+    if (fromDocument) {
+      fromDocument.current = false;
+    }
+    if (back) {
+      return true;
+    }
+    if (free()) {
       requestAnimationFrame(() => {
-        if (free()) focusDocument(editor);
+        if (free()) {
+          focusDocument(editor);
+        }
       });
+    }
     return false;
   };
 }
@@ -320,10 +337,14 @@ const samePlace = (a: TablePlace | null, b: TablePlace | null) =>
 /** The cell the caret is in, and its table's size, when the caret is in one cell. */
 function $tablePlace(): TablePlace | null {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection) || selection.anchor.key !== selection.focus.key) return null;
+  if (!$isRangeSelection(selection) || selection.anchor.key !== selection.focus.key) {
+    return null;
+  }
   const cell = $findCellNode(selection.anchor.getNode());
   const table = cell && $findTableNode(cell);
-  if (!cell || !table) return null;
+  if (!cell || !table) {
+    return null;
+  }
   const rows = table.getChildren();
   const first = rows[0];
   const header = (state: number) => (cell.getHeaderStyles() & state) === state;
@@ -386,13 +407,21 @@ export function EditorTableTools(props: EditorToolPartProps) {
 
   // The cells the tool under the pointer acts on are tinted, to show what it will do.
   useEffect(() => {
-    if (!place || !target) return;
+    if (!place || !target) {
+      return;
+    }
     const cells = editor.read(() => {
       const table = $getNodeByKey(place.table);
-      if (!$isElementNode(table)) return [];
+      if (!$isElementNode(table)) {
+        return [];
+      }
       return table.getChildren().flatMap((row, index) => {
-        if (!$isElementNode(row)) return [];
-        if (target === "row" && index !== place.row) return [];
+        if (!$isElementNode(row)) {
+          return [];
+        }
+        if (target === "row" && index !== place.row) {
+          return [];
+        }
         return row
           .getChildren()
           .filter((_, column) => target !== "column" || column === place.column)
@@ -402,19 +431,27 @@ export function EditorTableTools(props: EditorToolPartProps) {
     const elements = cells
       .map((key) => editor.getElementByKey(key))
       .filter(Boolean) as HTMLElement[];
-    for (const cell of elements) cell.setAttribute("data-tool", target);
+    for (const cell of elements) {
+      cell.setAttribute("data-tool", target);
+    }
     return () => {
-      for (const cell of elements) cell.removeAttribute("data-tool");
+      for (const cell of elements) {
+        cell.removeAttribute("data-tool");
+      }
     };
   }, [editor, place, target]);
 
-  if (!shown || !place || !anchor) return null;
+  if (!shown || !place || !anchor) {
+    return null;
+  }
   // Each command runs on the cell the caret is in.
   const act = (command: () => void) => {
     editor.update(() => {
       const cell = $getNodeByKey(place.cell);
       const inside = $getSelection()?.getNodes()[0];
-      if (cell instanceof TableCellNode && !(inside && cell.isParentOf(inside))) cell.selectEnd();
+      if (cell instanceof TableCellNode && !(inside && cell.isParentOf(inside))) {
+        cell.selectEnd();
+      }
       command();
     });
     setTarget(null);
@@ -518,12 +555,16 @@ export function EditorTableTools(props: EditorToolPartProps) {
       className={`x-govuk-ui-editor-table-tools ${props.className ?? ""}`.trim()}
       onKeyDown={(event) => {
         props.onKeyDown?.(event);
-        if (event.defaultPrevented || event.key !== "Escape") return;
+        if (event.defaultPrevented || event.key !== "Escape") {
+          return;
+        }
         // Escape gives the caret back to the cell it was in.
         event.preventDefault();
         editor.update(() => {
           const cell = $getNodeByKey(place.cell);
-          if (cell instanceof TableCellNode) cell.selectEnd();
+          if (cell instanceof TableCellNode) {
+            cell.selectEnd();
+          }
         });
         focusDocument(editor);
       }}
@@ -546,7 +587,9 @@ export function EditorTableTools(props: EditorToolPartProps) {
 /** The link at the caret, while it is a caret, not a selection. */
 function $caretLink() {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection) || !selection.isCollapsed()) return null;
+  if (!$isRangeSelection(selection) || !selection.isCollapsed()) {
+    return null;
+  }
   return $linkAtCaret(selection)?.getKey() ?? null;
 }
 
@@ -577,7 +620,9 @@ export function EditorLinkTools(props: EditorToolPartProps) {
   const leave = useCallback(() => {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
-      if (!toolbar.current?.matches(":hover")) setHovered(null);
+      if (!toolbar.current?.matches(":hover")) {
+        setHovered(null);
+      }
     }, LEAVE_MS);
   }, []);
 
@@ -586,11 +631,17 @@ export function EditorLinkTools(props: EditorToolPartProps) {
   useEffect(
     () =>
       editor.registerRootListener((root) => {
-        if (!root) return;
+        if (!root) {
+          return;
+        }
         const over = (event: PointerEvent) => {
-          if (event.pointerType !== "mouse" || event.buttons) return;
+          if (event.pointerType !== "mouse" || event.buttons) {
+            return;
+          }
           const link = event.target instanceof Element ? event.target.closest("a") : null;
-          if (!link || !root.contains(link)) return leave();
+          if (!link || !root.contains(link)) {
+            return leave();
+          }
           window.clearTimeout(timer.current);
           timer.current = window.setTimeout(() => setHovered(link), REST_MS);
         };
@@ -608,7 +659,9 @@ export function EditorLinkTools(props: EditorToolPartProps) {
   // A caret in a link shows its tools only while the editor has focus, so they leave with it.
   useEffect(() => {
     const frame = box.current;
-    if (!frame) return;
+    if (!frame) {
+      return;
+    }
     const onFocus = () => setFocused(true);
     const onBlur = (event: FocusEvent) =>
       setFocused(event.relatedTarget instanceof Node && frame.contains(event.relatedTarget));
@@ -622,8 +675,11 @@ export function EditorLinkTools(props: EditorToolPartProps) {
 
   // The link the pointer rests on, or else the one the caret is in while the editor has focus.
   let element: HTMLElement | null = null;
-  if (hovered?.isConnected) element = hovered;
-  else if (caret && focused) element = editor.getElementByKey(caret);
+  if (hovered?.isConnected) {
+    element = hovered;
+  } else if (caret && focused) {
+    element = editor.getElementByKey(caret);
+  }
   // The address shown follows the document, because it can be edited while the tools show.
   const [, refresh] = useReducer((count: number) => count + 1, 0);
   useEffect(
@@ -644,12 +700,16 @@ export function EditorLinkTools(props: EditorToolPartProps) {
     : null;
   const anchor = useEditorAnchor(link ? element : null, link?.url);
   const shown = Boolean(link && anchor && !anchor.hidden && !disabled);
-  if (!shown || !link || !anchor) return null;
+  if (!shown || !link || !anchor) {
+    return null;
+  }
 
   // Edit and Unlink act on the link with the caret in it, as the link control does.
   const $caretIn = () => {
     const node = $getNodeByKey(link.key);
-    if ($isLinkNode(node)) node.selectEnd();
+    if ($isLinkNode(node)) {
+      node.selectEnd();
+    }
   };
   const edit = () => {
     setHovered(null);
@@ -660,9 +720,13 @@ export function EditorLinkTools(props: EditorToolPartProps) {
     setHovered(null);
     editor.update(() => {
       const node = $getNodeByKey(link.key);
-      if (!$isLinkNode(node)) return;
+      if (!$isLinkNode(node)) {
+        return;
+      }
       $caretIn();
-      for (const child of node.getChildren()) node.insertBefore(child);
+      for (const child of node.getChildren()) {
+        node.insertBefore(child);
+      }
       node.remove();
     });
     focusDocument(editor);
@@ -681,7 +745,9 @@ export function EditorLinkTools(props: EditorToolPartProps) {
       }}
       onKeyDown={(event) => {
         props.onKeyDown?.(event);
-        if (event.key === "Escape") setHovered(null);
+        if (event.key === "Escape") {
+          setHovered(null);
+        }
       }}
     >
       <div className="x-govuk-ui-editor-tools-group">
@@ -747,7 +813,9 @@ export function EditorTool({
             data-destructive={destructive || undefined}
             aria-label={label}
             onClick={() => {
-              if (!disabled) onClick();
+              if (!disabled) {
+                onClick();
+              }
             }}
           >
             {icon}
@@ -767,9 +835,13 @@ export type EditorToolPartProps = Omit<
 /** The code block the caret is in, and the language it names, as the picker lists it. */
 function $codeBlock() {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return null;
+  if (!$isRangeSelection(selection)) {
+    return null;
+  }
   const code = $getNearestNodeOfType(selection.anchor.getNode(), CodeNode);
-  if (!code) return null;
+  if (!code) {
+    return null;
+  }
   return { key: code.getKey(), language: codeLanguage(code.getLanguage()) ?? "" };
 }
 
@@ -826,7 +898,9 @@ export function EditorCodeLanguage(props: EditorToolPartProps) {
   const block = useEditorRead($codeBlock, sameBlock);
   const element = block ? editor.getElementByKey(block.key) : null;
   const anchor = useEditorAnchor(element, block);
-  if (!block || !anchor || anchor.hidden || disabled || readOnly) return null;
+  if (!block || !anchor || anchor.hidden || disabled || readOnly) {
+    return null;
+  }
   return (
     <EditorTools
       label={labels.codeLanguage}
@@ -843,7 +917,9 @@ export function EditorCodeLanguage(props: EditorToolPartProps) {
           const language = event.target.value;
           editor.update(() => {
             const code = $getNodeByKey(block.key);
-            if ($isCodeNode(code)) code.setLanguage(language || null);
+            if ($isCodeNode(code)) {
+              code.setLanguage(language || null);
+            }
           });
         }}
       >

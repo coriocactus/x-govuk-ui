@@ -112,7 +112,9 @@ export function ImageGeneration({
   // The mosaic lasts as long as the frame, and starts again if motion preferences change.
   const current = useLatest(phase);
   useEffect(() => {
-    if (!canvas.current || !tones.current) return;
+    if (!canvas.current || !tones.current) {
+      return;
+    }
     const drawing = new Mosaic(canvas.current, tones.current, reduced, current.current === "made");
     mosaic.current = drawing;
     return () => {
@@ -123,11 +125,15 @@ export function ImageGeneration({
 
   // An image arriving forms out of the cells.
   useEffect(() => {
-    if (!src || src === shown) return;
+    if (!src || src === shown) {
+      return;
+    }
     let live = true;
     load(src, images.current).then(
       (image) => {
-        if (!live) return;
+        if (!live) {
+          return;
+        }
         setShown(src);
         setPhase("forming");
         mosaic.current?.form(image, () => setPhase("made"));
@@ -141,12 +147,16 @@ export function ImageGeneration({
 
   // Taking the image away breaks it into cells, which keep its colours while the next is made.
   useEffect(() => {
-    if (src || !shown) return;
+    if (src || !shown) {
+      return;
+    }
     let live = true;
     setPhase("breaking");
     load(shown, images.current).then(
       (image) => {
-        if (!live) return;
+        if (!live) {
+          return;
+        }
         mosaic.current?.break(image, () => {
           setShown(undefined);
           setPhase("making");
@@ -165,11 +175,15 @@ export function ImageGeneration({
       mosaic.current?.rest();
       return;
     }
-    if (!preview || phase !== "making") return;
+    if (!preview || phase !== "making") {
+      return;
+    }
     let live = true;
     load(preview, images.current).then(
       (image) => {
-        if (live) mosaic.current?.tintWith(image);
+        if (live) {
+          mosaic.current?.tintWith(image);
+        }
       },
       () => {},
     );

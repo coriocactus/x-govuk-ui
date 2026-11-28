@@ -42,12 +42,18 @@ import { $isProvisionalParagraphNode } from "./editor-nodes";
 export function registerTables(editor: LexicalEditor) {
   return mergeRegister(
     editor.registerNodeTransform(TableCellNode, (cell) => {
-      if (cell.getBackgroundColor()) cell.setBackgroundColor("");
+      if (cell.getBackgroundColor()) {
+        cell.setBackgroundColor("");
+      }
       const state = cell.getHeaderStyles();
-      if (state !== TableCellHeaderStates.ROW) return;
+      if (state !== TableCellHeaderStates.ROW) {
+        return;
+      }
       const row = cell.getParent();
       const table = row?.getParent();
-      if (!$isElementNode(row) || !$isElementNode(table)) return;
+      if (!$isElementNode(row) || !$isElementNode(table)) {
+        return;
+      }
       const index = row.getChildren().findIndex((each) => each.is(cell));
       const headerRow = row
         .getChildren()
@@ -64,29 +70,49 @@ export function registerTables(editor: LexicalEditor) {
         );
       });
       let next = TableCellHeaderStates.NO_STATUS;
-      if (headerRow) next |= TableCellHeaderStates.ROW;
-      if (headerColumn) next |= TableCellHeaderStates.COLUMN;
-      if (next !== state) cell.setHeaderStyles(next, TableCellHeaderStates.BOTH);
+      if (headerRow) {
+        next |= TableCellHeaderStates.ROW;
+      }
+      if (headerColumn) {
+        next |= TableCellHeaderStates.COLUMN;
+      }
+      if (next !== state) {
+        cell.setHeaderStyles(next, TableCellHeaderStates.BOTH);
+      }
     }),
     editor.registerCommand(
       KEY_ENTER_COMMAND,
       (event) => {
-        if (!event || event.ctrlKey || event.metaKey || event.shiftKey) return false;
-        const at = $tablePlace();
-        if (!at) return false;
-        const { anchor } = at;
-        if ($getNearestNodeOfType(anchor, ListItemNode) || $getNearestNodeOfType(anchor, CodeNode))
+        if (!event || event.ctrlKey || event.metaKey || event.shiftKey) {
           return false;
+        }
+        const at = $tablePlace();
+        if (!at) {
+          return false;
+        }
+        const { anchor } = at;
+        if (
+          $getNearestNodeOfType(anchor, ListItemNode) ||
+          $getNearestNodeOfType(anchor, CodeNode)
+        ) {
+          return false;
+        }
         event.preventDefault();
         const { table, rows, row, column } = at;
         const last = row === rows.length - 1;
-        if (rows.length === 1 && $rowEmpty(rows[0])) $removeTable(table, "next");
-        else if (last && $rowEmpty(rows[row])) {
+        if (rows.length === 1 && $rowEmpty(rows[0])) {
+          $removeTable(table, "next");
+        } else if (last && $rowEmpty(rows[row])) {
           $deleteTableRowAtSelection();
           const next = table.getNextSibling();
-          if (next && $isElementNode(next) && !$isDecoratorNode(next) && next.canInsertTextBefore())
+          if (
+            next &&
+            $isElementNode(next) &&
+            !$isDecoratorNode(next) &&
+            next.canInsertTextBefore()
+          ) {
             next.selectStart();
-          else {
+          } else {
             const paragraph = $createParagraphNode();
             table.insertAfter(paragraph);
             paragraph.selectStart();
@@ -94,7 +120,9 @@ export function registerTables(editor: LexicalEditor) {
         } else if (last) {
           $insertTableRowAtSelection(true);
           $cellAt(table, row + 1, 0)?.selectEnd();
-        } else $cellAt(table, row + 1, column)?.selectEnd();
+        } else {
+          $cellAt(table, row + 1, column)?.selectEnd();
+        }
         return true;
       },
       COMMAND_PRIORITY_HIGH,
@@ -103,9 +131,13 @@ export function registerTables(editor: LexicalEditor) {
       KEY_BACKSPACE_COMMAND,
       (event) => {
         const selection = $getSelection();
-        if (!$isRangeSelection(selection) || !selection.isCollapsed()) return false;
+        if (!$isRangeSelection(selection) || !selection.isCollapsed()) {
+          return false;
+        }
         const at = $tablePlace();
-        if (!at) return false;
+        if (!at) {
+          return false;
+        }
         const { table, rows, row, column, cell } = at;
         if (column === 0 && $rowEmpty(rows[row])) {
           event?.preventDefault();
@@ -152,11 +184,15 @@ function $removeTable(table: TableNode, caret: "here" | "next") {
 /** Where the caret is in a table, as its anchor, the table, its rows, and the cell's position. */
 function $tablePlace() {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection) || selection.anchor.key !== selection.focus.key) return null;
+  if (!$isRangeSelection(selection) || selection.anchor.key !== selection.focus.key) {
+    return null;
+  }
   const anchor = selection.anchor.getNode();
   const cell = $getTableCellNodeFromLexicalNode(anchor);
   const table = cell && ($findTableNode(cell) as TableNode | null);
-  if (!cell || !table) return null;
+  if (!cell || !table) {
+    return null;
+  }
   return {
     anchor,
     table,
@@ -173,7 +209,9 @@ function $rowEmpty(row: ElementNode | undefined) {
 
 function $cellAt(table: TableNode, row: number, column: number) {
   const target = table.getChildAtIndex(row);
-  if (!$isElementNode(target)) return null;
+  if (!$isElementNode(target)) {
+    return null;
+  }
   const cell = column < 0 ? target.getLastChild() : target.getChildAtIndex(column);
   return cell instanceof TableCellNode ? cell : null;
 }
@@ -188,20 +226,30 @@ export const tableCommands = {
   $removeColumn: () => $deleteTableColumnAtSelection(),
   $deleteTable: () => {
     const selection = $getSelection();
-    if (!$isRangeSelection(selection)) return;
+    if (!$isRangeSelection(selection)) {
+      return;
+    }
     const table = $findTableNode(selection.anchor.getNode());
-    if (!table) return;
+    if (!table) {
+      return;
+    }
     const next = table.getNextSibling() ?? table.getPreviousSibling();
     table.remove();
-    if (next && $isElementNode(next)) next.selectStart();
+    if (next && $isElementNode(next)) {
+      next.selectStart();
+    }
   },
   /** Turns a row or column of headers on or off. */
   $toggleHeader: (kind: "row" | "column") => {
     const selection = $getSelection();
-    if (!$isRangeSelection(selection)) return;
+    if (!$isRangeSelection(selection)) {
+      return;
+    }
     const cell = $findCellNode(selection.anchor.getNode());
     const table = cell && $findTableNode(cell);
-    if (!cell || !table) return;
+    if (!cell || !table) {
+      return;
+    }
     const state = kind === "row" ? TableCellHeaderStates.ROW : TableCellHeaderStates.COLUMN;
     const index =
       kind === "row"
@@ -214,8 +262,14 @@ export const tableCommands = {
             .getChildren()
             .map((row) => ($isElementNode(row) ? row.getChildAtIndex(index) : null));
     const first = cells[0];
-    if (!(first instanceof TableCellNode)) return;
+    if (!(first instanceof TableCellNode)) {
+      return;
+    }
     const next = first.getHeaderStyles() ^ state;
-    for (const each of cells) if (each instanceof TableCellNode) each.setHeaderStyles(next, state);
+    for (const each of cells) {
+      if (each instanceof TableCellNode) {
+        each.setHeaderStyles(next, state);
+      }
+    }
   },
 };

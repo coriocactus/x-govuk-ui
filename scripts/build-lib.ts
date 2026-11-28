@@ -29,7 +29,9 @@ for (const name of packages) {
     stdout: "inherit",
     stderr: "inherit",
   });
-  if (tsc.exitCode !== 0) throw new Error(`The declaration build of ${name} failed`);
+  if (tsc.exitCode !== 0) {
+    throw new Error(`The declaration build of ${name} failed`);
+  }
   for await (const path of new Bun.Glob("**/*.js").scan({ cwd: out })) {
     const file = Bun.file(`${out}/${path}`);
     const code = await file.text();
@@ -48,7 +50,9 @@ for (const name of packages) {
     naming: "[name].[ext]",
     plugins: [sass],
   });
-  if (!css.success) throw new AggregateError(css.logs, `The stylesheet build of ${name} failed`);
+  if (!css.success) {
+    throw new AggregateError(css.logs, `The stylesheet build of ${name} failed`);
+  }
 
   await copyFile("LICENSE", `${out}/LICENSE`);
   // The repository's notices ship whole with each package, as one file for all of them. Core
@@ -71,7 +75,9 @@ for (const name of packages) {
     import(resolve(root, "src/index.ts")),
   ]);
   const missing = Object.keys(source).filter((export_) => !(export_ in built));
-  if (missing.length) throw new Error(`${name}'s build is missing exports: ${missing.join(", ")}`);
+  if (missing.length) {
+    throw new Error(`${name}'s build is missing exports: ${missing.join(", ")}`);
+  }
   const files = [...new Bun.Glob("**/*").scanSync({ cwd: out })].length;
   console.log(`Built ${name}: ${files} files in ${out}, ${Object.keys(built).length} exports`);
 }

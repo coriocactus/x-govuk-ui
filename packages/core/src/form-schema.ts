@@ -90,10 +90,11 @@ export function validateWith<Output>(
       answers[name] = all.length > 1 || lists.includes(name) ? all : all[0];
     }
     const result = schema["~standard"].validate(answers);
-    if ("then" in result)
+    if ("then" in result) {
       throw new TypeError(
         "validateWith needs a schema that checks without waiting. Check anything that waits in the Form's onSubmit.",
       );
+    }
     return result;
   };
   const check = (data: FormData) => {
@@ -101,17 +102,20 @@ export function validateWith<Output>(
     for (const { message, path } of run(data).issues ?? []) {
       const first = path?.[0];
       let name = root;
-      if (first !== undefined) name = String(typeof first === "object" ? first.key : first);
+      if (first !== undefined) {
+        name = String(typeof first === "object" ? first.key : first);
+      }
       errors[name] ??= message;
     }
     return errors;
   };
   check.answers = (data: FormData) => {
     const result = run(data);
-    if (result.issues)
+    if (result.issues) {
       throw new TypeError(
         "validateWith's answers needs every answer to pass. Check the answers first, as a Form does before it calls onSubmit.",
       );
+    }
     return result.value;
   };
   return check;

@@ -47,8 +47,9 @@ afterAll(() =>
 );
 
 test("the MCP server finds a component by any of its names, and offers others for a wrong one", () => {
-  for (const name of ["date-input", "Date input", "DateInput", "dateinput"])
+  for (const name of ["date-input", "Date input", "DateInput", "dateinput"]) {
     expect(resolve(index, name)?.slug).toBe("date-input");
+  }
   expect(resolve(index, "datepicker")).toBeUndefined();
   expect(suggestions(index, "datepicker")).toContain("date-input");
 });

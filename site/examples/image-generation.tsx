@@ -17,12 +17,16 @@ export default function ImageGenerationExample({
   const made = done >= 1;
   const rough = done > 0.45;
   useEffect(() => {
-    if (run === 0) return;
+    if (run === 0) {
+      return;
+    }
     let share = 0;
     const timer = setInterval(() => {
       share = Math.min(1, share + (0.6 + Math.random()) * (0.12 / seconds));
       setDone(share);
-      if (share >= 1) clearInterval(timer);
+      if (share >= 1) {
+        clearInterval(timer);
+      }
     }, 120);
     return () => clearInterval(timer);
   }, [run, seconds]);

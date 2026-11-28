@@ -459,7 +459,7 @@ test("a chart with no figures, one row or rows sharing a category still writes a
         { month: "Feb", sold: -9 },
       ],
     };
-    for (const type of types)
+    for (const type of types) {
       for (const [name, data] of Object.entries(datasets)) {
         const markup = renderToStaticMarkup(
           <Chart
@@ -475,9 +475,11 @@ test("a chart with no figures, one row or rows sharing a category still writes a
         expect(markup, `${type} with ${name}`).not.toContain("Infinity");
         // Two rows of one name are two rows of the table, each with its figure, as a waterfall's
         // second step is too, though its running total has moved on.
-        if (name === "same" && type !== "heatmap")
+        if (name === "same" && type !== "heatmap") {
           expect(markup.match(/>\+?4<\/td>/gu)?.length).toBeGreaterThanOrEqual(2);
+        }
       }
+    }
     // A heat map with every figure missing hatches its cells and names them in its key.
     const empty = renderToStaticMarkup(
       <Chart

@@ -27,9 +27,13 @@ function dateAnswer(data: FormData, name: string, locale: string) {
   const [day, month, year] = ["day", "month", "year"].map((part) =>
     String(data.get(`${name}-${part}`) ?? "").trim(),
   );
-  if (!day && !month && !year) return;
+  if (!day && !month && !year) {
+    return;
+  }
   const date = dateFromParts({ day: day ?? "", month: month ?? "", year: year ?? "" });
-  if (!date) return [day, month, year].join("/");
+  if (!date) {
+    return [day, month, year].join("/");
+  }
   return new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "long",
@@ -341,7 +345,9 @@ export function DateInputControl({
                   max={max}
                   label={labels.chooseDate}
                   onValueChange={(date) => {
-                    if (!date) return;
+                    if (!date) {
+                      return;
+                    }
                     set({
                       day: String(date.getDate()),
                       month: String(date.getMonth() + 1),

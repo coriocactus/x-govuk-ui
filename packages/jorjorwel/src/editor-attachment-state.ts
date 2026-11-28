@@ -53,14 +53,20 @@ export function attachmentKind({
   contentType,
   preview,
 }: Pick<AttachmentData, "contentType" | "preview">): "image" | "video" | "file" {
-  if (isImageType(contentType) || preview) return "image";
-  if (isVideoType(contentType)) return "video";
+  if (isImageType(contentType) || preview) {
+    return "image";
+  }
+  if (isVideoType(contentType)) {
+    return "video";
+  }
   return "file";
 }
 
 /** An attachment's file size, as users read one. */
 export function humanSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
   const units = ["KB", "MB", "GB", "TB"];
   let size = bytes / 1024;
   let unit = 0;
@@ -142,7 +148,9 @@ export function attachmentState(editor: LexicalEditor): AttachmentState {
  * read from a page, is permitted wherever any image is.
  */
 function matchesType(permitted: string, type: string) {
-  if (permitted === type) return true;
+  if (permitted === type) {
+    return true;
+  }
   const [kind, subtype] = permitted.toLowerCase().split("/");
   const [typeKind, typeSubtype] = type.toLowerCase().split("/");
   return kind === typeKind && (subtype === "*" || typeSubtype === "*");

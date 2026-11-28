@@ -61,18 +61,20 @@ const siteOf = (source: CitationSource) => source.site ?? hostOf(source.url ?? "
 const tints = ["blue", "teal", "purple", "green", "magenta", "red"];
 function SiteMark({ source }: { source: CitationSource }) {
   // The mark is decoration. The site's name is always beside it.
-  if (source.icon)
+  if (source.icon) {
     return (
       <span className="x-govuk-ui-inline-citation-mark" aria-hidden="true">
         {source.icon}
       </span>
     );
-  if (source.crown ?? (source.url !== undefined && hostOf(source.url).endsWith("gov.uk")))
+  }
+  if (source.crown ?? (source.url !== undefined && hostOf(source.url).endsWith("gov.uk"))) {
     return (
       <span className="x-govuk-ui-inline-citation-mark" aria-hidden="true">
         <GOVUKCrown />
       </span>
     );
+  }
   const site = siteOf(source);
   const tint =
     tints[[...site].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % tints.length];
@@ -144,7 +146,9 @@ export function InlineCitation({ sources, className = "", ...props }: InlineCita
   const sound = useOverlaySound();
   const first = sources[0];
   const shown = sources[index] ?? first;
-  if (!first || !shown) return null;
+  if (!first || !shown) {
+    return null;
+  }
   const more = sources.length - 1;
   const step = (by: number) => {
     setDirection(by);

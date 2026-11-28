@@ -80,7 +80,9 @@ const ChatInputContext = createContext<ChatInputContextValue | null>(null);
 
 function useChatInput(part: string) {
   const context = useContext(ChatInputContext);
-  if (!context) throw new Error(`${part} must be inside ChatInput.`);
+  if (!context) {
+    throw new Error(`${part} must be inside ChatInput.`);
+  }
   return context;
 }
 
@@ -215,7 +217,9 @@ export function ChatInput({
   };
   const ready = Boolean(text.trim()) || files.length > 0;
   const send = () => {
-    if (busy || disabled || !ready) return;
+    if (busy || disabled || !ready) {
+      return;
+    }
     onSubmit?.(text.trim(), files);
     set("");
     setFiles([]);
@@ -234,7 +238,9 @@ export function ChatInput({
   // biome-ignore lint/correctness/useExhaustiveDependencies: The text is what changes its height.
   useLayoutEffect(() => {
     const element = area.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     element.style.height = "auto";
     const line = Number.parseFloat(getComputedStyle(element).lineHeight) || 24;
     element.style.height = `${Math.min(element.scrollHeight, line * maxRows)}px`;
@@ -258,8 +264,12 @@ export function ChatInput({
         // to the browser.
         onPointerDown={chain(onPointerDown, (event) => {
           const target = event.target as Element;
-          if (disabled || event.button !== 0 || target === area.current) return;
-          if (target.closest(PRESSABLE)) return;
+          if (disabled || event.button !== 0 || target === area.current) {
+            return;
+          }
+          if (target.closest(PRESSABLE)) {
+            return;
+          }
           event.preventDefault();
           area.current?.focus();
         })}
@@ -301,8 +311,9 @@ export function ChatInput({
                 }}
                 onKeyDown={(event) => {
                   // Enter sends, unless Shift is held or a character is still being composed.
-                  if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing)
+                  if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) {
                     return;
+                  }
                   event.preventDefault();
                   send();
                 }}
@@ -531,7 +542,9 @@ export const browserRecogniser: DictationRecogniser = {
     listener.onresult = (event) => {
       for (let index = event.resultIndex; index < event.results.length; index++) {
         const result = event.results[index];
-        if (result?.isFinal) onPhrase(result[0].transcript.trim());
+        if (result?.isFinal) {
+          onPhrase(result[0].transcript.trim());
+        }
       }
     };
     listener.onend = onEnd;
@@ -573,11 +586,12 @@ export function ChatInputDictation({
   useEffect(() => setSupported(recogniser.available?.() ?? true), [recogniser]);
   useEffect(() => () => stop.current?.(), []);
   let label = listening ? labels.stopDictating : labels.dictate;
-  if (!supported)
+  if (!supported) {
     label =
       recogniser === browserRecogniser
         ? labels.dictationNotInBrowser
         : labels.dictationNotAvailable;
+  }
   const toggle = () => {
     if (listening) {
       stop.current?.();

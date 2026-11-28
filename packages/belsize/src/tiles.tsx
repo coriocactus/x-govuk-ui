@@ -192,14 +192,18 @@ const TileContext = createContext<TileContextValue | null>(null);
 
 function useTiles(part: string) {
   const tiles = useContext(TilesContext);
-  if (!tiles) throw new Error(`${part} must be used inside a Tiles or a TilesProvider.`);
+  if (!tiles) {
+    throw new Error(`${part} must be used inside a Tiles or a TilesProvider.`);
+  }
   return tiles;
 }
 
 function useTilePart(part: string) {
   const tiles = useTiles(part);
   const tile = useContext(TileContext);
-  if (!tile) throw new Error(`${part} must be used inside a Tile.`);
+  if (!tile) {
+    throw new Error(`${part} must be used inside a Tile.`);
+  }
   return { tiles, tile };
 }
 
@@ -275,7 +279,9 @@ function supplyPointerDownAfterDrag() {
   stopSupplying?.();
   const press = (event: MouseEvent) => {
     stopSupplying?.();
-    if (event.type !== "mousedown" || !event.target) return;
+    if (event.type !== "mousedown" || !event.target) {
+      return;
+    }
     event.target.dispatchEvent(
       new PointerEvent("pointerdown", {
         bubbles: true,
@@ -314,7 +320,9 @@ function supplyPointerDownAfterDrag() {
 function useBlankPreview(preview: ConnectDragPreview) {
   useEffect(() => {
     const blank = blankPicture();
-    if (blank) preview(blank, { captureDraggingState: true });
+    if (blank) {
+      preview(blank, { captureDraggingState: true });
+    }
   }, [preview]);
 }
 
@@ -455,7 +463,9 @@ function firstControl(element: Element | null | undefined) {
   for (const control of element?.querySelectorAll<HTMLElement>(
     "button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])",
   ) ?? []) {
-    if (control.matches(":disabled") || control.getClientRects().length === 0) continue;
+    if (control.matches(":disabled") || control.getClientRects().length === 0) {
+      continue;
+    }
     return control;
   }
   return null;
@@ -463,8 +473,12 @@ function firstControl(element: Element | null | undefined) {
 
 /** Focuses an element that takes no focus of its own, such as a heading, for a moment. */
 function focusAside(element: HTMLElement | null | undefined) {
-  if (!element) return;
-  if (!element.hasAttribute("tabindex")) element.setAttribute("tabindex", "-1");
+  if (!element) {
+    return;
+  }
+  if (!element.hasAttribute("tabindex")) {
+    element.setAttribute("tabindex", "-1");
+  }
   element.focus();
 }
 
@@ -503,15 +517,20 @@ export function useTilesLayout({
   // Storage is read again each render. What was kept keeps one identity while it stays the same, so
   // the tiles do not lay out again needlessly.
   const kept = useRef<{ text: string; layout: TilesLayout | null } | undefined>(undefined);
-  if (usable === undefined) kept.current = undefined;
-  else {
+  if (usable === undefined) {
+    kept.current = undefined;
+  } else {
     const text = JSON.stringify(usable);
-    if (kept.current?.text !== text) kept.current = { text, layout: usable };
+    if (kept.current?.text !== text) {
+      kept.current = { text, layout: usable };
+    }
   }
   const set = useCallback(
     (next: TilesLayout | null) => {
       setOwn(next);
-      if (storageKey) setSaved({ version: 1, layout: next });
+      if (storageKey) {
+        setSaved({ version: 1, layout: next });
+      }
     },
     [storageKey, setSaved],
   );
@@ -646,16 +665,24 @@ export function TilesProvider({
   // A user's change is told at once, and again each time, even if the service kept the tile it
   // gave.
   const use = (id: string) => {
-    if (id === active) return;
-    if (activeValue === undefined) setOwnActive(id);
+    if (id === active) {
+      return;
+    }
+    if (activeValue === undefined) {
+      setOwnActive(id);
+    }
     told.current = id;
     onActiveChange?.(id);
   };
   // The tile in use can also change as it closes, or as the service gives one that is not open.
   useEffect(() => {
-    if (told.current === active) return;
+    if (told.current === active) {
+      return;
+    }
     told.current = active;
-    if (activeValue === undefined || active !== activeValue) onActiveChange?.(active);
+    if (activeValue === undefined || active !== activeValue) {
+      onActiveChange?.(active);
+    }
   }, [active, activeValue, onActiveChange]);
   // On a small screen, one tile fills the board, which is the one in use, or else the first.
   const small = useMediaQuery(
@@ -677,7 +704,9 @@ export function TilesProvider({
 
   const commit = (next: TilesLayout | null) => {
     setLive(undefined);
-    if (value === undefined) setOwn(next);
+    if (value === undefined) {
+      setOwn(next);
+    }
     onValueChange?.(next);
   };
 
@@ -707,28 +736,38 @@ export function TilesProvider({
     requestAnimationFrame(() => {
       const tile = document.getElementById(domId(id));
       const control = firstControl(tile?.querySelector(".x-govuk-ui-tile-bar"));
-      if (control) control.focus();
-      else focusAside(tile?.querySelector<HTMLElement>(".x-govuk-ui-tile-heading"));
+      if (control) {
+        control.focus();
+      } else {
+        focusAside(tile?.querySelector<HTMLElement>(".x-govuk-ui-tile-heading"));
+      }
     });
   };
   const focusEmpty = () => {
     requestAnimationFrame(() => {
       const empty = board.current?.querySelector<HTMLElement>(".x-govuk-ui-tiles-empty");
       const control = firstControl(empty);
-      if (control) control.focus();
-      else focusAside(empty);
+      if (control) {
+        control.focus();
+      } else {
+        focusAside(empty);
+      }
     });
   };
 
   const register = useCallback((id: string, title: string, dom?: string) => {
     setRegistered((current) => {
       const was = current.get(id);
-      if (was?.title === title && was.dom === dom) return current;
+      if (was?.title === title && was.dom === dom) {
+        return current;
+      }
       return new Map(current).set(id, { title, dom });
     });
     return () =>
       setRegistered((current) => {
-        if (!current.has(id)) return current;
+        if (!current.has(id)) {
+          return current;
+        }
         const next = new Map(current);
         next.delete(id);
         return next;
@@ -739,20 +778,31 @@ export function TilesProvider({
   // since the last render is kept.
   const closeTile = (id: string, { moveFocus = true } = {}) => {
     const before = tileIds(latest.current.committed);
-    if (!before.includes(id)) return;
+    if (!before.includes(id)) {
+      return;
+    }
     const at = before.indexOf(id);
     // Focus goes to the tile beside it in reading order, so it is not lost with the tile.
     const next = before[at + 1] ?? before[at - 1];
-    if (maximised === id) setMaximised(null);
+    if (maximised === id) {
+      setMaximised(null);
+    }
     commit(removeTile(latest.current.committed, id));
     announce(labelsNow.current.closed(titleOf(id)));
-    if (!moveFocus) return;
-    if (next) focus(next);
-    else focusEmpty();
+    if (!moveFocus) {
+      return;
+    }
+    if (next) {
+      focus(next);
+    } else {
+      focusEmpty();
+    }
   };
   const move = (id: string, place: TilePlace) => {
     const now = latest.current.committed;
-    if (!tileIds(now).includes(id)) return;
+    if (!tileIds(now).includes(id)) {
+      return;
+    }
     commit(placeTile(now, id, place));
     const words = labelsNow.current.sides[place.side];
     // A missing tile to go beside sends it to the edge, as `placeTile` does.
@@ -764,18 +814,24 @@ export function TilesProvider({
   };
   const swap = (id: string, other: string) => {
     const now = latest.current.committed;
-    if (!tileIds(now).includes(id) || !tileIds(now).includes(other)) return;
+    if (!tileIds(now).includes(id) || !tileIds(now).includes(other)) {
+      return;
+    }
     commit(swapTiles(now, id, other));
     announce(labelsNow.current.swapped(titleOf(id), titleOf(other)));
   };
   const showIn = (id: string, by: string, { moveFocus = true } = {}) => {
     const now = latest.current.committed;
-    if (!tileIds(now).includes(id)) return;
+    if (!tileIds(now).includes(id)) {
+      return;
+    }
     // A maximised tile would hide the one shown, so it is restored first.
     setMaximised(null);
     commit(replaceTile(now, id, by));
     announce(labelsNow.current.shownInPlace(titleOf(by), titleOf(id)));
-    if (moveFocus) focus(by);
+    if (moveFocus) {
+      focus(by);
+    }
   };
   const openTile = (
     id: string,
@@ -785,10 +841,14 @@ export function TilesProvider({
     setMaximised(null);
     commit(placeTile(latest.current.committed, id, place));
     announce(labelsNow.current.opened(titleOf(id)));
-    if (moveFocus) focus(id);
+    if (moveFocus) {
+      focus(id);
+    }
   };
   const splitTile = async (id: string, direction: TileSplitDirection) => {
-    if (!createTile) return;
+    if (!createTile) {
+      return;
+    }
     const pressed = document.activeElement;
     let added: string | null;
     try {
@@ -797,7 +857,9 @@ export function TilesProvider({
       return;
     }
     // A tile made after the split tile was closed, or after the Tiles went, has nowhere to go.
-    if (!added || !mounted.current || !tileIds(latest.current.committed).includes(id)) return;
+    if (!added || !mounted.current || !tileIds(latest.current.committed).includes(id)) {
+      return;
+    }
     setMaximised(null);
     const side = direction === "across" ? "right" : "bottom";
     commit(placeTile(latest.current.committed, added, { beside: id, side }));
@@ -811,8 +873,9 @@ export function TilesProvider({
       now === pressed ||
       now === document.body ||
       document.getElementById(domId(id))?.contains(now)
-    )
+    ) {
       focus(added);
+    }
   };
   const expand = (id: string) => {
     commit(expandTile(latest.current.committed, id));
@@ -840,18 +903,28 @@ export function TilesProvider({
     clearTimeout(hideTimer.current);
     supplyPointerDownAfterDrag();
     try {
-      if (!result) return;
+      if (!result) {
+        return;
+      }
       const target = result.path ? tileAt(latest.current.layout, result.path) : undefined;
       if (item.tile) {
-        if (result.remove) closeTile(item.tile, { moveFocus: false });
-        else if (result.swap && target) swap(item.tile, target);
-        else if (result.position) move(item.tile, { beside: target, side: result.position });
-        else return;
+        if (result.remove) {
+          closeTile(item.tile, { moveFocus: false });
+        } else if (result.swap && target) {
+          swap(item.tile, target);
+        } else if (result.position) {
+          move(item.tile, { beside: target, side: result.position });
+        } else {
+          return;
+        }
       } else if (item.dock) {
-        if (result.swap && target) showIn(target, item.dock, { moveFocus: false });
-        else if (result.position) {
+        if (result.swap && target) {
+          showIn(target, item.dock, { moveFocus: false });
+        } else if (result.position) {
           openTile(item.dock, { beside: target, side: result.position }, { moveFocus: false });
-        } else return;
+        } else {
+          return;
+        }
       }
       play(result.remove ? "close" : "swoosh");
     } finally {
@@ -964,7 +1037,9 @@ function DragPicture() {
     offset: monitor.getClientOffset(),
   }));
   const id = item?.mosaicId === tiles.boardId ? (item.tile ?? item.dock) : undefined;
-  if (!id || !offset || typeof document === "undefined") return null;
+  if (!id || !offset || typeof document === "undefined") {
+    return null;
+  }
   return createPortal(
     <div
       className="x-govuk-ui-tiles-drag-picture"
@@ -1035,7 +1110,9 @@ export function TilesBoard({
   // The board's size, which turns each divider's share into pixels.
   useLayoutEffect(() => {
     const target = board.current;
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     const measure = () =>
       setRoom((current) =>
         current.width === target.clientWidth && current.height === target.clientHeight
@@ -1097,11 +1174,15 @@ export function TilesBoard({
               label={tiles.labels.resize(tiles.labels.list(divider.before.map(tiles.titleOf)))}
               domId={tiles.domId}
               onDraggingChange={(dragging) => {
-                if (dragging) tiles.beginResize();
+                if (dragging) {
+                  tiles.beginResize();
+                }
                 setResizing(dragging);
               }}
               onShareChange={(share) => {
-                if (!previewResize) tiles.resize(divider.path, divider.index, share);
+                if (!previewResize) {
+                  tiles.resize(divider.path, divider.index, share);
+                }
               }}
               onShareCommit={(share) => tiles.commitResize(divider.path, divider.index, share)}
             />
@@ -1204,11 +1285,15 @@ function TileDivider({
       style={style}
       data-preview={moved === null ? undefined : ""}
       onDraggingChange={(dragging) => {
-        if (!dragging) setMoved(null);
+        if (!dragging) {
+          setMoved(null);
+        }
         onDraggingChange(dragging);
       }}
       onValueChange={(size) => {
-        if (preview) setMoved(share(size));
+        if (preview) {
+          setMoved(share(size));
+        }
         onShareChange(share(size));
       }}
       onValueCommitted={(size) => {
@@ -1340,7 +1425,9 @@ export function Tile({
 }: TileProps) {
   const tiles = useContext(TilesContext);
   const slot = useContext(SlotContext);
-  if (!tiles || !slot) throw new Error("Tile must be returned by a TilesBoard's renderTile.");
+  if (!tiles || !slot) {
+    throw new Error("Tile must be returned by a TilesBoard's renderTile.");
+  }
   const { id, path } = slot;
   const title = ownTitle ?? tiles.titleOf(id);
   const headingId = useId();
@@ -1589,7 +1676,9 @@ export function TilePager({ className = "", ...props }: ComponentPropsWithRef<"d
   const { tiles, tile } = useTilePart("TilePager");
   const layout = useContext(LayoutContext);
   const order = tileIds(layout);
-  if (!tiles.small || order.length < 2) return null;
+  if (!tiles.small || order.length < 2) {
+    return null;
+  }
   const at = order.indexOf(tile.id);
   const before = order[at - 1];
   const after = order[at + 1];
@@ -1644,7 +1733,9 @@ export function TileMaximise({ className = "", ...props }: ControlProps) {
   const { tiles, tile } = useTilePart("TileMaximise");
   const on = tiles.maximised === tile.id;
   // On a small screen, every tile fills the board, so there is nothing to maximise.
-  if (tiles.small) return null;
+  if (tiles.small) {
+    return null;
+  }
   return (
     <Control
       {...props}
@@ -1672,7 +1763,9 @@ export type TileSplitProps = ControlProps & {
  */
 export function TileSplit({ direction = "across", className = "", ...props }: TileSplitProps) {
   const { tiles, tile } = useTilePart("TileSplit");
-  if (!tiles.canSplit) return null;
+  if (!tiles.canSplit) {
+    return null;
+  }
   return (
     <Control
       {...props}

@@ -11,8 +11,11 @@ export default function SearchBoxExample({
   const [searched, setSearched] = useState<string | null>(null);
   // Nothing until a search, then what was searched for, or a prompt after an empty one.
   let message = "";
-  if (searched) message = `You searched for “${searched}”.`;
-  else if (searched === "") message = "Enter something to search for.";
+  if (searched) {
+    message = `You searched for “${searched}”.`;
+  } else if (searched === "") {
+    message = "Enter something to search for.";
+  }
   return (
     <>
       <SearchBox

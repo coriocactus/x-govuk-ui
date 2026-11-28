@@ -129,7 +129,9 @@ const StageContext = createContext<{
 
 function useBoard() {
   const board = useContext(BoardContext);
-  if (!board) throw new Error("A Board's parts belong inside a Board.");
+  if (!board) {
+    throw new Error("A Board's parts belong inside a Board.");
+  }
   return board;
 }
 
@@ -266,13 +268,17 @@ export function Board({
       // of each gap beside it, while the column is in view in the board. A card held past the
       // board's edge, where the stages scroll, is over the stage at that edge. It only reads layout.
       const stageAt = (area: DOMRect, held: { x: number; y: number }) => {
-        if (held.y < area.top - SLACK || held.y > area.bottom + SLACK) return null;
+        if (held.y < area.top - SLACK || held.y > area.bottom + SLACK) {
+          return null;
+        }
         const x = Math.min(Math.max(held.x, area.left), area.right - 1);
         for (const [value, column] of columns.current) {
           const box = column.getBoundingClientRect();
           const left = Math.max(box.left - 6, area.left);
           const right = Math.min(box.right + 6, area.right);
-          if (x >= left && x < right) return value;
+          if (x >= left && x < right) {
+            return value;
+          }
         }
         return null;
       };
@@ -294,17 +300,23 @@ export function Board({
         const top = stage.list.getBoundingClientRect().top + (origin?.height ?? 0) / 2;
         const places = placesIn(stage);
         let nearest = 0;
-        for (const [place, offset] of places.entries())
-          if (Math.abs(top + offset - y) < Math.abs(top + (places[nearest] ?? 0) - y))
+        for (const [place, offset] of places.entries()) {
+          if (Math.abs(top + offset - y) < Math.abs(top + (places[nearest] ?? 0) - y)) {
             nearest = place;
+          }
+        }
         return nearest;
       };
       // Marks the stage the card would drop into, other than its own, with a tick as it changes.
       // It only writes.
       const aim = (stage: string | null) => {
         const target = stage === card.stage ? null : stage;
-        if (target === over) return;
-        if (over) columns.current.get(over)?.removeAttribute("data-over");
+        if (target === over) {
+          return;
+        }
+        if (over) {
+          columns.current.get(over)?.removeAttribute("data-over");
+        }
         if (target) {
           columns.current.get(target)?.setAttribute("data-over", "");
           play("tick", { velocity: 0.5 });
@@ -317,17 +329,23 @@ export function Board({
       // writes, and only what changed.
       const shift = (target: HTMLElement, by: number) => {
         const next = by ? `translateY(${by}px)` : "";
-        if (target.style.transform === next) return;
+        if (target.style.transform === next) {
+          return;
+        }
         target.style.transform = next;
         moved.add(target);
       };
       const arrange = (next: { stage: string; place: number } | null) => {
-        if (next?.stage === aimed?.stage && next?.place === aimed?.place) return;
+        if (next?.stage === aimed?.stage && next?.place === aimed?.place) {
+          return;
+        }
         aimed = next;
         for (const stage of laid) {
           let place = 0;
           for (const [index, each] of stage.cards.entries()) {
-            if (each.element === element) continue;
+            if (each.element === element) {
+              continue;
+            }
             const left = stage === home && index > from;
             const made = stage.stage === next?.stage && place >= next.place;
             shift(each.element, (made ? room : 0) - (left ? room : 0));
@@ -338,29 +356,37 @@ export function Board({
         element.toggleAttribute("data-away", !stay);
         // At its own place it does not move, which a sum of measured heights would say only
         // to within a fraction of a pixel.
-        if (stay && next)
+        if (stay && next) {
           shift(
             element,
             next.place === from
               ? 0
               : (placesIn(stay)[next.place] ?? 0) - (stay.cards[from]?.top ?? 0),
           );
+        }
       };
       // Puts every card back. Instantly, where the board is drawn with the card in its new place,
       // and each card is already where it moved to. Otherwise each glides back.
       const putBack = (instant: boolean) => {
         for (const each of moved) {
-          if (instant) each.style.transition = "none";
+          if (instant) {
+            each.style.transition = "none";
+          }
           each.style.transform = "";
         }
         element.removeAttribute("data-away");
         const done = () => {
-          for (const each of moved) each.style.transition = "";
+          for (const each of moved) {
+            each.style.transition = "";
+          }
           moved.clear();
           section.current?.removeAttribute("data-sorting");
         };
-        if (instant || timing.reduced) requestAnimationFrame(done);
-        else setTimeout(done, duration.medium * 1000);
+        if (instant || timing.reduced) {
+          requestAnimationFrame(done);
+        } else {
+          setTimeout(done, duration.medium * 1000);
+        }
       };
       // At most once a frame, and only while the pointer moves or a scrolling area scrolls: read
       // where the stages and their cards are, scroll near the board's edge or a stage's top or
@@ -368,12 +394,16 @@ export function Board({
       // All the reads come before the writes, so the browser lays out at most once a frame. A
       // pointer held still away from the edges costs nothing.
       const request = () => {
-        if (!frame) frame = requestAnimationFrame(step);
+        if (!frame) {
+          frame = requestAnimationFrame(step);
+        }
       };
       const step = (now = performance.now()) => {
         frame = 0;
         const area = viewport.current;
-        if (!active || !area) return;
+        if (!active || !area) {
+          return;
+        }
         const box = area.getBoundingClientRect();
         const edge = Math.min(EDGE, box.width / 4);
         const into = Math.max(box.left + edge - at.x, 0) - Math.max(at.x - (box.right - edge), 0);
@@ -391,16 +421,22 @@ export function Board({
         // stalled frame as no more than a tenth of a second, so neither jumps.
         const frames = scrolled ? Math.min(now - scrolled, 100) / (1000 / 60) : 1;
         scrolled = into !== 0 || down !== 0 ? now : 0;
-        if (into !== 0)
+        if (into !== 0) {
           area.scrollLeft -=
             Math.round((Math.min(Math.abs(into), edge) / 4) * frames) * Math.sign(into);
-        if (down !== 0 && stage?.scroll)
+        }
+        if (down !== 0 && stage?.scroll) {
           stage.scroll.scrollTop -=
             Math.round((Math.min(Math.abs(down), reach) / 4) * frames) * Math.sign(down);
-        if (ghost) ghost.style.transform = `translate(${at.x - start.x}px, ${at.y - start.y}px)`;
+        }
+        if (ghost) {
+          ghost.style.transform = `translate(${at.x - start.x}px, ${at.y - start.y}px)`;
+        }
         aim(target);
         arrange(target ? { stage: target, place } : null);
-        if (into !== 0 || down !== 0) request();
+        if (into !== 0 || down !== 0) {
+          request();
+        }
       };
       // A drag selects no words. Clearing a selection writes no style, so nothing else restyles.
       const unselect = () => page.getSelection()?.removeAllRanges();
@@ -411,7 +447,9 @@ export function Board({
         // Every card's place, read once, before any moves, so no later read waits for a layout.
         laid = [...columns.current].flatMap(([stage, column]) => {
           const list = column.querySelector<HTMLElement>(".x-govuk-ui-board-cards");
-          if (!list) return [];
+          if (!list) {
+            return [];
+          }
           const top = list.getBoundingClientRect().top;
           const scroll = column.querySelector<HTMLElement>(
             ".x-govuk-ui-board-column-scroll > .x-govuk-ui-scroll-area-viewport",
@@ -419,7 +457,9 @@ export function Board({
           // A card that has just moved is still rising into place, so its place is where it lies
           // less how far it has still to rise.
           const laidCards = [...list.children].flatMap((child) => {
-            if (!cards.current.has(child)) return [];
+            if (!cards.current.has(child)) {
+              return [];
+            }
             const each = child.getBoundingClientRect();
             const rising = new DOMMatrixReadOnly(getComputedStyle(child).transform).f;
             return [
@@ -437,7 +477,9 @@ export function Board({
         // The card stays in its place, faded, while a copy of it follows the pointer above the
         // page, where no scrolling region cuts it off. The copy is hidden from screen readers.
         ghost = element.cloneNode(true) as HTMLElement;
-        for (const each of [ghost, ...ghost.querySelectorAll("[id]")]) each.removeAttribute("id");
+        for (const each of [ghost, ...ghost.querySelectorAll("[id]")]) {
+          each.removeAttribute("id");
+        }
         ghost.removeAttribute("data-arrived");
         ghost.style.transform = "";
         ghost.setAttribute("aria-hidden", "true");
@@ -487,7 +529,9 @@ export function Board({
         page.removeEventListener("selectstart", noSelect);
         aim(null);
         active = false;
-        if (gesture.current === handle) gesture.current = null;
+        if (gesture.current === handle) {
+          gesture.current = null;
+        }
       };
       // A card that does not move goes back to its place, then shows again, as the others glide
       // back to theirs.
@@ -507,7 +551,9 @@ export function Board({
           copy?.remove();
           element.removeAttribute("data-dragging");
         };
-        if (!copy || !back || !origin || timing.reduced) return done();
+        if (!copy || !back || !origin || timing.reduced) {
+          return done();
+        }
         copy.style.transition =
           "transform var(--x-govuk-ui-duration-medium) var(--x-govuk-ui-ease-out)";
         copy.style.transform = `translate(${back.left - origin.left}px, ${back.top - origin.top}px)`;
@@ -538,7 +584,9 @@ export function Board({
         };
         settled.current = putAway;
         requestAnimationFrame(() => {
-          if (settled.current !== putAway) return;
+          if (settled.current !== putAway) {
+            return;
+          }
           settled.current = null;
           putAway();
         });
@@ -554,39 +602,60 @@ export function Board({
       };
       // A move only notes where the pointer is. The next frame acts on it.
       function onMoveTo(next: globalThis.PointerEvent) {
-        if (next.pointerId !== pointer) return;
+        if (next.pointerId !== pointer) {
+          return;
+        }
         at.x = next.clientX;
         at.y = next.clientY;
-        if (active) return request();
+        if (active) {
+          return request();
+        }
         const far = Math.hypot(at.x - start.x, at.y - start.y) > (touch ? TOUCH_SLOP : MOUSE_SLOP);
         // A finger that moves before it holds is scrolling.
         if (touch) {
-          if (far) end();
+          if (far) {
+            end();
+          }
           return;
         }
-        if (far) begin();
+        if (far) {
+          begin();
+        }
       }
       function onUp(up: globalThis.PointerEvent) {
-        if (up.pointerId !== pointer) return;
-        if (!active) return end();
+        if (up.pointerId !== pointer) {
+          return;
+        }
+        if (!active) {
+          return end();
+        }
         swallowClick();
         // The frame the pointer moved in may not have come yet, so the drop is aimed now.
         cancelAnimationFrame(frame);
         frame = 0;
         step();
         const there = aimed;
-        if (there && !(there.stage === card.stage && there.place === from))
+        if (there && !(there.stage === card.stage && there.place === from)) {
           drop(there.stage, there.place);
-        else settle();
+        } else {
+          settle();
+        }
       }
       function onCancel(cancel: globalThis.PointerEvent) {
-        if (cancel.pointerId !== pointer) return;
-        if (active) settle();
-        else end();
+        if (cancel.pointerId !== pointer) {
+          return;
+        }
+        if (active) {
+          settle();
+        } else {
+          end();
+        }
       }
       // Escape puts the card back, and goes no further, so it closes nothing around the board.
       function onKey(key: KeyboardEvent) {
-        if (key.key !== "Escape" || !active) return;
+        if (key.key !== "Escape" || !active) {
+          return;
+        }
         key.preventDefault();
         key.stopPropagation();
         settle();
@@ -595,7 +664,9 @@ export function Board({
       view?.addEventListener("pointerup", onUp);
       view?.addEventListener("pointercancel", onCancel);
       view?.addEventListener("keydown", onKey, true);
-      if (touch) hold = setTimeout(begin, HOLD);
+      if (touch) {
+        hold = setTimeout(begin, HOLD);
+      }
       const handle = { holds: () => active, end: () => (active ? settle() : end()) };
       gesture.current = handle;
     },
@@ -609,9 +680,13 @@ export function Board({
   // of the scroll's moves without waiting. A drag under way ends with the board.
   useEffect(() => {
     const element = section.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     const holding = (event: Event) => {
-      if (gesture.current?.holds()) event.preventDefault();
+      if (gesture.current?.holds()) {
+        event.preventDefault();
+      }
     };
     element.addEventListener("touchmove", holding, { passive: false });
     element.addEventListener("contextmenu", holding);
@@ -700,12 +775,16 @@ export function BoardColumn({
   useRegister(board.registry, stage, place);
   const own = useCallback(
     (element: HTMLDivElement | null) => {
-      if (!element) return;
+      if (!element) {
+        return;
+      }
       place.current = element;
       columns.current.set(value, element);
       return () => {
         place.current = null;
-        if (columns.current.get(value) === element) columns.current.delete(value);
+        if (columns.current.get(value) === element) {
+          columns.current.delete(value);
+        }
       };
     },
     [columns, value],
@@ -791,7 +870,9 @@ export function BoardCard({
   const values = board.cards;
   const own = useCallback(
     (element: HTMLLIElement | null) => {
-      if (!element) return;
+      if (!element) {
+        return;
+      }
       values.current.set(element, value);
       return () => {
         values.current.delete(element);
@@ -811,8 +892,12 @@ export function BoardCard({
     moving?.card === value && index >= 0 && (moving.from !== stage || moving.next !== next);
   const focus = arriving && moving.focus;
   useEffect(() => {
-    if (!arriving) return;
-    if (focus) trigger.current?.focus({ preventScroll: false });
+    if (!arriving) {
+      return;
+    }
+    if (focus) {
+      trigger.current?.focus({ preventScroll: false });
+    }
     arrive(value, label, stage, index + 1, order.length);
   }, [arriving, focus, arrive, value, label, stage, index, order.length]);
   const arrived = board.moved === value;
@@ -826,8 +911,12 @@ export function BoardCard({
       className={`x-govuk-ui-board-card ${className}`.trim()}
       data-arrived={arrived || undefined}
       onPointerDown={chain(onPointerDown, (event) => {
-        if (event.button !== 0 || !event.isPrimary) return;
-        if ((event.target as Element).closest(CONTROL)) return;
+        if (event.button !== 0 || !event.isPrimary) {
+          return;
+        }
+        if ((event.target as Element).closest(CONTROL)) {
+          return;
+        }
         board.press(event, { value, stage });
       })}
       // The browser's own drag of a link or image would take the pointer from the card's.

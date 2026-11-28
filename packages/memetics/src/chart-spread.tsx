@@ -79,7 +79,9 @@ export const histogram: ChartKind = {
   // A histogram's bar is a bin of figures, not a row.
   card: (chart, point) => {
     const bin = point as Partial<Bin>;
-    if (bin.low === undefined || bin.high === undefined) return null;
+    if (bin.low === undefined || bin.high === undefined) {
+      return null;
+    }
     return (
       <ChartCard
         heading={chart.words.range(chart.figure(bin.low), chart.figure(bin.high))}
@@ -254,7 +256,9 @@ export function BeeswarmPlot({ chart }: { chart: ChartContext }) {
       <ChartTooltip chart={chart} />
       {rows.map((points, row) => {
         const each = shown[row];
-        if (!each) return null;
+        if (!each) {
+          return null;
+        }
         return (
           <Scatter
             key={each.key}

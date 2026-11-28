@@ -7,7 +7,7 @@ type Props = {
 };
 
 export default function SkeletonExample({ loading = true, lines = 3 }: Props) {
-  if (loading)
+  if (loading) {
     return (
       <div className="preview-card" aria-busy="true">
         <span className="x-govuk-ui-visually-hidden" role="status">
@@ -20,6 +20,7 @@ export default function SkeletonExample({ loading = true, lines = 3 }: Props) {
         <Skeleton variant="text" lines={lines} />
       </div>
     );
+  }
   return (
     <div className="preview-card">
       <div className="preview-card-header">

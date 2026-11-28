@@ -29,7 +29,9 @@ export const wholeOf = (chart: ChartFigures) => {
   let whole: number | null = null;
   for (const datum of chart.data) {
     const value = firstOf(chart, datum);
-    if (value !== null) whole = (whole ?? 0) + value;
+    if (value !== null) {
+      whole = (whole ?? 0) + value;
+    }
   }
   return whole;
 };
@@ -43,7 +45,9 @@ export const shareCard = (
   of: number | null,
 ) => {
   const datum = chart.rowOf(point);
-  if (!datum) return null;
+  if (!datum) {
+    return null;
+  }
   const value = firstOf(chart, datum);
   return (
     <ChartCard
@@ -90,7 +94,9 @@ export const donut: ChartKind = pie;
 const stageLabel = (chart: ChartFigures, datum: ChartDatum | undefined) => {
   const name = String(datum?.[chart.category] ?? "");
   const value = firstOf(chart, datum);
-  if (value === null) return `${name}  ${chart.words.noFigure}`;
+  if (value === null) {
+    return `${name}  ${chart.words.noFigure}`;
+  }
   const first = firstStageOf(chart);
   return first
     ? `${name}  ${chart.figure(value)} (${chart.share(value / first)})`

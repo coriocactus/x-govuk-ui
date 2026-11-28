@@ -277,7 +277,9 @@ const wait = () => new Promise((done) => setTimeout(done, LATENCY));
 /** An application to change, which must be there. */
 function existing(reference: string) {
   const found = state.applications.find((each) => each.reference === reference);
-  if (!found) throw new Error(`There is no application ${reference}.`);
+  if (!found) {
+    throw new Error(`There is no application ${reference}.`);
+  }
   return found;
 }
 
@@ -294,7 +296,9 @@ function change(found: Application, update: Partial<Application>, title: string,
       ...state.activity,
     ],
   };
-  for (const reader of readers) reader();
+  for (const reader of readers) {
+    reader();
+  }
 }
 
 // Reading.
@@ -359,8 +363,12 @@ export async function refundPayment(reference: string, payment: string) {
   await wait();
   const found = existing(reference);
   const paid = found.payments.find((each) => each.id === payment);
-  if (!paid) throw new Error(`There is no payment ${payment} for ${reference}.`);
-  if (paid.refunded) throw new Error("That payment has already been refunded.");
+  if (!paid) {
+    throw new Error(`There is no payment ${payment} for ${reference}.`);
+  }
+  if (paid.refunded) {
+    throw new Error("That payment has already been refunded.");
+  }
   change(
     found,
     {

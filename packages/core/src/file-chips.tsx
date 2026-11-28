@@ -80,7 +80,9 @@ const segmenter =
 function letterEnds(text: string) {
   const ends = [0];
   if (segmenter) {
-    for (const { index, segment } of segmenter.segment(text)) ends.push(index + segment.length);
+    for (const { index, segment } of segmenter.segment(text)) {
+      ends.push(index + segment.length);
+    }
   } else {
     let at = 0;
     for (const letter of text) {
@@ -108,14 +110,19 @@ function showings(start: string, end: string): Showing[] {
   const starts = letterEnds(start);
   for (let index = starts.length - 2; index >= 0; index--) {
     const kept = starts[index]!;
-    if (index > 0 && /\s/u.test(start.slice(starts[index - 1], kept))) continue;
+    if (index > 0 && /\s/u.test(start.slice(starts[index - 1], kept))) {
+      continue;
+    }
     // With no start, "…" and the end would be wider than the end alone.
-    if (kept === 0 && start === "") continue;
+    if (kept === 0 && start === "") {
+      continue;
+    }
     ways.push({ start: `${start.slice(0, kept)}…`, end, kept, dropped: 0 });
   }
   const ends = letterEnds(end);
-  for (let index = 1; index < ends.length - 1; index++)
+  for (let index = 1; index < ends.length - 1; index++) {
     ways.push({ start: "…", end: end.slice(ends[index]), kept: 0, dropped: ends[index]! });
+  }
   return ways;
 }
 
@@ -136,8 +143,12 @@ function partsOf(name: HTMLElement): Parts | undefined {
 function write(part: HTMLElement, text: string) {
   const node = part.firstChild;
   if (node instanceof Text && !node.nextSibling) {
-    if (node.data !== text) node.data = text;
-  } else part.textContent = text;
+    if (node.data !== text) {
+      node.data = text;
+    }
+  } else {
+    part.textContent = text;
+  }
 }
 
 /** Whether a name's end stays inside its box, as the browser lays them out. */
@@ -167,10 +178,14 @@ type Search = {
  */
 function estimate(search: Search) {
   const text = search.parts.whole.firstChild;
-  if (!(text instanceof Text)) return 1;
+  if (!(text instanceof Text)) {
+    return 1;
+  }
   const range = document.createRange();
   const width = (from: number, to: number) => {
-    if (to <= from) return 0;
+    if (to <= from) {
+      return 0;
+    }
     range.setStart(text, from);
     range.setEnd(text, to);
     return range.getBoundingClientRect().width;
@@ -185,8 +200,11 @@ function estimate(search: Search) {
   let high = search.ways.length - 1;
   while (low < high) {
     const middle = (low + high) >> 1;
-    if (widthOf(search.ways[middle]!) <= room) high = middle;
-    else low = middle + 1;
+    if (widthOf(search.ways[middle]!) <= room) {
+      high = middle;
+    } else {
+      low = middle + 1;
+    }
   }
   return low;
 }
@@ -196,12 +214,17 @@ function estimate(search: Search) {
  * between the last known not to fit and the first known to fit.
  */
 function nextTry(search: Search): number | undefined {
-  if (search.fitting - search.tooWide <= 1) return undefined;
+  if (search.fitting - search.tooWide <= 1) {
+    return undefined;
+  }
   const between = (index: number) =>
     Math.min(Math.max(index, search.tooWide + 1), search.fitting - 1);
-  if (search.tries === 1) return between(estimate(search));
-  if (search.tries === 2)
+  if (search.tries === 1) {
+    return between(estimate(search));
+  }
+  if (search.tries === 2) {
     return between(search.trying === search.fitting ? search.trying - 1 : search.trying + 1);
+  }
   return (search.tooWide + search.fitting) >> 1;
 }
 
@@ -219,14 +242,18 @@ let queued = false;
 
 /** Cuts every waiting name, trying them all together, so the page lays out once for each try. */
 function fitWaiting() {
-  if (frame) cancelAnimationFrame(frame);
+  if (frame) {
+    cancelAnimationFrame(frame);
+  }
   frame = 0;
   queued = false;
   const searches: Search[] = [];
   for (const name of waiting) {
     const parts = partsOf(name);
     // A name not shown, such as in a closed panel, has no space. It is cut once it is shown.
-    if (!name.isConnected || !parts || name.getClientRects().length === 0) continue;
+    if (!name.isConnected || !parts || name.getClientRects().length === 0) {
+      continue;
+    }
     const [start, end] = nameParts(parts.whole.textContent ?? "");
     const ways = showings(start, end);
     // Measured, the start no longer gives way to CSS's ellipsis.
@@ -234,30 +261,41 @@ function fitWaiting() {
     searches.push({ name, parts, ways, trying: 0, tries: 0, tooWide: 0, fitting: ways.length });
   }
   waiting.clear();
-  for (const search of searches) show(search, 0);
+  for (const search of searches) {
+    show(search, 0);
+  }
   // Each round reads every name's fit, then writes every name's next try.
   let open = searches;
   while (open.length > 0) {
     for (const search of open) {
-      if (fits(search.name, search.parts)) search.fitting = search.trying;
-      else search.tooWide = search.trying;
+      if (fits(search.name, search.parts)) {
+        search.fitting = search.trying;
+      } else {
+        search.tooWide = search.trying;
+      }
     }
     const tries = open.map(nextTry);
     open = open.filter((search, index) => {
       const way = tries[index];
-      if (way !== undefined) show(search, way);
+      if (way !== undefined) {
+        show(search, way);
+      }
       return way !== undefined;
     });
   }
   for (const search of searches) {
     // The most cut way is shown if none fits, in a list too narrow for any.
     const best = Math.min(search.fitting, search.ways.length - 1);
-    if (search.trying !== best) show(search, best);
+    if (search.trying !== best) {
+      show(search, best);
+    }
     search.name.toggleAttribute("data-cut", best > 0);
   }
   for (const search of searches) {
     const scale = scaleOf(search.name);
-    if (Math.abs(scale - 1) > 0.001) watchScale(search.name, scale);
+    if (Math.abs(scale - 1) > 0.001) {
+      watchScale(search.name, scale);
+    }
   }
 }
 
@@ -284,7 +322,9 @@ let readingScales = false;
  */
 function watchScale(name: HTMLElement, scale: number) {
   scaling.set(name, { cut: scale, last: scale, frames: 0 });
-  if (readingScales) return;
+  if (readingScales) {
+    return;
+  }
   readingScales = true;
   requestAnimationFrame(readScales);
 }
@@ -299,9 +339,13 @@ function readScales() {
       continue;
     }
     scaling.delete(name);
-    if (name.isConnected && Math.abs(scale - watched.cut) > 0.0001) fitAfterRender(name);
+    if (name.isConnected && Math.abs(scale - watched.cut) > 0.0001) {
+      fitAfterRender(name);
+    }
   }
-  if (scaling.size === 0) return;
+  if (scaling.size === 0) {
+    return;
+  }
   readingScales = true;
   requestAnimationFrame(readScales);
 }
@@ -309,7 +353,9 @@ function readScales() {
 /** Cuts a name before the page paints, once React has finished putting its chips in the page. */
 function fitAfterRender(name: HTMLElement) {
   waiting.add(name);
-  if (queued) return;
+  if (queued) {
+    return;
+  }
   queued = true;
   queueMicrotask(fitWaiting);
 }
@@ -329,7 +375,9 @@ const watchers = new Map<Element, Set<HTMLElement>>();
 const shown = new Set<HTMLElement>();
 let observer: ResizeObserver | undefined;
 const refitAll = () => {
-  for (const name of shown) fitAfterRender(name);
+  for (const name of shown) {
+    fitAfterRender(name);
+  }
 };
 
 /**
@@ -340,8 +388,11 @@ const refitAll = () => {
  */
 function watch(name: HTMLElement, targets: Element[]) {
   observer ??= new ResizeObserver((entries) => {
-    for (const entry of entries)
-      for (const watcher of watchers.get(entry.target) ?? []) fitNextFrame(watcher);
+    for (const entry of entries) {
+      for (const watcher of watchers.get(entry.target) ?? []) {
+        fitNextFrame(watcher);
+      }
+    }
   });
   for (const target of targets) {
     let names = watchers.get(target);
@@ -352,7 +403,9 @@ function watch(name: HTMLElement, targets: Element[]) {
     }
     names.add(name);
   }
-  if (shown.size === 0) document.fonts?.addEventListener("loadingdone", refitAll);
+  if (shown.size === 0) {
+    document.fonts?.addEventListener("loadingdone", refitAll);
+  }
   shown.add(name);
   return () => {
     for (const target of targets) {
@@ -366,7 +419,9 @@ function watch(name: HTMLElement, targets: Element[]) {
     shown.delete(name);
     waiting.delete(name);
     scaling.delete(name);
-    if (shown.size === 0) document.fonts?.removeEventListener("loadingdone", refitAll);
+    if (shown.size === 0) {
+      document.fonts?.removeEventListener("loadingdone", refitAll);
+    }
   };
 }
 
@@ -406,7 +461,9 @@ export type FileChipProps = Omit<ComponentPropsWithRef<"li">, "children"> & {
 function selectName(event: MouseEvent<HTMLElement>) {
   const name = event.currentTarget;
   const parts = partsOf(name);
-  if (event.detail < 2 || !parts || name.closest("a")) return;
+  if (event.detail < 2 || !parts || name.closest("a")) {
+    return;
+  }
   event.preventDefault();
   const range = document.createRange();
   range.setStart(parts.start, 0);
@@ -419,8 +476,12 @@ function selectName(event: MouseEvent<HTMLElement>) {
 function copyName(event: ClipboardEvent<HTMLElement>, whole: string) {
   const parts = partsOf(event.currentTarget);
   const selected = getSelection()?.toString();
-  if (!parts || !event.clipboardData || !event.currentTarget.hasAttribute("data-cut")) return;
-  if (selected !== `${parts.start.textContent}${parts.end.textContent}`) return;
+  if (!parts || !event.clipboardData || !event.currentTarget.hasAttribute("data-cut")) {
+    return;
+  }
+  if (selected !== `${parts.start.textContent}${parts.end.textContent}`) {
+    return;
+  }
   event.clipboardData.setData("text/plain", whole);
   event.preventDefault();
 }
@@ -452,7 +513,9 @@ export function FileChip({
   // biome-ignore lint/correctness/useExhaustiveDependencies: A new name, kind or button changes what is cut and watched, though the effect reads them from the page.
   useLayoutEffect(() => {
     const chip = element?.closest("li");
-    if (!(element instanceof HTMLElement) || !chip) return;
+    if (!(element instanceof HTMLElement) || !chip) {
+      return;
+    }
     fitAfterRender(element);
     const list = chip.parentElement;
     const targets = [
@@ -505,7 +568,9 @@ export function FileChip({
               .find(Boolean);
             onRemove();
             // The chip and its button disappear, which would drop focus to the page.
-            if (document.activeElement === button) neighbour?.focus();
+            if (document.activeElement === button) {
+              neighbour?.focus();
+            }
           }}
         >
           <CrossIcon size={12} />

@@ -18,9 +18,13 @@ export default function TaskListExample({ agent = true, hints = false }: Props) 
   // end.
   const [done, setDone] = useState(0);
   // Without an agent, the count goes back to the first task, so the next agent starts there.
-  if (!agent && done !== 0) setDone(0);
+  if (!agent && done !== 0) {
+    setDone(0);
+  }
   useEffect(() => {
-    if (!agent) return;
+    if (!agent) {
+      return;
+    }
     const timer = setInterval(
       () => setDone((count) => (count >= tasks.length + 1 ? 0 : count + 1)),
       1500,
@@ -30,8 +34,12 @@ export default function TaskListExample({ agent = true, hints = false }: Props) 
   // Where each task is. For an agent, that is as far as it has got. For a service, it is what its
   // data says.
   const statusOf = (index: number): TaskStatus => {
-    if (!agent) return service[index] ?? "incomplete";
-    if (index < done) return "completed";
+    if (!agent) {
+      return service[index] ?? "incomplete";
+    }
+    if (index < done) {
+      return "completed";
+    }
     return index === done ? "working" : "not-started";
   };
   return (

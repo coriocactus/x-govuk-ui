@@ -142,7 +142,9 @@ export function rectangleOf({ x = 0, y = 0, width = 0, height = 0 }: ShapeProps)
 
 /** The corners of a bar, rounded at its end, or at its start for a bar that runs the other way. */
 export function barRadius(reversed: boolean, across: boolean): [number, number, number, number] {
-  if (across) return reversed ? [3, 0, 0, 3] : [0, 3, 3, 0];
+  if (across) {
+    return reversed ? [3, 0, 0, 3] : [0, 3, 3, 0];
+  }
   return reversed ? [0, 0, 3, 3] : [3, 3, 0, 0];
 }
 
@@ -169,7 +171,9 @@ export function StackShape({
   diverging: boolean;
 }) {
   const { x, y, width, height } = rectangleOf(given);
-  if (!payload || width <= 0 || height <= 0) return null;
+  if (!payload || width <= 0 || height <= 0) {
+    return null;
+  }
   const { ranges, up, down } = stackOf(
     series.map((each) => figureOf(payload[each.key]) ?? 0),
     normalise,
@@ -181,9 +185,13 @@ export function StackShape({
   return (
     <g>
       {ranges.map(([low, high], index) => {
-        if (high <= low) return null;
+        if (high <= low) {
+          return null;
+        }
         const negative = low < 0;
-        if (!negative) seenPositive += 1;
+        if (!negative) {
+          seenPositive += 1;
+        }
         // The outer ends of the stack are rounded. These are the top of the positives, and the foot
         // of the negatives in a diverging stack.
         const rounded = negative ? diverging && low === down : seenPositive === positives;
@@ -216,7 +224,9 @@ export function LollipopShape({
   payload,
   ...given
 }: ShapeProps & { across: boolean; fill: string }) {
-  if (!payload) return null;
+  if (!payload) {
+    return null;
+  }
   const { x, y, width, height } = rectangleOf(given);
   // Recharts gives a bar that runs left or down a negative width or height.
   const signedWidth = given.width ?? 0;
@@ -264,10 +274,14 @@ export function BoxShape({
   ...given
 }: ShapeProps & { across: boolean; keys: readonly (string | undefined)[] }) {
   const { x, y, width, height } = rectangleOf(given);
-  if (!payload) return null;
+  if (!payload) {
+    return null;
+  }
   const figures = keys.map((key) => figureOf(payload[key ?? ""]));
   // A box missing any of its five figures is not drawn, because it would need a made-up figure.
-  if (figures.some((figure) => figure === null)) return null;
+  if (figures.some((figure) => figure === null)) {
+    return null;
+  }
   const [low = 0, q1 = 0, median = 0, q3 = 0, high = 0] = figures as number[];
   const span = high - low || 1;
   // A figure's place along the bar, from the lowest figure's end.
@@ -316,10 +330,14 @@ export function CandleShape({
   ...given
 }: ShapeProps & { keys: readonly (string | undefined)[] }) {
   const { x, y, width, height } = rectangleOf(given);
-  if (!payload) return null;
+  if (!payload) {
+    return null;
+  }
   const figures = keys.map((key) => figureOf(payload[key ?? ""]));
   // A candle missing any of its four figures is not drawn, like a box.
-  if (figures.some((figure) => figure === null)) return null;
+  if (figures.some((figure) => figure === null)) {
+    return null;
+  }
   const [open = 0, high = 0, low = 0, close = 0] = figures as number[];
   const span = high - low || 1;
   const at = (value: number) => y + ((high - value) / span) * height;
@@ -389,10 +407,12 @@ export function DotLabel({
   lowest: readonly number[];
 }) {
   const number = figureOf(value);
-  if (index === undefined || x === undefined || y === undefined || number === null) return null;
+  if (index === undefined || x === undefined || y === undefined || number === null) {
+    return null;
+  }
   const low = lowest[index] === series;
   const gap = 11;
-  if (across)
+  if (across) {
     return (
       <text
         x={Number(x) + (low ? -gap : gap)}
@@ -404,6 +424,7 @@ export function DotLabel({
         {figure(number)}
       </text>
     );
+  }
   return (
     <text
       x={Number(x)}
@@ -422,8 +443,12 @@ export function DotLabel({
  * @internal
  */
 export function PointLabel({ only, value, x, y }: LabelProps & { only?: string }) {
-  if (x === undefined || y === undefined) return null;
-  if (only !== undefined && String(value) !== only) return null;
+  if (x === undefined || y === undefined) {
+    return null;
+  }
+  if (only !== undefined && String(value) !== only) {
+    return null;
+  }
   return (
     <text
       x={Number(x)}
@@ -457,8 +482,12 @@ export function SlopeLabel({
   last: number;
   quiet: boolean;
 }) {
-  if (x === undefined || y === undefined || figureOf(value) === null) return null;
-  if (index !== 0 && index !== last) return null;
+  if (x === undefined || y === undefined || figureOf(value) === null) {
+    return null;
+  }
+  if (index !== 0 && index !== last) {
+    return null;
+  }
   const start = index === 0;
   return (
     <text
@@ -491,7 +520,9 @@ export function FunnelLabel({
   parentViewBox?: { x?: number; width?: number };
   viewBox?: { y?: number; height?: number };
 }) {
-  if (!parentViewBox || !viewBox || index === undefined) return null;
+  if (!parentViewBox || !viewBox || index === undefined) {
+    return null;
+  }
   return (
     <text
       x={(parentViewBox.x ?? 0) + (parentViewBox.width ?? 0) + 10}
@@ -519,7 +550,9 @@ export function RadarTick({
   payload?: { value?: unknown };
   figure: (value: number) => string;
 }) {
-  if (x === undefined || y === undefined) return null;
+  if (x === undefined || y === undefined) {
+    return null;
+  }
   return (
     <text
       x={x}
@@ -550,7 +583,9 @@ export function RingLabel({
   value?: unknown;
   viewBox?: { cx?: number; cy?: number; innerRadius?: number; outerRadius?: number };
 }) {
-  if (!viewBox || index === undefined) return null;
+  if (!viewBox || index === undefined) {
+    return null;
+  }
   const { cx = 0, cy = 0, innerRadius = 0, outerRadius = 0 } = viewBox;
   return (
     <text
@@ -577,7 +612,9 @@ export function EndLabel({
   x,
   y,
 }: LabelProps & { name: string; last: number; colour: string }) {
-  if (index !== last || x === undefined || y === undefined) return null;
+  if (index !== last || x === undefined || y === undefined) {
+    return null;
+  }
   return (
     <text
       x={Number(x) + 8}
@@ -603,7 +640,7 @@ function ReferenceMark({ at, to, label, across }: ChartReference & { across: boo
   // A figure crosses the value axis, and a category the category axis, whichever way they run.
   const onValueAxis = typeof at === "number";
   const vertical = onValueAxis === across;
-  if (to !== undefined)
+  if (to !== undefined) {
     return (
       <ReferenceArea
         {...(vertical ? { x1: at, x2: to } : { y1: at, y2: to })}
@@ -621,9 +658,13 @@ function ReferenceMark({ at, to, label, across }: ChartReference & { across: boo
         }
       />
     );
+  }
   let position: "top" | "insideTopRight" | "insideTopLeft" = "insideTopLeft";
-  if (vertical) position = "top";
-  else if (across) position = "insideTopRight";
+  if (vertical) {
+    position = "top";
+  } else if (across) {
+    position = "insideTopRight";
+  }
   return (
     <ReferenceLine
       {...(vertical ? { x: at } : { y: at })}
@@ -647,7 +688,9 @@ function ReferenceMark({ at, to, label, across }: ChartReference & { across: boo
  */
 export function spreadLabels(plot: HTMLElement) {
   const labels = [...plot.querySelectorAll<SVGTextElement>("text[data-floating]")];
-  if (labels.length < 2) return;
+  if (labels.length < 2) {
+    return;
+  }
   const boxes = labels.map((label) => {
     const box = label.getBBox();
     const own = Number(label.dataset.floating);
@@ -659,13 +702,17 @@ export function spreadLabels(plot: HTMLElement) {
   for (const here of boxes) {
     // The lowest placed label that shares its columns, because a slope's two ends are apart.
     let bottom = Number.NEGATIVE_INFINITY;
-    for (const one of placed)
-      if (here.x < one.x + one.width && one.x < here.x + here.width)
+    for (const one of placed) {
+      if (here.x < one.x + one.width && one.x < here.x + here.width) {
         bottom = Math.max(bottom, one.y + one.height + 2);
+      }
+    }
     const shift = Math.max(0, bottom - here.y);
     here.y += shift;
     const y = String(here.own + shift);
-    if (here.label.getAttribute("y") !== y) here.label.setAttribute("y", y);
+    if (here.label.getAttribute("y") !== y) {
+      here.label.setAttribute("y", y);
+    }
     placed.push(here);
   }
 }

@@ -101,8 +101,9 @@ export default function TimelineExample() {
         variant="outline"
         size="small"
         onClick={() => {
-          if (next) setAdded([next, ...added]);
-          else {
+          if (next) {
+            setAdded([next, ...added]);
+          } else {
             clearTimeout(timer.current);
             setAdded([]);
             setLoaded(page);

@@ -21,7 +21,9 @@ try {
     ["node_modules/@types/react", "@types/react"],
     ["node_modules/@types/react-dom", "@types/react-dom"],
   ];
-  for (const [from, to] of links) await symlink(join(root, from), join(modules, to));
+  for (const [from, to] of links) {
+    await symlink(join(root, from), join(modules, to));
+  }
   await Bun.write(join(folder, "app.tsx"), Bun.file(join(root, "tests/consumer/app.tsx")));
   await Bun.write(
     join(folder, "tsconfig.json"),

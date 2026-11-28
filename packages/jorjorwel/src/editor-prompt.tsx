@@ -209,7 +209,9 @@ function Mention({
       onClick={() =>
         editor.update(() => {
           const node = $getNodeByKey(nodeKey);
-          if (node) $setSelection($createNodeSelectionWith(node));
+          if (node) {
+            $setSelection($createNodeSelectionWith(node));
+          }
         })
       }
     >
@@ -284,7 +286,9 @@ const normalise = (text: string) =>
 /** Where a search starts a word in text, or -1 where it starts none. */
 export function matchPosition(text: string, query: string) {
   const wanted = normalise(query);
-  if (!wanted) return 0;
+  if (!wanted) {
+    return 0;
+  }
   const match = normalise(text).match(
     new RegExp(`(?<![\\p{L}\\p{N}])${wanted.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}`, "u"),
   );
@@ -302,27 +306,38 @@ const EDGE = 8;
 /** The text being searched for, from the trigger to the caret, and on to the end of its word. */
 function $queryAt(trigger: string, spaces: boolean) {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection) || !selection.isCollapsed()) return null;
+  if (!$isRangeSelection(selection) || !selection.isCollapsed()) {
+    return null;
+  }
   const node = selection.anchor.getNode();
   const offset = selection.anchor.offset;
-  if (!$isTextNode(node) || $getNearestNodeOfType(node, CodeNode)) return null;
+  if (!$isTextNode(node) || $getNearestNodeOfType(node, CodeNode)) {
+    return null;
+  }
   const text = node.getTextContent();
   const before = text.slice(0, offset);
   const start = before.lastIndexOf(trigger);
-  if (start === -1) return null;
+  if (start === -1) {
+    return null;
+  }
   const typed = before.slice(start + trigger.length);
-  if ((spaces ? /\n/u : /[ \n]/u).test(typed)) return null;
+  if ((spaces ? /\n/u : /[ \n]/u).test(typed)) {
+    return null;
+  }
   // The search continues past the caret to the end of the word, so a trigger typed before a name
   // finds the name. Punctuation between letters, as in O'Connor, is part of the word.
   let end = offset;
   while (end < text.length) {
     const char = text[end] ?? "";
-    if (/\s/u.test(char)) break;
+    if (/\s/u.test(char)) {
+      break;
+    }
     if (
       /\p{P}/u.test(char) &&
       !(/[\p{L}\p{N}]/u.test(text[end - 1] ?? "") && /[\p{L}\p{N}]/u.test(text[end + 1] ?? ""))
-    )
+    ) {
       break;
+    }
     end++;
   }
   return { key: node.getKey(), start, query: text.slice(start + trigger.length, end), end };
@@ -370,7 +385,9 @@ export function EditorPrompt({
   const settings = useLatest({ trigger, spaceInSearch, onlyAt, insert, name, items, search });
 
   useEffect(() => {
-    if (!renderMention) return;
+    if (!renderMention) {
+      return;
+    }
     mentions.set(new Map(mentions.get()).set(name, renderMention));
     return () => {
       const rest = new Map(mentions.get());
@@ -388,29 +405,42 @@ export function EditorPrompt({
   /** Puts the suggestion in, replacing the trigger and what was typed after it. */
   const choose = (item: EditorPromptItem | undefined, after = "") => {
     close();
-    if (!item) return;
+    if (!item) {
+      return;
+    }
     editor.update(() => {
       const at = $queryAt(settings.current.trigger, settings.current.spaceInSearch);
-      if (!at) return;
+      if (!at) {
+        return;
+      }
       const node = $getNodeByKey(at.key);
-      if (!$isTextNode(node)) return;
+      if (!$isTextNode(node)) {
+        return;
+      }
       const text = node.getTextContent();
       const rest = text.slice(at.end);
       // Text put in takes the formatting of the text it goes into, as typing would.
       const styled = (words: string) =>
         $createTextNode(words).setFormat(node.getFormat()).setStyle(node.getStyle());
       let made: LexicalNode[];
-      if (settings.current.insert === "mention")
+      if (settings.current.insert === "mention") {
         made = [new MentionNode(settings.current.name, item.value, item.label)];
-      else if (item.html === undefined) made = [styled(item.label)];
-      else made = $inlineNodesFromHtml(editor, item.html);
+      } else if (item.html === undefined) {
+        made = [styled(item.label)];
+      } else {
+        made = $inlineNodesFromHtml(editor, item.html);
+      }
       const head = styled(text.slice(0, at.start));
       const tail = styled(`${after}${rest || " "}`);
       node.replace(head);
       let previous: LexicalNode = head;
-      for (const each of made) previous = previous.insertAfter(each);
+      for (const each of made) {
+        previous = previous.insertAfter(each);
+      }
       previous.insertAfter(tail);
-      if (!head.getTextContent()) head.remove();
+      if (!head.getTextContent()) {
+        head.remove();
+      }
       const offset = after.length + (rest ? 0 : 1);
       tail.select(offset, offset);
     });
@@ -422,42 +452,58 @@ export function EditorPrompt({
   useEffect(() => {
     const pattern = () => new RegExp(`(?:${settings.current.onlyAt})$`);
     return editor.registerUpdateListener(({ editorState, tags }) => {
-      if (tags.has(HISTORIC_TAG)) return;
+      if (tags.has(HISTORIC_TAG)) {
+        return;
+      }
       const at = editorState.read(() =>
         $queryAt(settings.current.trigger, settings.current.spaceInSearch),
       );
       if (!state.current.open) {
-        if (!at) return;
+        if (!at) {
+          return;
+        }
         const opened = editorState.read(() => {
           const selection = $getSelection();
-          if (!$isRangeSelection(selection)) return false;
+          if (!$isRangeSelection(selection)) {
+            return false;
+          }
           const node = selection.anchor.getNode();
           const offset = selection.anchor.offset;
           if (
             node.getTextContent().slice(offset - settings.current.trigger.length, offset) !==
             settings.current.trigger
-          )
+          ) {
             return false;
+          }
           return pattern().test($textBefore(node, offset - settings.current.trigger.length));
         });
-        if (!opened) return;
+        if (!opened) {
+          return;
+        }
         setActive(0);
         setQuery("");
         setOpen(true);
         return;
       }
-      if (at) setQuery(at.query);
-      else close();
+      if (at) {
+        setQuery(at.query);
+      } else {
+        close();
+      }
     });
   }, [editor, close]);
 
   // The suggestions for the search, filtered here or found by the service.
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     const { items: source, search: find } = settings.current;
     const controller = new AbortController();
     const filter = (all: readonly EditorPromptItem[]) => {
-      if (!query) return all.slice(0, most);
+      if (!query) {
+        return all.slice(0, most);
+      }
       return all
         .map((item) => ({
           item,
@@ -474,7 +520,9 @@ export function EditorPrompt({
         .map(({ item }) => item);
     };
     const show = (found: readonly EditorPromptItem[]) => {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) {
+        return;
+      }
       setResults(found);
       setActive(0);
     };
@@ -487,8 +535,9 @@ export function EditorPrompt({
         );
       }, SEARCH_MS);
     } else if (typeof source === "function") {
-      if (loaded.current) show(filter(loaded.current));
-      else
+      if (loaded.current) {
+        show(filter(loaded.current));
+      } else {
         source().then(
           (all) => {
             loaded.current = all;
@@ -496,7 +545,10 @@ export function EditorPrompt({
           },
           () => show([]),
         );
-    } else show(filter(source ?? []));
+      }
+    } else {
+      show(filter(source ?? []));
+    }
     return () => {
       controller.abort();
       clearTimeout(timer);
@@ -505,9 +557,13 @@ export function EditorPrompt({
 
   // While the menu is open, it handles the keys before Lexical does.
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     const handle = (run: (event: KeyboardEvent) => void) => (event: KeyboardEvent | null) => {
-      if (!event) return false;
+      if (!event) {
+        return false;
+      }
       event.preventDefault();
       event.stopPropagation();
       run(event);
@@ -516,7 +572,9 @@ export function EditorPrompt({
     const chosen = () => state.current.results?.[state.current.active];
     const move = (step: number) => {
       const count = state.current.results?.length ?? 0;
-      if (count === 0) return;
+      if (count === 0) {
+        return;
+      }
       setActive((index) => Math.min(count - 1, Math.max(0, index + step)));
     };
     const registered = [
@@ -548,7 +606,9 @@ export function EditorPrompt({
       editor.registerCommand(
         KEY_DOWN_COMMAND,
         (event) => {
-          if (event.key !== ",") return false;
+          if (event.key !== ",") {
+            return false;
+          }
           event.preventDefault();
           choose(chosen(), ",");
           return true;
@@ -556,7 +616,7 @@ export function EditorPrompt({
         COMMAND_PRIORITY_CRITICAL,
       ),
     ];
-    if (!spaceInSearch)
+    if (!spaceInSearch) {
       registered.push(
         editor.registerCommand(
           KEY_SPACE_COMMAND,
@@ -568,7 +628,9 @@ export function EditorPrompt({
           INPUT_COMMAND,
           (event) => {
             const input = event as InputEvent;
-            if (input.inputType !== "insertText" || input.data !== " ") return false;
+            if (input.inputType !== "insertText" || input.data !== " ") {
+              return false;
+            }
             input.preventDefault();
             choose(chosen());
             return true;
@@ -576,16 +638,21 @@ export function EditorPrompt({
           COMMAND_PRIORITY_CRITICAL,
         ),
       );
+    }
     return mergeRegister(...registered);
   });
 
   // The menu goes at the caret, below it, or above it when there is no space or it is told to.
   // biome-ignore lint/correctness/useExhaustiveDependencies: The menu is placed again once its suggestions give it a height.
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     const root = editor.getRootElement();
     const selection = root?.ownerDocument.getSelection();
-    if (!root || !selection?.rangeCount) return;
+    if (!root || !selection?.rangeCount) {
+      return;
+    }
     const range = selection.getRangeAt(0).cloneRange();
     let rect = range.getBoundingClientRect();
     if (
@@ -609,7 +676,9 @@ export function EditorPrompt({
   // The document says which suggestion is highlighted, as a combobox's would.
   useEffect(() => {
     const root = editor.getRootElement();
-    if (!root) return;
+    if (!root) {
+      return;
+    }
     if (!open || !results?.length) {
       root.removeAttribute("aria-controls");
       root.removeAttribute("aria-activedescendant");
@@ -622,17 +691,23 @@ export function EditorPrompt({
     // The highlighted suggestion is scrolled into the menu's view, and only the menu scrolls.
     const option = list.current?.querySelector(`#${CSS.escape(`${listId}-${active}`)}`);
     const scroller = viewport.current;
-    if (!option || !scroller) return;
+    if (!option || !scroller) {
+      return;
+    }
     const view = scroller.getBoundingClientRect();
     const item = option.getBoundingClientRect();
-    if (item.top < view.top) scroller.scrollTop -= view.top - item.top;
-    else if (item.bottom > view.bottom) scroller.scrollTop += item.bottom - view.bottom;
+    if (item.top < view.top) {
+      scroller.scrollTop -= view.top - item.top;
+    } else if (item.bottom > view.bottom) {
+      scroller.scrollTop += item.bottom - view.bottom;
+    }
   }, [open, results, active, editor, listId]);
 
   useEffect(() => () => close(), [close]);
 
-  if (!open || results === null || typeof document === "undefined" || !options.richText)
+  if (!open || results === null || typeof document === "undefined" || !options.richText) {
     return null;
+  }
   return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: Pressing the menu keeps the caret in the document, as the keys stay there.
     <div

@@ -65,7 +65,9 @@ export function WorkbenchSidebar({
         <a
           href={`/workbench/${key}`}
           onClick={(event) => {
-            if (!opensInPlace(event)) return;
+            if (!opensInPlace(event)) {
+              return;
+            }
             event.preventDefault();
             onNavigate(key as ComponentName);
           }}

@@ -41,9 +41,13 @@ const up = (pitch: number) => {
 function loudness(voice: SoundVoice, time: number) {
   const rise = voice.rise ?? 0;
   const hold = voice.hold ?? 0;
-  if (time < rise) return time / rise;
+  if (time < rise) {
+    return time / rise;
+  }
   const falling = Math.exp(-(time - rise) / (voice.fall / 3));
-  if (!hold) return falling;
+  if (!hold) {
+    return falling;
+  }
   const held = hold + (1 - hold) * falling;
   const released = time - rise - voice.fall;
   return released > 0 ? held * Math.exp(-released / ((voice.release || 0.01) / 3)) : held;
@@ -51,8 +55,9 @@ function loudness(voice: SoundVoice, time: number) {
 
 /** A voice's pitch at a time into it, as a glide from one pitch to another, or noise's centre. */
 function pitchAt(voice: SoundVoice, time: number) {
-  if (voice.wave === "hiss" || voice.wave === "rumble")
+  if (voice.wave === "hiss" || voice.wave === "rumble") {
     return voice.filter?.at ?? (voice.wave === "hiss" ? 3000 : 300);
+  }
   const pitch = voice.pitch ?? 440;
   const [from, to] = typeof pitch === "number" ? [pitch, pitch] : pitch;
   return from * (to / from) ** (time / lengthOf(voice));

@@ -73,7 +73,9 @@ const PageContext = createContext<string | null>(null);
 
 function useMenu(part: string) {
   const context = useContext(MenuContext);
-  if (!context) throw new Error(`${part} must be inside CommandMenu.`);
+  if (!context) {
+    throw new Error(`${part} must be inside CommandMenu.`);
+  }
   return context;
 }
 
@@ -95,8 +97,12 @@ export function matchesCommand(search: string, command: CommandMenuCommand) {
 export function rankCommandByName(search: string, command: CommandMenuCommand) {
   const typed = search.trim().toLowerCase();
   const name = command.name.trim().toLowerCase();
-  if (!typed || !name) return null;
-  if (name === typed) return 0;
+  if (!typed || !name) {
+    return null;
+  }
+  if (name === typed) {
+    return 0;
+  }
   return name.startsWith(typed) ? 1 : null;
 }
 
@@ -109,13 +115,17 @@ export function rankCommandByName(search: string, command: CommandMenuCommand) {
 function followHeight(scroller: HTMLDivElement | null) {
   const area = scroller?.parentElement;
   const content = scroller?.firstElementChild;
-  if (!area || !(content instanceof HTMLElement)) return;
+  if (!area || !(content instanceof HTMLElement)) {
+    return;
+  }
   let frame = 0;
   const observer = new ResizeObserver(() => {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       const height = `${content.offsetHeight}px`;
-      if (area.style.height !== height) area.style.height = height;
+      if (area.style.height !== height) {
+        area.style.height = height;
+      }
     });
   });
   observer.observe(content);
@@ -231,7 +241,9 @@ const SharedContext = createContext<Shared | null>(null);
 
 function useShared(part: string) {
   const shared = useContext(SharedContext);
-  if (!shared) throw new Error(`${part} must be inside CommandMenu.`);
+  if (!shared) {
+    throw new Error(`${part} must be inside CommandMenu.`);
+  }
   return shared;
 }
 
@@ -305,23 +317,30 @@ export function CommandMenu({
     setQuery("");
     input.current?.focus();
     // The dialog pulses slightly as the page changes.
-    if (!reduced)
+    if (!reduced) {
       popup.current?.animate([{ scale: "1" }, { scale: "0.99", offset: 0.4 }, { scale: "1" }], {
         duration: duration.medium * 1000,
         easing: `cubic-bezier(${easeOut.join(", ")})`,
       });
+    }
   };
   const back = (depth: number) => {
-    if (depth >= stack.length) return;
+    if (depth >= stack.length) {
+      return;
+    }
     play("tick");
     go(stack.slice(0, depth));
   };
 
   useEffect(() => {
-    if (!keyboardShortcut || disabled) return;
+    if (!keyboardShortcut || disabled) {
+      return;
+    }
     const keydown = (event: KeyboardEvent) => {
       // A control that has taken the keys, such as the Editor's link on Mod K, keeps them.
-      if (event.defaultPrevented) return;
+      if (event.defaultPrevented) {
+        return;
+      }
       if (
         (event.metaKey || event.ctrlKey) &&
         !event.altKey &&
@@ -346,7 +365,9 @@ export function CommandMenu({
         listed,
         pages,
         choose: (opens, onSelect) => {
-          if (opens) return go([...stack, opens]);
+          if (opens) {
+            return go([...stack, opens]);
+          }
           setOpen(false);
           onSelect?.();
         },
@@ -360,7 +381,9 @@ export function CommandMenu({
         open={open}
         onOpenChangeComplete={(next) => {
           // The menu opens at the top level each time.
-          if (next) return;
+          if (next) {
+            return;
+          }
           setNavigated(false);
           setStack([]);
           setQuery("");
@@ -429,7 +452,7 @@ export function CommandMenuTrigger({
   const { disabled, keyboardShortcut, labels } = useShared("CommandMenuTrigger");
   // The shortcut is announced as a shortcut, not as part of the trigger's name.
   const shortcuts = keyboardShortcut ? "Meta+K Control+K" : undefined;
-  if (render)
+  if (render) {
     return (
       <Dialog.Trigger
         {...withoutButtonLook(props)}
@@ -441,6 +464,7 @@ export function CommandMenuTrigger({
         {children}
       </Dialog.Trigger>
     );
+  }
   return (
     <Dialog.Trigger
       render={
@@ -651,7 +675,9 @@ function TrackOrder({
       (element) => element.dataset.command ?? "",
     );
     const key = ids.join(" ");
-    if (key === last.current) return;
+    if (key === last.current) {
+      return;
+    }
     last.current = key;
     onOrder(ids);
   });
@@ -735,9 +761,13 @@ export function CommandMenuItem({
     };
   }, [entries, listed, id]);
 
-  if (page !== menu.page) return null;
+  if (page !== menu.page) {
+    return null;
+  }
   // A command that does not match leaves a marker, so the list still knows its place.
-  if (!menu.visible.has(id)) return <span data-command={id} hidden />;
+  if (!menu.visible.has(id)) {
+    return <span data-command={id} hidden />;
+  }
   const item = (
     <Autocomplete.Item
       {...props}
@@ -868,6 +898,8 @@ export function CommandMenuPage({ id, label, placeholder, children }: CommandMen
     menu.pages.set(id, { id, label, placeholder });
   });
   useLayoutEffect(() => () => void menu.pages.delete(id), [menu.pages, id]);
-  if (menu.page !== id) return null;
+  if (menu.page !== id) {
+    return null;
+  }
   return <PageContext value={id}>{children}</PageContext>;
 }

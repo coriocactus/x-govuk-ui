@@ -45,7 +45,9 @@ export function checkout(): { name: string; main: boolean } {
   ])
     .split(/\s+/u)[0]
     ?.replace(/@$/u, "");
-  if (workspace) return { name: workspace, main: workspace === "default" };
+  if (workspace) {
+    return { name: workspace, main: workspace === "default" };
+  }
   const top = run(["git", "rev-parse", "--show-toplevel"]);
   if (top) {
     const own = resolve(root, run(["git", "rev-parse", "--git-dir"]));
@@ -74,14 +76,21 @@ const open = (port: number, host: string) =>
 
 /** Whether nothing listens on a port, at any address a browser might reach it by. */
 async function free(port: number) {
-  for (const host of addresses) if (!(await open(port, host))) return false;
+  for (const host of addresses) {
+    if (!(await open(port, host))) {
+      return false;
+    }
+  }
   return true;
 }
 
 /** The first free port from one, skipping any to leave alone. */
 async function firstFree(from: number, { skip = [] }: { skip?: number[] } = {}) {
-  for (let port = from; port < from + 200; port++)
-    if (!skip.includes(port) && (await free(port))) return port;
+  for (let port = from; port < from + 200; port++) {
+    if (!skip.includes(port) && (await free(port))) {
+      return port;
+    }
+  }
   throw new Error(`No port is free from ${from} to ${from + 199}.`);
 }
 
@@ -128,9 +137,11 @@ export async function workbenchPort() {
 if (import.meta.main) {
   const { name, main } = checkout();
   const asked = process.argv[2];
-  if (asked === "name") console.log(name);
-  else if (asked === "port") console.log(anyFree());
-  else {
+  if (asked === "name") {
+    console.log(name);
+  } else if (asked === "port") {
+    console.log(anyFree());
+  } else {
     const workbench = remembered() ?? `the first free port from ${lowest(main)}`;
     console.log(
       `${name}${main ? ", the main checkout" : ""}: the workbench on ${workbench}, the browser tests on a free port each run, probes on the first free port from 3005`,

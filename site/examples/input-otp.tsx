@@ -42,12 +42,16 @@ export default function OneTimeCodeExample({
           setValue(next);
           // Typing again starts a new attempt, so the error clears and the ring returns to black.
           setProblem("");
-          if (next.length < maxLength) return;
+          if (next.length < maxLength) {
+            return;
+          }
           // Every slot is filled, so the code is checked at once, with no button to press. A
           // service would ask its server.
           setState("verifying");
           timer.current = setTimeout(() => {
-            if (next === code) return setState("accepted");
+            if (next === code) {
+              return setState("accepted");
+            }
             // A wrong code clears, and the caret returns to the first slot to try again.
             setValue("");
             setState("entering");

@@ -48,7 +48,9 @@ async function violations(page: Page, rules?: string[], sidebar = true) {
     // of a button on purpose, so VoiceOver's cursor triggers the focus trap, and axe asks them for
     // a name. They are Base UI's, never seen, and correct as they are.
     .exclude("[data-base-ui-focus-guard]");
-  if (!sidebar) builder = builder.exclude(".workbench-sidebar");
+  if (!sidebar) {
+    builder = builder.exclude(".workbench-sidebar");
+  }
   builder = rules ? builder.withRules(rules) : builder.withTags(wcag);
   return (await builder.analyze()).violations;
 }
@@ -109,15 +111,22 @@ async function styles(page: Page, name: string) {
       const lines: string[] = [];
       for (const name of [...classes].sort()) {
         const element = document.querySelector(`.preview-stage .${name}`);
-        if (!element) continue;
+        if (!element) {
+          continue;
+        }
         const style = element.computedStyleMap();
         const value = (property: string) => style.get(property)?.toString() ?? "";
         lines.push(`.${name}`);
-        for (const property of looks)
-          if (!empty.has(value(property))) lines.push(`  ${property}: ${value(property)}`);
+        for (const property of looks) {
+          if (!empty.has(value(property))) {
+            lines.push(`  ${property}: ${value(property)}`);
+          }
+        }
         for (const side of ["top", "right", "bottom", "left"]) {
           const kind = value(`border-${side}-style`);
-          if (kind === "none") continue;
+          if (kind === "none") {
+            continue;
+          }
           lines.push(
             `  border-${side}: ${value(`border-${side}-width`)} ${kind} ${value(`border-${side}-color`)}`,
           );
@@ -144,10 +153,17 @@ const contractClasses = (() => {
     };
     for (const part of contract.parts) {
       const own = part.classes.filter((name) => !name.includes("{"));
-      if (own.length > 0) parts.push({ name: part.name, component, classes: own });
-      for (const name of part.inner) inner[name] = [...(inner[name] ?? []), component];
-      for (const name of [...part.classes, ...part.inner])
-        if (name.includes("{")) patterns.push(`^${name.replace(/\{\w+\}/gu, "[a-z0-9-]+")}$`);
+      if (own.length > 0) {
+        parts.push({ name: part.name, component, classes: own });
+      }
+      for (const name of part.inner) {
+        inner[name] = [...(inner[name] ?? []), component];
+      }
+      for (const name of [...part.classes, ...part.inner]) {
+        if (name.includes("{")) {
+          patterns.push(`^${name.replace(/\{\w+\}/gu, "[a-z0-9-]+")}$`);
+        }
+      }
     }
   }
   return { parts, inner, patterns };
@@ -192,26 +208,34 @@ async function spaced(page: Page) {
       for (const element of example?.querySelectorAll("[class*='x-govuk-ui-']") ?? []) {
         // An element inside a part that is no part itself is placed by its component.
         const classes = known(element);
-        if (partsOf(element).length === 0 || classes.some((name) => allowed.includes(name)))
+        if (partsOf(element).length === 0 || classes.some((name) => allowed.includes(name))) {
           continue;
+        }
         const mine = componentsOf(element);
         let inside = false;
         for (
           let around = element.parentElement;
           around && around !== example && !inside;
           around = around.parentElement
-        )
+        ) {
           inside = partsOf(around).some(({ component }) => mine.has(component));
-        if (inside) continue;
+        }
+        if (inside) {
+          continue;
+        }
         const alone = document.createElement(element.tagName);
         alone.className = classes.join(" ");
-        for (const { name, value } of element.attributes)
-          if (name.startsWith("data-")) alone.setAttribute(name, value);
+        for (const { name, value } of element.attributes) {
+          if (name.startsWith("data-")) {
+            alone.setAttribute(name, value);
+          }
+        }
         document.body.append(alone);
         const { marginTop, marginBottom } = getComputedStyle(alone);
         alone.remove();
-        if (marginTop !== "0px" || marginBottom !== "0px")
+        if (marginTop !== "0px" || marginBottom !== "0px") {
           out.add(`.${classes[0]} ${marginTop} ${marginBottom}`);
+        }
       }
       return [...out];
     },
@@ -251,7 +275,9 @@ async function clipped(page: Page, { fields = true } = {}) {
         const out: string[] = [];
         for (const element of document.querySelectorAll<HTMLElement>(".preview-frame *")) {
           // Text kept only for screen readers is clipped on purpose.
-          if (element.clientWidth <= 2 || element.closest(".x-govuk-ui-visually-hidden")) continue;
+          if (element.clientWidth <= 2 || element.closest(".x-govuk-ui-visually-hidden")) {
+            continue;
+          }
           const style = getComputedStyle(element);
           const field =
             fields &&
@@ -259,13 +285,18 @@ async function clipped(page: Page, { fields = true } = {}) {
             !["checkbox", "radio", "range", "file", "hidden"].includes(element.type);
           const line =
             ["hidden", "clip"].includes(style.overflowX) && style.whiteSpace.includes("nowrap");
-          if (!(field || line) || style.textOverflow === "ellipsis") continue;
+          if (!(field || line) || style.textOverflow === "ellipsis") {
+            continue;
+          }
           // A box with no text, such as the Orb's, has none to cut short.
-          if (!field && !element.textContent?.trim()) continue;
-          if (element.scrollWidth > element.clientWidth + 1)
+          if (!field && !element.textContent?.trim()) {
+            continue;
+          }
+          if (element.scrollWidth > element.clientWidth + 1) {
             out.push(
               `${element.id || element.className} ${element.scrollWidth}>${element.clientWidth}`,
             );
+          }
         }
         resolve(out);
       }),
@@ -287,22 +318,28 @@ async function overflowing(page: Page) {
       ".preview-frame > .x-govuk-ui-scroll-area-viewport",
     )!;
     const stage = document.querySelector<HTMLElement>(".preview-stage")!;
-    if (preview.scrollWidth > preview.clientWidth + 1)
+    if (preview.scrollWidth > preview.clientWidth + 1) {
       out.push(`the preview scrolls ${preview.scrollWidth - preview.clientWidth}px sideways`);
+    }
     const edge = stage.getBoundingClientRect().right;
     for (const element of stage.querySelectorAll<Element>("*")) {
       const box = element.getBoundingClientRect();
-      if (!box.width || box.right <= edge + 1 || element.closest(".x-govuk-ui-visually-hidden"))
+      if (!box.width || box.right <= edge + 1 || element.closest(".x-govuk-ui-visually-hidden")) {
         continue;
+      }
       let kept = false;
       for (
         let parent = element.parentElement;
         parent && parent !== stage;
         parent = parent.parentElement
-      )
-        if (/auto|scroll|hidden|clip/u.test(getComputedStyle(parent).overflowX)) kept = true;
-      if (!kept)
+      ) {
+        if (/auto|scroll|hidden|clip/u.test(getComputedStyle(parent).overflowX)) {
+          kept = true;
+        }
+      }
+      if (!kept) {
         out.push(`${element.className || element.tagName} ${Math.round(box.right - edge)}px past`);
+      }
     }
     return out.slice(0, 5);
   });
@@ -334,14 +371,20 @@ async function rounded(page: Page) {
     for (const element of document.querySelectorAll<HTMLElement>(
       ".preview-stage [class*='x-govuk-ui-']",
     )) {
-      if (element.closest(".x-govuk-ui-bubble-content")) continue;
+      if (element.closest(".x-govuk-ui-bubble-content")) {
+        continue;
+      }
       const style = getComputedStyle(element);
       const box = element.getBoundingClientRect();
       for (const corner of corners) {
         const value = style[corner];
-        if (value.includes("%")) continue;
+        if (value.includes("%")) {
+          continue;
+        }
         const radius = Number.parseFloat(value);
-        if (!radius || radius <= 3 || radius >= Math.min(box.width, box.height) / 2 - 0.5) continue;
+        if (!radius || radius <= 3 || radius >= Math.min(box.width, box.height) / 2 - 0.5) {
+          continue;
+        }
         const name = [...element.classList].find((each) => each.startsWith("x-govuk-ui-"));
         out.add(`${name} ${value}`);
       }
@@ -413,14 +456,17 @@ for (const [name, path] of pages) {
     await test.step("accessible in light", async () => {
       expect(await violations(page, undefined, sidebar)).toEqual([]);
     });
-    if (browserName !== "chromium") return;
+    if (browserName !== "chromium") {
+      return;
+    }
     // Engines compute styles alike, so Chromium alone records them, in light.
-    if (example)
+    if (example) {
       await test.step("looks as its style snapshot records", async () => {
         expect(await styles(page, name)).toMatchSnapshot(`${name}.txt`);
         expect(await rounded(page), "rounded with the corners' tokens at 0").toEqual([]);
         expect(await spaced(page), "spaced by margins of their own").toEqual([]);
       });
+    }
     await test.step("colours contrast in dark", async () => {
       // The theme is kept in the browser. A component's page follows it as it changes, such as when
       // it is chosen in another tab. The page therefore turns dark where it is, with nothing
@@ -431,20 +477,23 @@ for (const [name, path] of pages) {
           window.dispatchEvent(new StorageEvent("storage", { key: "x-govuk-ui-theme" })),
         );
         await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-      } else await page.reload();
+      } else {
+        await page.reload();
+      }
       await ready(page);
       expect(await violations(page, colourRules, sidebar)).toEqual([]);
     });
     // The fit check fills the dials, so it comes after axe has seen the page as it opens, in both
     // themes. It is the layout's arithmetic, which the theme does not change.
-    if (example)
+    if (example) {
       await test.step("text fits in Noto Sans", async () => {
         expect(await clipped(page)).toEqual([]);
       });
+    }
     // The build is set in Noto Sans. A wide typeface stands in for whichever a service chooses, so
     // no box is sized to one font. It is set before the page loads, as a service's
     // stylesheet would be, so anything that measures text at mount measures it in that face.
-    if (example)
+    if (example) {
       await test.step("text fits in a wide typeface", async () => {
         const wide = await page.context().newPage();
         await wide.addInitScript(() =>
@@ -459,9 +508,10 @@ for (const [name, path] of pages) {
         expect(await clipped(wide)).toEqual([]);
         await wide.close();
       });
+    }
     // On the narrowest screen WCAG asks a page to work on, which is 320 pixels, nothing runs past
     // the screen and no line is cut short.
-    if (example)
+    if (example) {
       await test.step("fits a phone 320 pixels wide", async () => {
         const phone = await page.context().newPage();
         await phone.setViewportSize({ width: 320, height: 800 });
@@ -472,9 +522,10 @@ for (const [name, path] of pages) {
         expect(await spaced(phone), "spaced by margins of their own").toEqual([]);
         await phone.close();
       });
+    }
     // What a page shows only once it is used is checked as it shows, where the page alone would
     // never show it. That is the Editor's attachment and its suggestions' toolbar.
-    if (name === "editor")
+    if (name === "editor") {
       await test.step("an attachment and the suggestions' toolbar are accessible and fit", async () => {
         const used = await page.context().newPage();
         await used.addInitScript(() => localStorage.setItem("x-govuk-ui-theme", '"light"'));
@@ -516,5 +567,6 @@ for (const [name, path] of pages) {
         expect(await clipped(used)).toEqual([]);
         await used.close();
       });
+    }
   });
 }

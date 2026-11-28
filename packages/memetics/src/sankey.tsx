@@ -172,7 +172,9 @@ function SankeyDrawing({
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
     const element = plot.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     // To the nearest 24 pixels, because the plot is drawn again for each width, and a phone turning
     // or a panel being dragged need not draw it at every pixel.
     const sizes = new ResizeObserver(() => setWidth(Math.round(element.clientWidth / 24) * 24));
@@ -223,7 +225,9 @@ function SankeyDrawing({
                   }
                 | undefined;
               const what = item?.payload;
-              if (!given.active || !what) return null;
+              if (!given.active || !what) {
+                return null;
+              }
               const flow = what.source && what.target;
               return (
                 <ChartCard

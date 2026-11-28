@@ -26,7 +26,9 @@ const result = await Bun.build({
     "process.env.BUN_PUBLIC_CHECKOUT": "undefined",
   },
 });
-if (!result.success) throw new AggregateError(result.logs, "Workbench build failed");
+if (!result.success) {
+  throw new AggregateError(result.logs, "Workbench build failed");
+}
 await mkdir("dist/source", { recursive: true });
 await mkdir("dist/assets", { recursive: true });
 await Promise.all(
@@ -84,12 +86,15 @@ for (const root of [...dependencyRoots].sort()) {
     "rdndmb-html5-to-touch",
     "react-dnd-preview",
   ];
-  if (unlicensed.some((name) => root.endsWith(`node_modules/${name}`))) continue;
+  if (unlicensed.some((name) => root.endsWith(`node_modules/${name}`))) {
+    continue;
+  }
   // Recharts draws with the d3 modules that victory-vendor bundles, each with its own licence.
   // victory-vendor's own notice is in THIRD_PARTY_NOTICES.txt.
   if (root.endsWith("node_modules/victory-vendor")) {
-    for (const licence of [...new Bun.Glob("lib-vendor/*/LICENSE").scanSync(root)].sort())
+    for (const licence of [...new Bun.Glob("lib-vendor/*/LICENSE").scanSync(root)].sort()) {
       notices += `\n\n${licence.split("/")[1]}, in victory-vendor\n\n${await Bun.file(`${root}/${licence}`).text()}`;
+    }
     continue;
   }
   const licences = [
@@ -97,7 +102,9 @@ for (const root of [...dependencyRoots].sort()) {
       "{LICENSE,LICENSE.md,LICENSE.txt,license,license.md,LICENCE,LICENCE.md}",
     ).scanSync(root),
   ];
-  if (!licences.length) throw new Error(`Add a licence notice for ${root}`);
+  if (!licences.length) {
+    throw new Error(`Add a licence notice for ${root}`);
+  }
   notices += `\n\n${root.replace(/^.*node_modules\//u, "")}\n\n${await Bun.file(`${root}/${licences[0]}`).text()}`;
 }
 // Noto Sans's files are served as assets instead of bundled, so its licence is added here.

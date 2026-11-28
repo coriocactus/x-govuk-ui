@@ -418,14 +418,16 @@ const england = (() => {
     Number.POSITIVE_INFINITY,
     Number.NEGATIVE_INFINITY,
   ];
-  for (const { polygon } of polygons)
-    for (const ring of polygon)
+  for (const { polygon } of polygons) {
+    for (const ring of polygon) {
       for (const [longitude = 0, latitude = 0] of ring) {
         left = Math.min(left, longitude * narrow);
         right = Math.max(right, longitude * narrow);
         top = Math.min(top, -latitude);
         bottom = Math.max(bottom, -latitude);
       }
+    }
+  }
   const scale = Math.min(84 / (right - left), 62 / (bottom - top));
   const across = (96 - (right - left) * scale) / 2;
   const down = (72 - (bottom - top) * scale) / 2;
@@ -2431,7 +2433,7 @@ function Forming() {
  * because it is already a drawing, and a real one scans.
  */
 export function LandingArt({ name }: { name: ComponentName }) {
-  if (name === "qr-code")
+  if (name === "qr-code") {
     return (
       <QrCode
         value="https://www.gov.uk/"
@@ -2441,6 +2443,7 @@ export function LandingArt({ name }: { name: ComponentName }) {
         aria-hidden="true"
       />
     );
+  }
   return (
     <svg viewBox="0 0 96 72" width={96} height={72} aria-hidden="true" focusable="false">
       {drawings[name]}

@@ -16,9 +16,10 @@ for (let day = 0; day < 365; day++) {
   const weekend = weekendOf[date.getUTCDay()] ?? 1;
   const noise = ((day * 7919) % 13) / 13;
   // Christmas Day sold nothing that was counted.
-  if (date.getUTCMonth() !== 11 || date.getUTCDate() !== 25)
+  if (date.getUTCMonth() !== 11 || date.getUTCDate() !== 25) {
     sales[date.toISOString().slice(0, 10)] =
       Math.round((0.6 + season * 4 + noise) * weekend * 10) / 10;
+  }
 }
 
 export default function CalendarHeatmapExample({ season = false }: Props) {

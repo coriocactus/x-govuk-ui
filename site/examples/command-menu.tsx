@@ -26,7 +26,9 @@ function RecentApplications({ chose }: { chose: (status: string) => void }) {
     const loaded = setTimeout(() => setRecent(["Renew your fishing licence"]), 300);
     return () => clearTimeout(loaded);
   }, []);
-  if (recent.length === 0) return null;
+  if (recent.length === 0) {
+    return null;
+  }
   return (
     <CommandMenuGroup label="Recent">
       {recent.map((name) => (

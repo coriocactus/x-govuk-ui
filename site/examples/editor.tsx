@@ -127,7 +127,9 @@ function upload(file: File, { signal, onProgress }: EditorUploadHelpers) {
     const timer = setInterval(() => {
       sent = Math.min(100, sent + 20);
       onProgress(sent);
-      if (sent < 100) return;
+      if (sent < 100) {
+        return;
+      }
       clearInterval(timer);
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
@@ -155,7 +157,9 @@ const plainer: [RegExp, string][] = [
 /** Waits like a network request, and stops early if the request is aborted. */
 function delay(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
-    if (signal.aborted) return reject(signal.reason);
+    if (signal.aborted) {
+      return reject(signal.reason);
+    }
     const timer = setTimeout(resolve, ms);
     signal.addEventListener(
       "abort",
@@ -172,16 +176,26 @@ function delay(ms: number, signal: AbortSignal) {
 async function suggest({ instruction, text, signal }: EditorAIRequest) {
   await delay(900, signal);
   let rules: [RegExp, string][] | null = null;
-  if (/short|concise|brief|fewer/iu.test(instruction)) rules = shorter;
-  else if (/plain|simple|clear|easy/iu.test(instruction)) rules = plainer;
-  if (!rules)
+  if (/short|concise|brief|fewer/iu.test(instruction)) {
+    rules = shorter;
+  } else if (/plain|simple|clear|easy/iu.test(instruction)) {
+    rules = plainer;
+  }
+  if (!rules) {
     throw new Error(
       "This example can only shorten text or use plain English. Try asking it to make the text shorter.",
     );
+  }
   let edited = text;
-  for (const [pattern, replacement] of rules) edited = edited.replace(pattern, replacement);
-  if (/^[A-Z]/u.test(text)) edited = edited.replace(/^./u, (first) => first.toUpperCase());
-  if (edited === text) throw new Error("There is nothing to change in this text.");
+  for (const [pattern, replacement] of rules) {
+    edited = edited.replace(pattern, replacement);
+  }
+  if (/^[A-Z]/u.test(text)) {
+    edited = edited.replace(/^./u, (first) => first.toUpperCase());
+  }
+  if (edited === text) {
+    throw new Error("There is nothing to change in this text.");
+  }
   return edited;
 }
 
@@ -192,7 +206,9 @@ async function suggest({ instruction, text, signal }: EditorAIRequest) {
 function SourceTip() {
   const { source } = useEditor();
   const [done, setDone] = useState(false);
-  if (source && !done) setDone(true);
+  if (source && !done) {
+    setDone(true);
+  }
   // The toolbar measures its controls before it lays them out, so the tip comes after, at Source,
   // or at More where Source waits behind it, as on a phone.
   const [laidOut, setLaidOut] = useState(false);

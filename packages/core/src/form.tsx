@@ -75,7 +75,9 @@ export type FormProps = Omit<ComponentPropsWithRef<"form">, "onSubmit"> & {
  */
 export function fieldOf(name: string, fields: Iterable<string>) {
   const all = [...fields];
-  if (all.includes(name)) return name;
+  if (all.includes(name)) {
+    return name;
+  }
   const owners = all.filter((field) => name.startsWith(`${field}-`));
   return owners.sort((a, b) => b.length - a.length)[0] ?? name;
 }
@@ -152,14 +154,18 @@ export function Form({
   const register = useCallback((name: string, field: FormField) => {
     fields.current.set(name, field);
     return () => {
-      if (fields.current.get(name) === field) fields.current.delete(name);
+      if (fields.current.get(name) === field) {
+        fields.current.delete(name);
+      }
     };
   }, []);
   // Fields read their starting answers once, so the first ones given are the ones kept.
   const [defaults] = useState(() =>
     Object.fromEntries(
       Object.entries(defaultValues ?? {}).flatMap(([name, value]) => {
-        if (value === undefined) return [];
+        if (value === undefined) {
+          return [];
+        }
         return [[name, Array.isArray(value) ? value : [value]]];
       }),
     ),
@@ -196,7 +202,9 @@ export function Form({
     const owned = new Map<string, ReactNode>();
     for (const [name, message] of Object.entries(errors)) {
       const field = fieldOf(name, fields.current.keys());
-      if (present(message) && !owned.has(field)) owned.set(field, message);
+      if (present(message) && !owned.has(field)) {
+        owned.set(field, message);
+      }
     }
     const listed = inPageOrder(
       [...owned].map(([name, message]) => ({
@@ -208,13 +216,18 @@ export function Form({
     );
     found.current = data;
     setProblems(listed);
-    if (listed.length > 0) setAttempt((count) => count + 1);
+    if (listed.length > 0) {
+      setAttempt((count) => count + 1);
+    }
     // Without a summary to take focus, the first field that needs fixing does.
     const firstId = listed.find((problem) => problem.id)?.id;
-    if (firstId && !errorSummary)
+    if (firstId && !errorSummary) {
       requestAnimationFrame(() => {
-        if (!claimed()) document.getElementById(firstId)?.focus();
+        if (!claimed()) {
+          document.getElementById(firstId)?.focus();
+        }
       });
+    }
     return listed.length > 0;
   };
 
@@ -225,12 +238,16 @@ export function Form({
   // The check runs a frame later, with the validate of then, not of the event that asked for it.
   const latestValidate = useLatest(validate);
   const recheck = () => {
-    if (problems.length === 0 || checking.current) return;
+    if (problems.length === 0 || checking.current) {
+      return;
+    }
     checking.current = requestAnimationFrame(() => {
       checking.current = 0;
       const element = form.current;
       const before = found.current;
-      if (!element || !before) return;
+      if (!element || !before) {
+        return;
+      }
       const data = new FormData(element);
       const now = Object.entries(latestValidate.current?.(data) ?? {}).flatMap(([name, message]) =>
         present(message) ? [fieldOf(name, fields.current.keys())] : [],
@@ -247,11 +264,15 @@ export function Form({
   const failing = problems.length > 0;
   const { prefix } = useLabels("error", defaultErrorLabels);
   useEffect(() => {
-    if (!titlePrefix || !failing) return;
+    if (!titlePrefix || !failing) {
+      return;
+    }
     const start = `${prefix}: `;
     document.title = `${start}${document.title}`;
     return () => {
-      if (document.title.startsWith(start)) document.title = document.title.slice(start.length);
+      if (document.title.startsWith(start)) {
+        document.title = document.title.slice(start.length);
+      }
     };
   }, [titlePrefix, failing, prefix]);
 
@@ -263,7 +284,9 @@ export function Form({
         ref={mergedRef}
         className={`x-govuk-ui-form ${className}`.trim()}
         onSubmit={async (event) => {
-          if (sending.current) return event.preventDefault();
+          if (sending.current) {
+            return event.preventDefault();
+          }
           const submitter = (event.nativeEvent as SubmitEvent).submitter;
           const data = new FormData(event.currentTarget, submitter);
           let checked: FormErrors;
@@ -274,14 +297,20 @@ export function Form({
             event.preventDefault();
             throw error;
           }
-          if (show(checked, data)) return event.preventDefault();
+          if (show(checked, data)) {
+            return event.preventDefault();
+          }
           // A form without onSubmit is sent as any form is, such as to the server.
-          if (!onSubmit) return;
+          if (!onSubmit) {
+            return;
+          }
           event.preventDefault();
           sending.current = true;
           try {
             const errors = await onSubmit(data, event);
-            if (errors) show(errors, data);
+            if (errors) {
+              show(errors, data);
+            }
           } finally {
             sending.current = false;
           }
@@ -344,10 +373,14 @@ function Summary() {
   // The summary is drawn with the errors before a part of a service's own that comes with them can
   // take its place. It takes focus only if none has, so it takes none from that part.
   useEffect(() => {
-    if (attempt > 0 && !claimed?.()) box.current?.focus();
+    if (attempt > 0 && !claimed?.()) {
+      box.current?.focus();
+    }
   }, [attempt, claimed]);
   const problems = form?.problems ?? [];
-  if (problems.length === 0) return null;
+  if (problems.length === 0) {
+    return null;
+  }
   const loose = problems.filter((problem) => !problem.id);
   return (
     // A new attempt opens a new summary, which takes focus again.

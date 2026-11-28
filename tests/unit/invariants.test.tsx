@@ -42,7 +42,9 @@ test("the README's credits link every system the library owes, each to its own a
       groups!.href,
     ]),
   );
-  for (const { name, href } of everySystem()) expect(links.get(name), name).toBe(href);
+  for (const { name, href } of everySystem()) {
+    expect(links.get(name), name).toBe(href);
+  }
 });
 
 test("components use their own class names rather than GOV.UK Frontend's", () => {
@@ -92,8 +94,9 @@ test("every file that uses React's client-only API says it is client code", asyn
         .map((name) => name.trim())
         .filter((name) => clientOnly.has(name)),
     );
-    if (used.length > 0 && !code.trimStart().startsWith('"use client"'))
+    if (used.length > 0 && !code.trimStart().startsWith('"use client"')) {
       unmarked.push(`${path}: ${used.join(", ")}`);
+    }
   }
   expect(unmarked).toEqual([]);
 });
@@ -106,13 +109,19 @@ test("validateWith's module, and each of the library's modules it imports at run
   const marked: string[] = [];
   for (const file of files) {
     const code = await Bun.file(file).text();
-    if (code.trimStart().startsWith('"use client"')) marked.push(file);
+    if (code.trimStart().startsWith('"use client"')) {
+      marked.push(file);
+    }
     const transpiler = new Bun.Transpiler({ loader: file.endsWith(".tsx") ? "tsx" : "ts" });
     for (const { path } of transpiler.scan(code).imports) {
-      if (!path.startsWith(".")) continue;
+      if (!path.startsWith(".")) {
+        continue;
+      }
       const imported = join(dirname(file), path);
       const next = existsSync(`${imported}.ts`) ? `${imported}.ts` : `${imported}.tsx`;
-      if (!files.includes(next)) files.push(next);
+      if (!files.includes(next)) {
+        files.push(next);
+      }
     }
   }
   expect(marked).toEqual([]);
@@ -164,7 +173,9 @@ test("a part keeps a latest value with useLatest, not by writing a ref as it ren
   for (const path of new Bun.Glob("packages/*/src/*.{ts,tsx}").scanSync(".")) {
     const lines = (await Bun.file(path).text()).split("\n");
     lines.forEach((line, index) => {
-      if (/^ {2}[\w$]+\.current\s*=[^=]/u.test(line)) written.push(`${path}:${index + 1}`);
+      if (/^ {2}[\w$]+\.current\s*=[^=]/u.test(line)) {
+        written.push(`${path}:${index + 1}`);
+      }
     });
   }
   expect(written).toEqual([]);
@@ -176,15 +187,17 @@ test("every custom property the library declares starts x-govuk-ui-", async () =
   const declared: string[] = [];
   for (const path of new Bun.Glob("packages/*/src/styles/*.css").scanSync(".")) {
     const css = await Bun.file(path).text();
-    for (const match of css.matchAll(/^\s*(?<property>--[a-zA-Z][\w-]*)\s*:/gmu))
+    for (const match of css.matchAll(/^\s*(?<property>--[a-zA-Z][\w-]*)\s*:/gmu)) {
       declared.push(`${path}: ${match.groups!.property}`);
+    }
   }
   for (const path of new Bun.Glob("packages/*/src/*.{ts,tsx}").scanSync(".")) {
     const code = await Bun.file(path).text();
     for (const match of code.matchAll(
       /(?:["']|setProperty\(\s*["'])(?<property>--[a-zA-Z][\w-]*)["']\s*[:,]/gu,
-    ))
+    )) {
       declared.push(`${path}: ${match.groups!.property}`);
+    }
   }
   expect(declared.length).toBeGreaterThan(50);
   expect(declared.filter((entry) => !entry.includes(": --x-govuk-ui-"))).toEqual([]);
@@ -229,9 +242,11 @@ test("everything that scrolls does so in a Scroll area, or is listed with the re
   const found = new Set<string>();
   for (const path of files(["packages/*/src/**/*.css", "site/*.css"])) {
     const css = (await Bun.file(path).text()).replace(/\/\*[\s\S]*?\*\//gu, "");
-    for (const { groups } of css.matchAll(/(?<selector>[^{}]+)\{(?<body>[^{}]*)\}/gu))
-      if (/(?:^|[;\s])overflow(?:-[xy])?\s*:\s*(?:auto|scroll)/u.test(groups?.body ?? ""))
+    for (const { groups } of css.matchAll(/(?<selector>[^{}]+)\{(?<body>[^{}]*)\}/gu)) {
+      if (/(?:^|[;\s])overflow(?:-[xy])?\s*:\s*(?:auto|scroll)/u.test(groups?.body ?? "")) {
         found.add(`${path}: ${groups?.selector?.trim().replace(/\s+/gu, " ")}`);
+      }
+    }
   }
   // A style set in code scrolls the same way, so the file that sets it is listed.
   for (const path of files(["packages/*/src/**/*.tsx", "site/**/*.tsx"])) {
@@ -240,8 +255,9 @@ test("everything that scrolls does so in a Scroll area, or is listed with the re
       /overflow[XY]?\s*:\s*(?:["'](?:auto|scroll)["']|[^,}\n]*\?\s*["'](?:auto|scroll)["'])/u.test(
         code,
       )
-    )
+    ) {
       found.add(path);
+    }
   }
   expect(found.size).toBeGreaterThan(5);
   const listed = new Set<string>([...Object.keys(nativeScroll), ...toScrollArea]);
@@ -267,17 +283,20 @@ test("each component lists each prop once, and each example setting once", () =>
   // The playground keys each row by its name. A name listed twice, such as a prop left behind when
   // it moved to another part, shows twice and makes React warn.
   const twice: string[] = [];
-  for (const [key, entry] of Object.entries(catalogue))
+  for (const [key, entry] of Object.entries(catalogue)) {
     for (const [list, docs] of [
       ["props", entry.props],
       ["example", ("example" in entry && entry.example) || []],
     ] as const) {
       const seen = new Set<string>();
       for (const { name } of docs) {
-        if (seen.has(name)) twice.push(`${key} ${list}: ${name}`);
+        if (seen.has(name)) {
+          twice.push(`${key} ${list}: ${name}`);
+        }
         seen.add(name);
       }
     }
+  }
   expect(twice).toEqual([]);
 });
 
@@ -286,10 +305,13 @@ test("every playground setting that needs another names one of its component's s
   for (const [key, entry] of Object.entries(catalogue)) {
     const all = [...entry.props, ...(("example" in entry && entry.example) || [])];
     const names = new Set(all.map((prop) => prop.name));
-    for (const prop of all)
-      for (const need of prop.needs ?? [])
-        if ("prop" in need && !names.has(need.prop))
+    for (const prop of all) {
+      for (const need of prop.needs ?? []) {
+        if ("prop" in need && !names.has(need.prop)) {
           wrong.push(`${key}.${prop.name} → ${need.prop}`);
+        }
+      }
+    }
   }
   expect(wrong).toEqual([]);
 });
@@ -298,7 +320,7 @@ test("every example's settings are settings of its component, each a value its c
   const wrong: string[] = [];
   for (const [key, entry] of Object.entries(catalogue)) {
     const all = [...entry.props, ...(("example" in entry && entry.example) || [])];
-    for (const preset of ("presets" in entry && entry.presets) || [])
+    for (const preset of ("presets" in entry && entry.presets) || []) {
       for (const [name, value] of Object.entries(preset.args)) {
         const control = all.find((prop) => prop.name === name && prop.control)?.control;
         const options = control && "options" in control ? control.options : [];
@@ -318,17 +340,24 @@ test("every example's settings are settings of its component, each a value its c
           default:
             allowed = control !== undefined && !Array.isArray(value);
         }
-        if (!allowed) wrong.push(`${key}: ${preset.name} → ${name}`);
+        if (!allowed) {
+          wrong.push(`${key}: ${preset.name} → ${name}`);
+        }
       }
+    }
   }
   // Each setting an example sets applies with the others it sets, or setting it would do nothing.
   for (const [key, entry] of Object.entries(catalogue)) {
     const all = [...entry.props, ...(("example" in entry && entry.example) || [])];
     for (const preset of ("presets" in entry && entry.presets) || []) {
       const args = { ...startingArgs(all), ...preset.args };
-      for (const name of Object.keys(preset.args))
-        for (const need of all.find((prop) => prop.name === name && prop.control)?.needs ?? [])
-          if (!met(need, args)) wrong.push(`${key}: ${preset.name} → ${name} does not apply`);
+      for (const name of Object.keys(preset.args)) {
+        for (const need of all.find((prop) => prop.name === name && prop.control)?.needs ?? []) {
+          if (!met(need, args)) {
+            wrong.push(`${key}: ${preset.name} → ${name} does not apply`);
+          }
+        }
+      }
     }
   }
   // An example the playground starts at would show as chosen before anyone chose it.
@@ -337,11 +366,15 @@ test("every example's settings are settings of its component, each a value its c
     const presets = ("presets" in entry && entry.presets) || [];
     const start = startingArgs(all);
     const at = presetAt(presets, start, start);
-    if (at) wrong.push(`${key}: ${at.name} is where the playground starts`);
+    if (at) {
+      wrong.push(`${key}: ${at.name} is where the playground starts`);
+    }
     // Picking an example shows it as chosen, never another that sets some of the same props.
     for (const preset of presets) {
       const chosen = presetAt(presets, { ...start, ...preset.args }, start);
-      if (chosen !== preset) wrong.push(`${key}: ${preset.name} shows as ${chosen?.name}`);
+      if (chosen !== preset) {
+        wrong.push(`${key}: ${preset.name} shows as ${chosen?.name}`);
+      }
     }
   }
   expect(wrong).toEqual([]);
@@ -647,7 +680,9 @@ test("everything a package exports is on a component's page, or listed in what e
   );
   // What belongs to no one component, which what every component shares lists.
   const shared = [...all.parts, ...all.functions, ...all.types].map((one) => one.name);
-  for (const name of shared) expect(usage).toMatch(new RegExp(`^  - \`${name}[<\`]`, "mu"));
+  for (const name of shared) {
+    expect(usage).toMatch(new RegExp(`^  - \`${name}[<\`]`, "mu"));
+  }
   expect(shared.filter((name) => onPage.has(name))).toEqual([]);
   expect(usage).toContain("- `useLocale`, from `x-govuk-ui`, is `() => string`. The language");
   expect(usage).toContain(
@@ -660,15 +695,17 @@ test("everything a package exports is on a component's page, or listed in what e
   );
   expect(usage).not.toContain("AccordionLabels");
   const propsTypes = all.parts.map((part) => part.propsType);
-  for (const name of propsTypes) expect(usage).toContain(`of the type \`${name}\``);
+  for (const name of propsTypes) {
+    expect(usage).toContain(`of the type \`${name}\``);
+  }
   // Every name each package's index exports, read from its source, so an export the compiler's
   // reading left out is found.
   const exported: string[] = [];
   for (const index of new Bun.Glob("packages/*/src/index.ts").scanSync(".")) {
     const code = (await Bun.file(index).text()).replace(/\/\/.*|\/\*[\s\S]*?\*\//gu, "");
-    for (const { groups } of code.matchAll(/export\s+(?:type\s+)?\{(?<names>[^}]*)\}\s*from/gu))
-      for (const name of (groups?.names ?? "").split(","))
-        if (name.trim())
+    for (const { groups } of code.matchAll(/export\s+(?:type\s+)?\{(?<names>[^}]*)\}\s*from/gu)) {
+      for (const name of (groups?.names ?? "").split(",")) {
+        if (name.trim()) {
           exported.push(
             name
               .trim()
@@ -676,6 +713,9 @@ test("everything a package exports is on a component's page, or listed in what e
               .split(/\s+as\s+/u)
               .at(-1) ?? "",
           );
+        }
+      }
+    }
   }
   expect(exported.length).toBeGreaterThan(1000);
   const documented = new Set([...onPage, ...shared, ...propsTypes]);
@@ -691,17 +731,23 @@ function closeOf(code: string, at: number): number {
   const open: string[] = [];
   for (let index = at; index < code.length; index++) {
     const char = code[index] ?? "";
-    if (char === '"' || char === "'") index = endOfString(code, index);
-    else if (char === "`") {
+    if (char === '"' || char === "'") {
+      index = endOfString(code, index);
+    } else if (char === "`") {
       for (index++; index < code.length && code[index] !== "`"; index++) {
-        if (code[index] === "\\") index++;
-        else if (code[index] === "$" && code[index + 1] === "{")
+        if (code[index] === "\\") {
+          index++;
+        } else if (code[index] === "$" && code[index + 1] === "{") {
           index = closeOf(code, index + 1) - 1;
+        }
       }
-    } else if (pairs[char]) open.push(pairs[char] ?? "");
-    else if (char === open.at(-1)) {
+    } else if (pairs[char]) {
+      open.push(pairs[char] ?? "");
+    } else if (char === open.at(-1)) {
       open.pop();
-      if (!open.length) return index + 1;
+      if (!open.length) {
+        return index + 1;
+      }
     }
   }
   return code.length;
@@ -710,7 +756,9 @@ function closeOf(code: string, at: number): number {
 /** The index of the quote that ends the string starting at `at`. */
 function endOfString(code: string, at: number) {
   let index = at + 1;
-  while (index < code.length && code[index] !== code[at]) index += code[index] === "\\" ? 2 : 1;
+  while (index < code.length && code[index] !== code[at]) {
+    index += code[index] === "\\" ? 2 : 1;
+  }
   return index;
 }
 
@@ -721,9 +769,11 @@ function entriesOf(pattern: string) {
   let start = 0;
   for (let index = 0; index < inner.length; index++) {
     const char = inner[index] ?? "";
-    if (char === '"' || char === "'") index = endOfString(inner, index);
-    else if ("`([{".includes(char)) index = closeOf(inner, index) - 1;
-    else if (char === ",") {
+    if (char === '"' || char === "'") {
+      index = endOfString(inner, index);
+    } else if ("`([{".includes(char)) {
+      index = closeOf(inner, index) - 1;
+    } else if (char === ",") {
       entries.push(inner.slice(start, index).trim());
       start = index + 1;
     }
@@ -750,7 +800,7 @@ test("every part that takes a ref or a handler out of its props uses it", () => 
       let body = code.slice(bodyOpen, closeOf(code, bodyOpen));
       // The props are taken apart in the parameter, or in the body from the parameter.
       let pattern = params.startsWith("{") ? params.slice(0, closeOf(params, 0)) : undefined;
-      if (!pattern && /^\w+$/u.test(params))
+      if (!pattern && /^\w+$/u.test(params)) {
         for (const taken of body.matchAll(/(?:const|let)\s*\{/gu)) {
           const start = taken.index + taken[0].length - 1;
           const finish = closeOf(body, start);
@@ -760,13 +810,18 @@ test("every part that takes a ref or a handler out of its props uses it", () => 
             break;
           }
         }
+      }
       for (const entry of pattern ? entriesOf(pattern) : []) {
         const [key = "", name] = (entry.split("=")[0] ?? "").split(":").map((side) => side.trim());
-        if (key !== "ref" && !/^on[A-Z]\w*$/u.test(key)) continue;
+        if (key !== "ref" && !/^on[A-Z]\w*$/u.test(key)) {
+          continue;
+        }
         const used = new RegExp(`\\b${name || key}\\b`, "u").test(body);
         const read =
           /^\w+$/u.test(params) && new RegExp(`\\b${params}\\.${key}\\b`, "u").test(body);
-        if (!used && !read) dropped.push(`${found.groups!.name} drops ${key}`);
+        if (!used && !read) {
+          dropped.push(`${found.groups!.name} drops ${key}`);
+        }
       }
     }
   }

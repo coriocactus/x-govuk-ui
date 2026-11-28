@@ -72,7 +72,9 @@ export type SheetTriggerProps = Omit<ButtonProps, "render"> & {
  * give an element as `render`.
  */
 export function SheetTrigger({ variant = "secondary", render, ...props }: SheetTriggerProps) {
-  if (render) return <Primitive.Trigger {...withoutButtonLook(props)} render={render} />;
+  if (render) {
+    return <Primitive.Trigger {...withoutButtonLook(props)} render={render} />;
+  }
   return <Primitive.Trigger render={<Button variant={variant} {...props} />} />;
 }
 

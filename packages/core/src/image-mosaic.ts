@@ -41,7 +41,9 @@ const UNSKEW = (3 - Math.sqrt(3)) / 6;
 
 function corner(hash: number, x: number, y: number) {
   const weight = 0.5 - x * x - y * y;
-  if (weight <= 0) return 0;
+  if (weight <= 0) {
+    return 0;
+  }
   const gradient = (hash & 7) * 2;
   return weight ** 4 * (GRADIENTS[gradient]! * x + GRADIENTS[gradient + 1]! * y);
 }
@@ -153,7 +155,9 @@ export class Mosaic {
   destroy() {
     cancelAnimationFrame(this.frame);
     clearTimeout(this.timer);
-    for (const observer of this.observers) observer.disconnect();
+    for (const observer of this.observers) {
+      observer.disconnect();
+    }
     this.toneElements.removeEventListener("transitionend", this.retone);
   }
 
@@ -161,7 +165,9 @@ export class Mosaic {
    * The flow takes its colours from this image, such as a rough preview, or else from the theme.
    */
   tintWith(image: HTMLImageElement | null) {
-    if (image === this.tintSource) return;
+    if (image === this.tintSource) {
+      return;
+    }
     this.tintSource = image;
     this.tint = image ? this.sample(image) : null;
     this.tintSince = performance.now();
@@ -191,7 +197,9 @@ export class Mosaic {
     this.image = this.sample(image);
     this.tintWith(image);
     this.mode = this.still ? { name: "flow" } : { name: "break", start: performance.now(), done };
-    if (this.still) done();
+    if (this.still) {
+      done();
+    }
     this.wake(true);
   }
 
@@ -213,7 +221,9 @@ export class Mosaic {
     probe.width = 1;
     probe.height = 1;
     const context = probe.getContext("2d", { willReadFrequently: true });
-    if (!context) return;
+    if (!context) {
+      return;
+    }
     this.tones = [...this.toneElements.children].map((element) => {
       context.clearRect(0, 0, 1, 1);
       context.fillStyle = getComputedStyle(element).color;
@@ -236,7 +246,9 @@ export class Mosaic {
     const ratio = Math.min(2, devicePixelRatio || 1);
     this.width = Math.round(box.width * ratio);
     this.height = Math.round(box.height * ratio);
-    if (!this.width || !this.height) return;
+    if (!this.width || !this.height) {
+      return;
+    }
     this.canvas.width = this.width;
     this.canvas.height = this.height;
     const columns = Math.max(4, Math.round(box.width / CELL));
@@ -245,20 +257,28 @@ export class Mosaic {
       this.columns = columns;
       this.rows = rows;
       this.seeds = Float32Array.from({ length: columns * rows }, () => Math.random());
-      if (this.tintSource) this.tint = this.sample(this.tintSource);
-      if (this.source) this.image = this.sample(this.source);
+      if (this.tintSource) {
+        this.tint = this.sample(this.tintSource);
+      }
+      if (this.source) {
+        this.image = this.sample(this.source);
+      }
     }
     this.wake(true);
   }
 
   /** An image's colour in each cell, cropped to the frame as the image itself is. */
   private sample(image: HTMLImageElement) {
-    if (!this.columns) return null;
+    if (!this.columns) {
+      return null;
+    }
     const scratch = document.createElement("canvas");
     scratch.width = this.columns;
     scratch.height = this.rows;
     const context = scratch.getContext("2d", { willReadFrequently: true });
-    if (!context || !image.naturalWidth) return null;
+    if (!context || !image.naturalWidth) {
+      return null;
+    }
     const frame = this.width / Math.max(1, this.height);
     const own = image.naturalWidth / image.naturalHeight;
     const across = own > frame ? image.naturalHeight * frame : image.naturalWidth;
@@ -285,9 +305,13 @@ export class Mosaic {
 
   /** Asks for frames while there is something to draw. */
   private wake(now = false) {
-    if (now) this.drawn = Number.NEGATIVE_INFINITY;
+    if (now) {
+      this.drawn = Number.NEGATIVE_INFINITY;
+    }
     cancelAnimationFrame(this.frame);
-    if (!this.visible || this.mode.name === "rest") return;
+    if (!this.visible || this.mode.name === "rest") {
+      return;
+    }
     this.frame = requestAnimationFrame(this.tick);
   }
 
@@ -308,7 +332,9 @@ export class Mosaic {
       this.mode = { name: "flow" };
       mode.done();
     }
-    if (this.still && !moving) return;
+    if (this.still && !moving) {
+      return;
+    }
     this.frame = requestAnimationFrame(this.tick);
   };
 
@@ -318,7 +344,9 @@ export class Mosaic {
 
   private draw(seconds: number) {
     const context = this.context;
-    if (!context || !this.columns || this.tones.length < 2) return;
+    if (!context || !this.columns || this.tones.length < 2) {
+      return;
+    }
     const { columns, rows, width, height, mode } = this;
     const surface = this.tones[0]!;
     const surfaceCss = css(surface);
@@ -327,10 +355,12 @@ export class Mosaic {
     // How far a sweep has gone, past every cell's turn by the end.
     const now = performance.now();
     let sweep = -1;
-    if (mode.name === "form")
+    if (mode.name === "form") {
       sweep = ease(clamp((now - mode.start) / FORM)) * (1 + 2 * BAND) - BAND;
-    if (mode.name === "break")
+    }
+    if (mode.name === "break") {
       sweep = ease(clamp((now - mode.start) / BREAK)) * (1 + 2 * BAND) - BAND;
+    }
     const step = Math.floor(seconds * 3);
     const gap = Math.max(1, Math.round(width / columns / 9));
     context.clearRect(0, 0, width, height);
@@ -346,13 +376,21 @@ export class Mosaic {
           0.72 * ((column / columns + row / rows) / 2) + 0.28 * (this.seeds[cell] ?? 0) * 0.96;
         let state: "flow" | "block" | "image" = "flow";
         if (mode.name === "form") {
-          if (sweep > turn + BAND) state = "image";
-          else if (sweep > turn - BAND) state = chance(cell, step * 7) < 0.2 ? "flow" : "block";
+          if (sweep > turn + BAND) {
+            state = "image";
+          } else if (sweep > turn - BAND) {
+            state = chance(cell, step * 7) < 0.2 ? "flow" : "block";
+          }
         } else if (mode.name === "break") {
-          if (sweep < turn - BAND) state = "image";
-          else if (sweep < turn + BAND) state = chance(cell, step * 7) < 0.2 ? "image" : "block";
+          if (sweep < turn - BAND) {
+            state = "image";
+          } else if (sweep < turn + BAND) {
+            state = chance(cell, step * 7) < 0.2 ? "image" : "block";
+          }
         }
-        if (state === "image") continue;
+        if (state === "image") {
+          continue;
+        }
         // Beneath a sweep, the cells hide the image until their turn.
         if (mode.name !== "flow") {
           context.fillStyle = surfaceCss;
@@ -365,7 +403,9 @@ export class Mosaic {
           continue;
         }
         const colour = this.flow(column, row, cell, seconds, step, tintShare, surface, glint);
-        if (colour === null) continue;
+        if (colour === null) {
+          continue;
+        }
         context.fillStyle = colour;
         context.fillRect(left + gap, top + gap, right - left - 2 * gap, bottom - top - 2 * gap);
       }
@@ -396,8 +436,11 @@ export class Mosaic {
     let level = clamp(ridge * (0.5 + 0.75 * swell) + swell ** 3 * 0.3);
     // Now and then a cell pops brighter, or blinks out.
     const pop = chance(cell, step);
-    if (pop > 0.985) level = Math.min(1, level + 0.5);
-    else if (pop < 0.01) level = 0;
+    if (pop > 0.985) {
+      level = Math.min(1, level + 0.5);
+    } else if (pop < 0.01) {
+      level = 0;
+    }
     // Cells fade towards the frame's edges.
     const edge = Math.min(
       column + 0.5,
@@ -417,7 +460,9 @@ export class Mosaic {
       const themed = this.shades[Math.round(level * 63)] ?? css(surface);
       return tintShare >= 1 ? css(lit) : css(mix(parse(themed), lit, tintShare));
     }
-    if (level < 0.11) return null;
+    if (level < 0.11) {
+      return null;
+    }
     return pop > 0.985 ? css(glint) : (this.shades[Math.round(level * 63)] ?? null);
   }
 }

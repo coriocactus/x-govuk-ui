@@ -97,7 +97,9 @@ export function LogoCarousel({
   const [fits, setFits] = useState(visible);
   useLayoutEffect(() => {
     const element = root.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     const measure = () => {
       const em = Number.parseFloat(getComputedStyle(element).fontSize) || 16;
       setFits(Math.max(1, Math.floor(element.clientWidth / (LEAST_PLACE * em))));
@@ -121,11 +123,17 @@ export function LogoCarousel({
   useLayoutEffect(() => {
     setState((current) => {
       const { slots } = current;
-      if (slots.length === count) return current;
-      if (slots.length > count) return { ...current, slots: slots.slice(0, count) };
+      if (slots.length === count) {
+        return current;
+      }
+      if (slots.length > count) {
+        return { ...current, slots: slots.slice(0, count) };
+      }
       const filled = [...slots];
       for (let candidate = 0; filled.length < count && candidate < items.length; candidate++) {
-        if (!filled.includes(candidate)) filled.push(candidate);
+        if (!filled.includes(candidate)) {
+          filled.push(candidate);
+        }
       }
       return { ...current, slots: filled };
     });
@@ -137,7 +145,9 @@ export function LogoCarousel({
   const [seen, setSeen] = useState(true);
   useEffect(() => {
     const element = root.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     let onScreen = true;
     const update = () => setSeen(onScreen && document.visibilityState === "visible");
     const observer = new IntersectionObserver(([entry]) => {
@@ -153,12 +163,16 @@ export function LogoCarousel({
   }, []);
 
   useEffect(() => {
-    if (paused || held || !seen || items.length <= count) return;
+    if (paused || held || !seen || items.length <= count) {
+      return;
+    }
     const timer = setInterval(() => {
       setState(({ slots, turn, next }) => {
         // The next logo not already on show takes the next place.
         let candidate = next % items.length;
-        while (slots.includes(candidate)) candidate = (candidate + 1) % items.length;
+        while (slots.includes(candidate)) {
+          candidate = (candidate + 1) % items.length;
+        }
         const place = turn % count;
         return {
           slots: slots.map((item, index) => (index === place ? candidate : item)),
@@ -180,7 +194,9 @@ export function LogoCarousel({
       onPointerLeave={chain(onPointerLeave, () => setHeld(false))}
       onFocus={chain(onFocus, () => setHeld(true))}
       onBlur={chain(onBlur, (event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setHeld(false);
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setHeld(false);
+        }
       })}
     >
       <div className="x-govuk-ui-logo-carousel-header">
@@ -243,7 +259,9 @@ export function LogoCarousel({
 
 /** An organisation's logo, or its name as GOV.UK sets it, beside a bar of its colour. */
 function Logo({ item }: { item: LogoCarouselItem }) {
-  if (item.logo) return <>{item.logo}</>;
+  if (item.logo) {
+    return <>{item.logo}</>;
+  }
   return (
     <OrganisationName colour={item.colour} size="small" className="x-govuk-ui-logo-carousel-name">
       {item.name}

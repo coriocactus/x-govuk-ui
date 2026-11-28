@@ -38,9 +38,13 @@ export function useStoredState<T>(
   const [own, setOwn] = useState(fallback);
   const subscribe = useCallback(
     (onChange: () => void) => {
-      if (!key) return () => {};
+      if (!key) {
+        return () => {};
+      }
       const changed = (event: Event) => {
-        if (!(event instanceof StorageEvent) || event.key === key) onChange();
+        if (!(event instanceof StorageEvent) || event.key === key) {
+          onChange();
+        }
       };
       window.addEventListener("storage", changed);
       window.addEventListener(STORED, changed);
@@ -59,7 +63,9 @@ export function useStoredState<T>(
   const set = useCallback(
     (next: T) => {
       setOwn(next);
-      if (!key) return;
+      if (!key) {
+        return;
+      }
       try {
         (storage ?? browserStorage())?.setItem(key, JSON.stringify(next));
       } catch {
@@ -77,7 +83,9 @@ export function useStoredState<T>(
 
 /** What a stored string holds, or nothing where it holds nothing the part can read. */
 function parse<T>(stored: string | null): { value: T } | null {
-  if (stored === null) return null;
+  if (stored === null) {
+    return null;
+  }
   try {
     return { value: JSON.parse(stored) as T };
   } catch {

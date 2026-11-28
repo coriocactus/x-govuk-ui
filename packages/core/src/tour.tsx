@@ -96,7 +96,9 @@ export function TourStep(props: TourStepProps): ReactNode {
  */
 function useSteps(children: ReactNode) {
   const { items, registry } = useRegistry<TourStepProps>();
-  if (items.length > 0) return { steps: items, registry };
+  if (items.length > 0) {
+    return { steps: items, registry };
+  }
   const direct = Children.toArray(children)
     .filter(isValidElement)
     .filter((child) => child.type === TourStep)
@@ -192,8 +194,11 @@ function settled(element: Element) {
       const top = element.getBoundingClientRect().top;
       still = Math.abs(top - last) < 0.5 ? still + 1 : 0;
       last = top;
-      if (still >= 3 || performance.now() - start > 1200) resolve();
-      else requestAnimationFrame(check);
+      if (still >= 3 || performance.now() - start > 1200) {
+        resolve();
+      } else {
+        requestAnimationFrame(check);
+      }
     };
     requestAnimationFrame(check);
   });
@@ -302,7 +307,9 @@ export function Tour({
       returnTo.current = document.activeElement as HTMLElement | null;
       direction.current = 1;
       // A tour whose step is controlled opens at the step it is given.
-      if (controlledStep === undefined) setStep(firstStep());
+      if (controlledStep === undefined) {
+        setStep(firstStep());
+      }
       setHeard("");
     }
     wasOpen.current = open;
@@ -313,7 +320,9 @@ export function Tour({
   const count = steps.length;
   const aim = current?.target;
   useLayoutEffect(() => {
-    if (!open || count === 0) return;
+    if (!open || count === 0) {
+      return;
+    }
     if (aim === undefined) {
       setTarget("middle");
       return;
@@ -321,27 +330,37 @@ export function Tour({
     const found = resolveAnchor(aim);
     if (found) {
       setTarget(found);
-      if (!inSight(found))
+      if (!inSight(found)) {
         found.scrollIntoView({ block: "center", behavior: reduced ? "instant" : "smooth" });
+      }
       return;
     }
     const after = step + direction.current;
-    if (after >= 0 && after < count) setStep(after);
-    else setOpen(false);
+    if (after >= 0 && after < count) {
+      setStep(after);
+    } else {
+      setOpen(false);
+    }
   }, [open, step, aim, count, reduced, setOpen, setStep]);
 
   // The card glides from where it was to its next place. Base UI places it a moment after the
   // step changes, so the glide starts as it does, before the new place is ever drawn.
   useEffect(() => {
-    if (!positioner || !card) return;
+    if (!positioner || !card) {
+      return;
+    }
     const observer = new MutationObserver(() => {
       const from = glideFrom.current;
-      if (!from || performance.now() > from.until) return;
+      if (!from || performance.now() > from.until) {
+        return;
+      }
       flip.current?.cancel();
       const box = card.getBoundingClientRect();
       const x = from.box.left - box.left;
       const y = from.box.top - box.top;
-      if (Math.abs(x) + Math.abs(y) < 1) return;
+      if (Math.abs(x) + Math.abs(y) < 1) {
+        return;
+      }
       flip.current = card.animate([{ translate: `${x}px ${y}px` }, { translate: "0px 0px" }], {
         duration: glideEasing.duration,
         easing: glideEasing.easing,
@@ -355,7 +374,9 @@ export function Tour({
   // name.
   const steppedTo = useRef(-1);
   useEffect(() => {
-    if (!open || !card) return;
+    if (!open || !card) {
+      return;
+    }
     if (steppedTo.current === -1 || steppedTo.current === step) {
       steppedTo.current = step;
       return;
@@ -369,17 +390,23 @@ export function Tour({
     setHeard(`${stepLabel(step + 1, steps.length)}. ${words}`);
   }, [open, card, step, steps.length, stepLabel]);
   useEffect(() => {
-    if (!open) steppedTo.current = -1;
+    if (!open) {
+      steppedTo.current = -1;
+    }
   }, [open]);
 
   const go = async (index: number) => {
-    if (moving || index < 0 || index >= steps.length) return;
+    if (moving || index < 0 || index >= steps.length) {
+      return;
+    }
     // Focus on a button among the step's words or its own buttons, which leave with the step, moves
     // on to Next first. Otherwise Base UI puts it on the card as they go.
     const leaving = document.activeElement?.closest(
       ".x-govuk-ui-tour-step, .x-govuk-ui-tour-actions",
     );
-    if (leaving && card?.contains(leaving)) next.current?.focus();
+    if (leaving && card?.contains(leaving)) {
+      next.current?.focus();
+    }
     direction.current = index > step ? 1 : -1;
     const wanted = steps[index]?.target;
     const coming = wanted === undefined ? null : resolveAnchor(wanted);
@@ -399,22 +426,30 @@ export function Tour({
     // itself, where Safari puts it as a button among the step's words is pressed.
     requestAnimationFrame(() => {
       const focused = document.activeElement;
-      if (!card?.contains(focused) || focused === card) next.current?.focus();
+      if (!card?.contains(focused) || focused === card) {
+        next.current?.focus();
+      }
     });
   };
   const end = (how: "finished" | "closed") => {
     const ended = how === "closed" && closing === "pauses" ? null : how;
     setProgress({ step, ended });
     setOpen(false);
-    if (how === "finished") onFinish?.();
+    if (how === "finished") {
+      onFinish?.();
+    }
   };
   // When the card has focus, Base UI sees a press outside as focus leaving the card. Presses
   // outside are therefore noted here, to tell them apart from focus moving on with the keyboard.
   const pressedOutside = useRef(0);
   useEffect(() => {
-    if (!open || !closeOnPressOutside) return;
+    if (!open || !closeOnPressOutside) {
+      return;
+    }
     const note = (event: PointerEvent) => {
-      if (event.target instanceof Node && card?.contains(event.target)) return;
+      if (event.target instanceof Node && card?.contains(event.target)) {
+        return;
+      }
       pressedOutside.current = performance.now();
     };
     document.addEventListener("pointerdown", note, true);
@@ -424,7 +459,9 @@ export function Tour({
   // A step about the whole page sits with its middle on the middle of the screen. Dimming leaves
   // its space around the target, and the card sits beyond that.
   let sideOffset: Primitive.Positioner.Props["sideOffset"] = dim ? 12 + dimPadding : 12;
-  if (centred) sideOffset = ({ positioner: box }) => -box.height / 2;
+  if (centred) {
+    sideOffset = ({ positioner: box }) => -box.height / 2;
+  }
 
   // What a part of the card gives `useTour`, such as a button in a step's words or its actions.
   // Its ways to move call the latest go and end, so it changes only as the step does.
@@ -441,11 +478,16 @@ export function Tour({
   );
 
   const keys = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
       return;
-    if (event.key === "ArrowRight" && !last) void go(step + 1);
-    else if (event.key === "ArrowLeft") void go(step - 1);
-    else return;
+    }
+    if (event.key === "ArrowRight" && !last) {
+      void go(step + 1);
+    } else if (event.key === "ArrowLeft") {
+      void go(step - 1);
+    } else {
+      return;
+    }
     event.preventDefault();
   };
 
@@ -464,12 +506,18 @@ export function Tour({
         open={open && target !== null}
         onOpenChange={(opening, details) => {
           // The tour stays while users work in the page, unless it closes on a press outside.
-          if (opening) return;
+          if (opening) {
+            return;
+          }
           const pressed =
             details.reason === "outside-press" ||
             (details.reason === "focus-out" && performance.now() - pressedOutside.current < 500);
-          if (details.reason === "focus-out" && !pressed) return;
-          if (pressed && !closeOnPressOutside) return;
+          if (details.reason === "focus-out" && !pressed) {
+            return;
+          }
+          if (pressed && !closeOnPressOutside) {
+            return;
+          }
           sound(opening, details.reason);
           end("closed");
         }}
@@ -604,10 +652,13 @@ function Spotlight({
   }, [open]);
 
   useLayoutEffect(() => {
-    if (!present || !target) return;
+    if (!present || !target) {
+      return;
+    }
     // A new target is glided to from wherever the gap is.
-    if (lastTarget.current && lastTarget.current !== target && shown.current && !reduced)
+    if (lastTarget.current && lastTarget.current !== target && shown.current && !reduced) {
       glide.current = { from: shown.current, start: performance.now() };
+    }
     lastTarget.current = target;
     let frame = 0;
     let still = 0;
@@ -618,7 +669,9 @@ function Spotlight({
     // thread idle. Placing returns whether the gap moved.
     const place = () => {
       const element = spot.current;
-      if (!element) return false;
+      if (!element) {
+        return false;
+      }
       const box = target.getBoundingClientRect();
       const room = box.width || box.height ? padding : 0;
       let rect: Rect = {
@@ -630,8 +683,9 @@ function Spotlight({
       const moving = glide.current;
       if (moving) {
         const share = (performance.now() - moving.start) / glideEasing.duration;
-        if (share >= 1) glide.current = null;
-        else {
+        if (share >= 1) {
+          glide.current = null;
+        } else {
           const along = glideEasing.at(share);
           const between = (from: number, to: number) => from + (to - from) * along;
           rect = {
@@ -661,7 +715,9 @@ function Spotlight({
     };
     const wake = () => {
       still = 0;
-      if (!frame) frame = requestAnimationFrame(tick);
+      if (!frame) {
+        frame = requestAnimationFrame(tick);
+      }
     };
     // Scroll and transition events do not bubble, so they are caught on the way down.
     const events = [
@@ -672,12 +728,15 @@ function Spotlight({
       "animationstart",
       "animationend",
     ];
-    for (const name of events)
+    for (const name of events) {
       window.addEventListener(name, wake, { capture: true, passive: true });
+    }
     // Anything else that moves the target changes the page somewhere, such as a row added above
     // it, a style set by a script, or a panel opening. The gap's own writes are ignored.
     const changes = new MutationObserver((records) => {
-      if (records.some((record) => record.target !== spot.current)) wake();
+      if (records.some((record) => record.target !== spot.current)) {
+        wake();
+      }
     });
     changes.observe(document.body, {
       subtree: true,
@@ -689,11 +748,15 @@ function Spotlight({
     return () => {
       cancelAnimationFrame(frame);
       changes.disconnect();
-      for (const name of events) window.removeEventListener(name, wake, { capture: true });
+      for (const name of events) {
+        window.removeEventListener(name, wake, { capture: true });
+      }
     };
   }, [present, target, reduced, padding]);
 
-  if (!present) return null;
+  if (!present) {
+    return null;
+  }
   return createPortal(
     <div
       ref={spot}

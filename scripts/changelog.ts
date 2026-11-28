@@ -32,8 +32,11 @@ export function parse(text: string): Entries[] {
       sections?.set(section, `${sections.get(section) ?? ""}${line}\n`);
     }
   }
-  for (const version of versions)
-    for (const [name, body] of version.sections) version.sections.set(name, body.trim());
+  for (const version of versions) {
+    for (const [name, body] of version.sections) {
+      version.sections.set(name, body.trim());
+    }
+  }
   return versions;
 }
 
@@ -49,7 +52,9 @@ export function unreleased(text: string) {
  */
 export function stamp(text: string, version: string, date: string) {
   const start = text.indexOf("## [Unreleased]");
-  if (start < 0) throw new Error("A changelog has no ## [Unreleased] section");
+  if (start < 0) {
+    throw new Error("A changelog has no ## [Unreleased] section");
+  }
   const after = text.indexOf("\n## ", start + 1);
   const end = after < 0 ? text.length : after + 1;
   const body = text.slice(start + "## [Unreleased]".length, end).trim();
@@ -68,7 +73,9 @@ export async function notes(version: string) {
     const text = await Bun.file(`${directory}/CHANGELOG.md`).text();
     const entries = parse(text).find((entry) => entry.heading.startsWith(`[${version}]`));
     const sections = [...(entries?.sections ?? [])].filter(([, body]) => body);
-    if (!sections.length) continue;
+    if (!sections.length) {
+      continue;
+    }
     parts.push(
       `## ${name}\n\n${sections.map(([section, body]) => `### ${section}\n\n${body}`).join("\n\n")}`,
     );
@@ -78,7 +85,8 @@ export async function notes(version: string) {
 
 if (import.meta.main) {
   const [command, version] = process.argv.slice(2);
-  if (command !== "notes" || !version)
+  if (command !== "notes" || !version) {
     throw new Error("Give the version, such as: bun scripts/changelog.ts notes 0.3.0");
+  }
   console.log(await notes(version));
 }

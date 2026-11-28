@@ -108,7 +108,9 @@ const TreeContext = createContext<TreeContextValue | null>(null);
 
 function useTree(part: string) {
   const context = useContext(TreeContext);
-  if (!context) throw new Error(`${part} must be inside a Tree.`);
+  if (!context) {
+    throw new Error(`${part} must be inside a Tree.`);
+  }
   return context;
 }
 
@@ -282,7 +284,9 @@ export function TreeControl(given: TreeControlProps) {
     value,
     saved ? saved[0] || null : (defaultValue ?? null),
     (next) => {
-      if (next !== null) onValueChange?.(next);
+      if (next !== null) {
+        onValueChange?.(next);
+      }
     },
   );
   useFieldSummary({
@@ -312,8 +316,9 @@ export function TreeControl(given: TreeControlProps) {
     open: ReadonlySet<string>;
   } | null>(null);
   // Each search starts from the branches around its matches, even one typed before.
-  if (searchOpen && (searchOpen.search !== search || searchOpen.items !== items))
+  if (searchOpen && (searchOpen.search !== search || searchOpen.items !== items)) {
     setSearchOpen(null);
+  }
   const open: ReadonlySet<string> = found ? (searchOpen?.open ?? found.open) : expandedSet;
   const shown = found?.items ?? items;
   const shownIndex = useMemo(() => (found ? indexTree(found.items) : index), [found, index]);
@@ -322,12 +327,20 @@ export function TreeControl(given: TreeControlProps) {
 
   const setOpen = useCallback(
     (target: string, next: boolean) => {
-      if (open.has(target) === next) return;
+      if (open.has(target) === next) {
+        return;
+      }
       const changed = new Set(open);
-      if (next) changed.add(target);
-      else changed.delete(target);
-      if (found) setSearchOpen({ search, items, open: changed });
-      else setExpanded([...changed]);
+      if (next) {
+        changed.add(target);
+      } else {
+        changed.delete(target);
+      }
+      if (found) {
+        setSearchOpen({ search, items, open: changed });
+      } else {
+        setExpanded([...changed]);
+      }
     },
     [open, found, search, items, setExpanded],
   );
@@ -345,11 +358,15 @@ export function TreeControl(given: TreeControlProps) {
   const elements = useRef(new Map<string, HTMLLIElement>());
   const values = useRef(new WeakMap<Element, string>());
   const register = useCallback((target: string, element: HTMLLIElement | null) => {
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     elements.current.set(target, element);
     values.current.set(element, target);
     return () => {
-      if (elements.current.get(target) === element) elements.current.delete(target);
+      if (elements.current.get(target) === element) {
+        elements.current.delete(target);
+      }
     };
   }, []);
   // The item contains its open children too, so the browser would scroll them all into view with
@@ -366,9 +383,13 @@ export function TreeControl(given: TreeControlProps) {
   const merged = useMergedRef(root, ref);
   /** The node of the item an event came from, if the item is this tree's own. */
   const itemOf = (target: EventTarget | null) => {
-    if (!(target instanceof Element)) return null;
+    if (!(target instanceof Element)) {
+      return null;
+    }
     const item = target.closest('[role="treeitem"]');
-    if (!item || item.closest('[role="tree"]') !== root.current) return null;
+    if (!item || item.closest('[role="tree"]') !== root.current) {
+      return null;
+    }
     return values.current.get(item) ?? null;
   };
 
@@ -389,32 +410,50 @@ export function TreeControl(given: TreeControlProps) {
     const next = order.find((each) =>
       shownIndex.get(each)?.node.label.toLocaleLowerCase().startsWith(wanted),
     );
-    if (next) focus(next);
+    if (next) {
+      focus(next);
+    }
   };
 
   /** Chooses a node, or opens or closes a branch that cannot be chosen. */
   const activate = (target: string) => {
     const entry = shownIndex.get(target);
-    if (!entry || disabled) return;
-    if (isBranch(entry.node) && choose === "leaves") return setOpen(target, !open.has(target));
-    if (!entry.node.disabled) setCurrent(target);
+    if (!entry || disabled) {
+      return;
+    }
+    if (isBranch(entry.node) && choose === "leaves") {
+      return setOpen(target, !open.has(target));
+    }
+    if (!entry.node.disabled) {
+      setCurrent(target);
+    }
   };
 
   // A service's own handler on the tree or an item runs first. Preventing the event's default
   // stops the tree's own action, as `chain` stops a part's, even when the tree has no handler.
   const keys = (event: KeyboardEvent<HTMLUListElement>) => {
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented) {
+      return;
+    }
     const target = itemOf(event.target);
-    if (target === null || disabled || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (target === null || disabled || event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
     // A key that composes a character, as for Japanese, is the input method's.
-    if (event.nativeEvent.isComposing) return;
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
     const entry = shownIndex.get(target);
-    if (!entry) return;
+    if (!entry) {
+      return;
+    }
     const at = visible.indexOf(target);
     const branch = isBranch(entry.node);
     const isOpen = open.has(target);
     const go = (next: string | undefined) => {
-      if (next !== undefined) focus(next);
+      if (next !== undefined) {
+        focus(next);
+      }
     };
     const toggle = (next: boolean) => {
       setOpen(target, next);
@@ -435,22 +474,35 @@ export function TreeControl(given: TreeControlProps) {
         go(visible.at(-1));
         break;
       case "ArrowRight":
-        if (branch && !isOpen) toggle(true);
-        else if (branch) go(visible[at + 1]);
+        if (branch && !isOpen) {
+          toggle(true);
+        } else if (branch) {
+          go(visible[at + 1]);
+        }
         break;
       case "ArrowLeft":
-        if (branch && isOpen) toggle(false);
-        else go(entry.parent ?? undefined);
+        if (branch && isOpen) {
+          toggle(false);
+        } else {
+          go(entry.parent ?? undefined);
+        }
         break;
       case "*": {
         // Opens every branch beside the node, as WAI-ARIA's pattern says.
         const siblings = entry.parent ? (shownIndex.get(entry.parent)?.node.children ?? []) : shown;
         const closed = siblings.filter((node) => isBranch(node) && !open.has(node.value));
-        if (!closed.length) break;
+        if (!closed.length) {
+          break;
+        }
         const changed = new Set(open);
-        for (const node of closed) changed.add(node.value);
-        if (found) setSearchOpen({ search, items, open: changed });
-        else setExpanded([...changed]);
+        for (const node of closed) {
+          changed.add(node.value);
+        }
+        if (found) {
+          setSearchOpen({ search, items, open: changed });
+        } else {
+          setExpanded([...changed]);
+        }
         play("open");
         break;
       }
@@ -459,11 +511,16 @@ export function TreeControl(given: TreeControlProps) {
         break;
       case " ":
         // A space part way through typing a name, such as "Department for", goes on typing.
-        if (typingNow) typeahead(" ", target, event.timeStamp);
-        else activate(target);
+        if (typingNow) {
+          typeahead(" ", target, event.timeStamp);
+        } else {
+          activate(target);
+        }
         break;
       default:
-        if (event.key.length !== 1) return;
+        if (event.key.length !== 1) {
+          return;
+        }
         typeahead(event.key, target, event.timeStamp);
     }
     event.preventDefault();
@@ -472,10 +529,16 @@ export function TreeControl(given: TreeControlProps) {
   // Only a press on a row counts. The space beside a group of children, where its lines are, is
   // inside the branch's item too, and a press there would open or close the branch.
   const press = (event: MouseEvent<HTMLUListElement>) => {
-    if (event.defaultPrevented) return;
-    if (!(event.target instanceof Element) || !event.target.closest(".x-govuk-ui-tree-row")) return;
+    if (event.defaultPrevented) {
+      return;
+    }
+    if (!(event.target instanceof Element) || !event.target.closest(".x-govuk-ui-tree-row")) {
+      return;
+    }
     const target = itemOf(event.target);
-    if (target !== null) activate(target);
+    if (target !== null) {
+      activate(target);
+    }
   };
 
   const context = useMemo<TreeContextValue>(
@@ -528,11 +591,15 @@ export function TreeControl(given: TreeControlProps) {
         onFocus={(event: FocusEvent<HTMLUListElement>) => {
           onFocus?.(event);
           if (event.target === event.currentTarget) {
-            if (tabStop !== null) focus(tabStop);
+            if (tabStop !== null) {
+              focus(tabStop);
+            }
             return;
           }
           const target = itemOf(event.target);
-          if (target !== null) setActive(target);
+          if (target !== null) {
+            setActive(target);
+          }
         }}
       >
         <Branch nodes={shown} level={1} />
@@ -568,7 +635,9 @@ function Match({ label, search }: { label: string; search: string }) {
   // Lower case can change a label's length, as it does for "İ", so the bold would miss its
   // letters. Such a label shows no bold.
   const at = wanted && lower.length === label.length ? lower.indexOf(wanted) : -1;
-  if (at < 0) return label;
+  if (at < 0) {
+    return label;
+  }
   const end = at + wanted.length;
   return (
     <>
@@ -605,7 +674,9 @@ export type TreeItemProps = ComponentPropsWithRef<"li"> & {
 export function TreeItem({ icon, badge, children, className = "", ref, ...props }: TreeItemProps) {
   const tree = useTree("TreeItem");
   const item = useContext(ItemContext);
-  if (!item) throw new Error("TreeItem must be drawn by a Tree's children function.");
+  if (!item) {
+    throw new Error("TreeItem must be drawn by a Tree's children function.");
+  }
   const { node, level, branch, expanded, selected } = item;
   const id = useId();
   const own = useCallback(

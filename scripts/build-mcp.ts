@@ -12,7 +12,9 @@ const result = await Bun.build({
   banner: "#!/usr/bin/env node",
   metafile: true,
 });
-if (!result.success) throw new AggregateError(result.logs, "The MCP server's build failed");
+if (!result.success) {
+  throw new AggregateError(result.logs, "The MCP server's build failed");
+}
 await chmod("mcp/dist/index.js", 0o755);
 
 let notices = "The x-govuk-ui MCP server bundles these packages, under their own licences.";
@@ -29,7 +31,9 @@ for (const root of [...roots].sort()) {
       "{LICENSE,LICENSE.md,LICENSE.txt,license,license.md,LICENCE,LICENCE.md}",
     ).scanSync(root),
   ];
-  if (!licences.length) throw new Error(`Add a licence notice for ${root}`);
+  if (!licences.length) {
+    throw new Error(`Add a licence notice for ${root}`);
+  }
   notices += `\n\n${root.replace(/^.*node_modules\//u, "")}\n\n${await Bun.file(`${root}/${licences[0]}`).text()}`;
 }
 await Bun.write("mcp/dist/THIRD_PARTY_NOTICES.txt", notices);

@@ -43,9 +43,13 @@ export function installed(from: string): string | undefined {
   let directory = from;
   while (true) {
     const docs = join(directory, "node_modules", "x-govuk-ui", "dist", "lib", "docs");
-    if (existsSync(join(docs, "index.json"))) return docs;
+    if (existsSync(join(docs, "index.json"))) {
+      return docs;
+    }
     const parent = dirname(directory);
-    if (parent === directory) return undefined;
+    if (parent === directory) {
+      return undefined;
+    }
     directory = parent;
   }
 }
@@ -58,9 +62,13 @@ export function openDocs(
   const place = env.X_GOVUK_UI_DOCS || installed(from) || SITE_DOCS;
   const remote = /^https?:\/\//u.test(place);
   const read = async (path: string): Promise<unknown> => {
-    if (!remote) return JSON.parse(await readFile(join(place, path), "utf8"));
+    if (!remote) {
+      return JSON.parse(await readFile(join(place, path), "utf8"));
+    }
     const response = await fetch(new URL(path, place.endsWith("/") ? place : `${place}/`));
-    if (!response.ok) throw new Error(`${response.status} from ${response.url}`);
+    if (!response.ok) {
+      throw new Error(`${response.status} from ${response.url}`);
+    }
     return response.json();
   };
   const cache = new Map<string, Promise<unknown>>();

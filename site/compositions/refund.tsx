@@ -21,15 +21,18 @@ export default function Refund() {
   const [sending, setSending] = useState(false);
   // A banner takes focus only for a refund sent here, not when the view opens.
   const [sentHere, setSentHere] = useState(false);
-  if (!application) return <p>There is no application RL-48207.</p>;
+  if (!application) {
+    return <p>There is no application RL-48207.</p>;
+  }
   const refunded = application.payments.find((payment) => payment.refunded);
 
-  if (refunded)
+  if (refunded) {
     return (
       <NotificationBanner type="success" title="Refund sent" autoFocus={sentHere}>
         {`${money(refunded.amount)} is on its way to the card ending ${refunded.card}. It reaches ${application.name}'s account within 5 working days, and the application is ready to issue.`}
       </NotificationBanner>
     );
+  }
 
   return (
     <Form

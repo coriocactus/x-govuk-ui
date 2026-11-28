@@ -62,11 +62,17 @@ function canonicaliser(property: "color" | "background-color", allowed: readonly
     return result;
   };
   return (value: string | undefined) => {
-    if (!value) return null;
-    if (known.has(value)) return known.get(value) ?? null;
+    if (!value) {
+      return null;
+    }
+    if (known.has(value)) {
+      return known.get(value) ?? null;
+    }
     computed ??= compute(allowed);
     let index = computed.indexOf(value);
-    if (index === -1) index = computed.indexOf(compute([value])[0] ?? "");
+    if (index === -1) {
+      index = computed.indexOf(compute([value])[0] ?? "");
+    }
     const canonical = index === -1 ? null : (allowed[index] ?? null);
     known.set(value, canonical);
     return canonical;
@@ -90,11 +96,15 @@ export function registerColours(
       const styles = getStyleObjectFromCSS(node.getStyle());
       node.setStyle(colourStyle(colour(styles.color), background(styles["background-color"])));
     }
-    if (hasColours(node.getStyle()) !== node.hasFormat("highlight")) node.toggleFormat("highlight");
+    if (hasColours(node.getStyle()) !== node.hasFormat("highlight")) {
+      node.toggleFormat("highlight");
+    }
   };
   return editor.registerNodeTransform(TextNode, (node) => {
     // Code is coloured only by its syntax.
-    if (!$isCodeHighlightNode(node)) $sync(node);
+    if (!$isCodeHighlightNode(node)) {
+      $sync(node);
+    }
   });
 }
 
@@ -102,12 +112,24 @@ export function registerColours(
 function styledFormats(element: HTMLElement): TextFormatType[] {
   const formats: TextFormatType[] = [...(tagFormats[element.tagName] ?? [])];
   const { fontWeight, fontStyle, textDecoration, verticalAlign } = element.style;
-  if (fontWeight === "bold" || Number.parseInt(fontWeight, 10) >= 600) formats.push("bold");
-  if (fontStyle === "italic") formats.push("italic");
-  if (textDecoration.includes("line-through")) formats.push("strikethrough");
-  if (textDecoration.includes("underline")) formats.push("underline");
-  if (verticalAlign === "sub") formats.push("subscript");
-  if (verticalAlign === "super") formats.push("superscript");
+  if (fontWeight === "bold" || Number.parseInt(fontWeight, 10) >= 600) {
+    formats.push("bold");
+  }
+  if (fontStyle === "italic") {
+    formats.push("italic");
+  }
+  if (textDecoration.includes("line-through")) {
+    formats.push("strikethrough");
+  }
+  if (textDecoration.includes("underline")) {
+    formats.push("underline");
+  }
+  if (verticalAlign === "sub") {
+    formats.push("subscript");
+  }
+  if (verticalAlign === "super") {
+    formats.push("superscript");
+  }
   return formats;
 }
 
@@ -127,15 +149,22 @@ const tagFormats: Record<string, TextFormatType[]> = {
  */
 function colouredText(always = false) {
   return (element: HTMLElement) => {
-    if (!always && !element.style?.color && !element.style?.backgroundColor) return null;
+    if (!always && !element.style?.color && !element.style?.backgroundColor) {
+      return null;
+    }
     return {
       priority: 2 as const,
       conversion: (dom: HTMLElement) => ({
         node: null,
         forChild: (child: LexicalNode) => {
-          if (!$isTextNode(child)) return child;
-          for (const format of styledFormats(dom))
-            if (!child.hasFormat(format)) child.toggleFormat(format);
+          if (!$isTextNode(child)) {
+            return child;
+          }
+          for (const format of styledFormats(dom)) {
+            if (!child.hasFormat(format)) {
+              child.toggleFormat(format);
+            }
+          }
           return $applyElementColours(child, dom);
         },
       }),
@@ -173,7 +202,11 @@ export const htmlImports: DOMConversionMap = {
 export function $applyElementColours(node: TextNode, element: HTMLElement) {
   const declared = getStyleObjectFromCSS(element.getAttribute("style") ?? "");
   const styles = colourStyle(declared.color, declared["background-color"]);
-  if ($hasUpdateTag(PASTE_TAG)) markPasted(node);
-  if (styles) node.setStyle(`${node.getStyle()} ${styles}`.trim());
+  if ($hasUpdateTag(PASTE_TAG)) {
+    markPasted(node);
+  }
+  if (styles) {
+    node.setStyle(`${node.getStyle()} ${styles}`.trim());
+  }
   return node;
 }

@@ -191,7 +191,9 @@ test("a form in stages saves as it goes, shows server errors, reveals follow-ups
   // question again and comes back.
   await frame.getByRole("button", { name: "Start again" }).click();
   await playground.set("layout", "Page");
-  for (const name of ["back", "progress", "checkAnswers"]) await playground.set(name, true);
+  for (const name of ["back", "progress", "checkAnswers"]) {
+    await playground.set(name, true);
+  }
   await playground.set("fail", false);
   await expect(frame.getByText("Question 1 of 2")).toBeVisible();
   await frame.getByRole("radio", { name: "Dissatisfied", exact: true }).check();
@@ -241,7 +243,9 @@ test("check your answers lists every kind of field, links an error to an answer 
   await open("form");
   await playground.set("example", /In stages/u);
   await playground.set("layout", "Page");
-  for (const name of ["checkAnswers", "history", "moreKinds"]) await playground.set(name, true);
+  for (const name of ["checkAnswers", "history", "moreKinds"]) {
+    await playground.set(name, true);
+  }
   await frame.getByRole("radio", { name: "Satisfied", exact: true }).check();
   await frame.getByRole("button", { name: "Submit and continue" }).click();
   await frame.getByRole("radio", { name: "No", exact: true }).check();
@@ -307,8 +311,9 @@ test("a survey that starts on a step in a wrapper goes back to it from Check you
   await open("form");
   await playground.set("example", /In stages/u);
   await playground.set("layout", "Page");
-  for (const name of ["checkAnswers", "history", "moreKinds", "fromVisit"])
+  for (const name of ["checkAnswers", "history", "moreKinds", "fromVisit"]) {
     await playground.set(name, true);
+  }
   // The step it starts on is in a component of the survey's own, so it is known only once it
   // registers. The browser's history then records it, not the step before it.
   const visit = frame.getByRole("heading", { name: "About your visit" });
@@ -347,7 +352,9 @@ test("check your answers leaves out the answers of a step that applies no longer
   await open("form");
   await playground.set("example", /In stages/u);
   await playground.set("layout", "Page");
-  for (const name of ["checkAnswers", "moreKinds", "fromVisit"]) await playground.set(name, true);
+  for (const name of ["checkAnswers", "moreKinds", "fromVisit"]) {
+    await playground.set(name, true);
+  }
   // The tablet step applies only to those who used a tablet.
   await frame.getByRole("radio", { name: "GOV.UK" }).check();
   await frame.getByRole("button", { name: "Tablet" }).click();

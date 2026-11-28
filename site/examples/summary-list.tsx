@@ -53,8 +53,9 @@ export default function SummaryListExample({ noBorder = false, card = true }: Pr
   );
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (editing && draft.trim())
+    if (editing && draft.trim()) {
       setAnswers((previous) => ({ ...previous, [editing]: draft.trim() }));
+    }
     setEditing(null);
   };
 

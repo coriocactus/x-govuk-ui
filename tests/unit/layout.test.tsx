@@ -75,7 +75,9 @@ test("accordion parts render headings, summaries and Show all on the server", ()
       ))}
     </Accordion>,
   );
-  for (const item of accordionItems) expect(html).toContain(item.title);
+  for (const item of accordionItems) {
+    expect(html).toContain(item.title);
+  }
   expect(html.match(/<h2 /gu)).toHaveLength(2);
   expect(html).toContain('class="x-govuk-ui-accordion-summary">About before</span>');
   expect(html).toContain('aria-expanded="false"');
@@ -145,7 +147,9 @@ test("a merged ref gives React one cleanup that stops what each ref started", ()
   const cleanup = merged?.("row");
   expect(theirs.current).toBe("row");
   expect(typeof cleanup).toBe("function");
-  if (typeof cleanup === "function") cleanup();
+  if (typeof cleanup === "function") {
+    cleanup();
+  }
   expect(log).toEqual(["start row", "stop row"]);
   expect(theirs.current).toBeNull();
   // A callback that gives no cleanup is called with null, as React would call it.
@@ -158,7 +162,9 @@ test("a merged ref gives React one cleanup that stops what each ref started", ()
   }
   renderToStaticMarkup(<Plain />);
   const done = merged?.("row");
-  if (typeof done === "function") done();
+  if (typeof done === "function") {
+    done();
+  }
   expect(calls).toEqual(["row", null]);
 });
 

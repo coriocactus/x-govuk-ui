@@ -39,7 +39,9 @@ export function WorkbenchLanding({ onOpen }: { onOpen: (name: ComponentName) => 
                         className="landing-tile"
                         href={`/workbench/${key}`}
                         onClick={(event) => {
-                          if (!opensInPlace(event)) return;
+                          if (!opensInPlace(event)) {
+                            return;
+                          }
                           event.preventDefault();
                           onOpen(key);
                         }}

@@ -20,7 +20,9 @@ export function useControllableState<T>(
   const controlled = value !== undefined;
   const latest = useLatest({ controlled, onChange });
   const set = useCallback((next: T) => {
-    if (!latest.current.controlled) setOwn(() => next);
+    if (!latest.current.controlled) {
+      setOwn(() => next);
+    }
     latest.current.onChange?.(next);
   }, []);
   return [controlled ? value : own, set];

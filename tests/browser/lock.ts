@@ -27,7 +27,9 @@ function running(pid: number) {
 
 /** Whether the lock was left by a run that died, or by one that died before it could sign it. */
 async function abandoned(held: Owner | null) {
-  if (held) return !running(held.pid);
+  if (held) {
+    return !running(held.pid);
+  }
   const made = await stat(lock).catch(() => null);
   return made !== null && Date.now() - made.mtimeMs > 30_000;
 }
@@ -41,7 +43,9 @@ export default async function takeTheLock() {
       await writeFile(owner, JSON.stringify({ pid: process.pid, checkout } satisfies Owner));
       return () => rm(lock, { recursive: true, force: true });
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
+        throw error;
+      }
     }
     const held = await readFile(owner, "utf8")
       .then((text) => JSON.parse(text) as Owner)

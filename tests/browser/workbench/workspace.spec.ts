@@ -80,7 +80,9 @@ test("the overview is tiles: the table fills its tile and scrolls in it, the cha
   // A broken arrangement kept in this browser, with a tile twice, gives way to the first one. It is
   // set only before the first visit, so a reload keeps what the test leaves.
   await page.addInitScript(() => {
-    if (sessionStorage.getItem("seeded")) return;
+    if (sessionStorage.getItem("seeded")) {
+      return;
+    }
     sessionStorage.setItem("seeded", "yes");
     localStorage.setItem(
       "x-govuk-ui-workspace-overview-tiles",
@@ -159,8 +161,9 @@ test("the overview is tiles: the table fills its tile and scrolls in it, the cha
   await page.reload();
   await expect.poll(beside).toBe(true);
   // Closing every tile leaves a way to lay out the overview again.
-  for (const name of ["Licences issued", "Applications", "Recent activity"])
+  for (const name of ["Licences issued", "Applications", "Recent activity"]) {
     await page.getByRole("button", { name: `Close ${name}` }).click();
+  }
   await expect(page.getByRole("heading", { name: "Every tile is closed" })).toBeVisible();
   await page.getByRole("button", { name: "Set out the overview" }).click();
   await expect(tile("licences")).toBeVisible();

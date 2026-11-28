@@ -212,13 +212,14 @@ const marks = {
 
 /** Signal bars for a priority, or a red square for an urgent one. */
 function Priority({ level, urgent }: { level: number; urgent?: boolean }) {
-  if (urgent)
+  if (urgent) {
     return (
       <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15" className="preview-urgent">
         <rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="currentColor" />
         <path d="M8 4.5v4.5M8 11.2v.1" stroke="var(--x-govuk-ui-paper)" strokeWidth="1.8" />
       </svg>
     );
+  }
   return (
     <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15">
       {[0, 1, 2].map((bar) => (

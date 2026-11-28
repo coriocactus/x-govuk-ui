@@ -82,9 +82,11 @@ export function SummaryListValue({
   // biome-ignore lint/correctness/useExhaustiveDependencies: The value's text is what changes.
   useLayoutEffect(() => {
     const element = value.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     const text = element.textContent;
-    if (previous.current !== null && previous.current !== text && !reduced)
+    if (previous.current !== null && previous.current !== text && !reduced) {
       element.animate(
         [
           { backgroundColor: "var(--x-govuk-ui-summary-changed)" },
@@ -92,6 +94,7 @@ export function SummaryListValue({
         ],
         { duration: 1600, easing: "ease-out" },
       );
+    }
     previous.current = text;
   }, [children]);
   return (
@@ -152,7 +155,7 @@ export function SummaryListAction({
       {hiddenText && <span className="x-govuk-ui-visually-hidden"> {hiddenText}</span>}
     </>
   );
-  if (href === undefined && !render)
+  if (href === undefined && !render) {
     return (
       <button
         {...props}
@@ -164,6 +167,7 @@ export function SummaryListAction({
         {content}
       </button>
     );
+  }
   return (
     <Anchor
       {...props}

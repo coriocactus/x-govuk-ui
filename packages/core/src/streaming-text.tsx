@@ -109,17 +109,23 @@ export function StreamingText({
   // A text that does not continue the last one starts again from its first word.
   const previous = useRef(text);
   useLayoutEffect(() => {
-    if (!text.startsWith(previous.current)) setShown(skip ? words.length : 0);
+    if (!text.startsWith(previous.current)) {
+      setShown(skip ? words.length : 0);
+    }
     previous.current = text;
   }, [text, words.length, skip]);
 
   useEffect(() => {
-    if (stopped) return;
+    if (stopped) {
+      return;
+    }
     if (skip) {
       setShown(words.length);
       return;
     }
-    if (shown >= words.length) return;
+    if (shown >= words.length) {
+      return;
+    }
     const behind = words.length - shown;
     const timer = setTimeout(
       () => setShown((count) => count + Math.max(1, Math.ceil(behind / speed))),

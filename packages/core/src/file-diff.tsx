@@ -65,14 +65,17 @@ type Piece = { type: "line"; line: Line } | { type: "fold"; id: number; lines: L
  */
 function diffLines(before: string[], after: string[]) {
   let start = 0;
-  while (start < before.length && start < after.length && before[start] === after[start]) start++;
+  while (start < before.length && start < after.length && before[start] === after[start]) {
+    start++;
+  }
   let end = 0;
   while (
     end < before.length - start &&
     end < after.length - start &&
     before.at(-(1 + end)) === after.at(-(1 + end))
-  )
+  ) {
     end++;
+  }
   const rows = before.length - start - end;
   const columns = after.length - start - end;
   const old = (i: number) => before[start + i];
@@ -80,14 +83,18 @@ function diffLines(before: string[], after: string[]) {
   // common[i][j] is the length of the longest common run from old(i) and now(j) on, up to the
   // shared end.
   const common = Array.from({ length: rows + 1 }, () => new Uint32Array(columns + 1));
-  for (let i = rows - 1; i >= 0; i--)
-    for (let j = columns - 1; j >= 0; j--)
+  for (let i = rows - 1; i >= 0; i--) {
+    for (let j = columns - 1; j >= 0; j--) {
       common[i]![j] =
         old(i) === now(j)
           ? common[i + 1]![j + 1]! + 1
           : Math.max(common[i + 1]![j]!, common[i]![j + 1]!);
+    }
+  }
   const result: { kind: Kind; old?: number; new?: number }[] = [];
-  for (let line = 0; line < start; line++) result.push({ kind: "same", old: line, new: line });
+  for (let line = 0; line < start; line++) {
+    result.push({ kind: "same", old: line, new: line });
+  }
   let i = 0;
   let j = 0;
   while (i < rows || j < columns) {
@@ -104,8 +111,9 @@ function diffLines(before: string[], after: string[]) {
       j++;
     }
   }
-  for (let line = 0; line < end; line++)
+  for (let line = 0; line < end; line++) {
     result.push({ kind: "same", old: start + rows + line, new: start + columns + line });
+  }
   return result;
 }
 
@@ -113,27 +121,35 @@ function diffLines(before: string[], after: string[]) {
 function fold(lines: Line[], context: number): Piece[] {
   const near = lines.map(() => false);
   lines.forEach((line, index) => {
-    if (line.kind === "same") return;
+    if (line.kind === "same") {
+      return;
+    }
     for (
       let k = Math.max(0, index - context);
       k <= Math.min(lines.length - 1, index + context);
       k++
-    )
+    ) {
       near[k] = true;
+    }
   });
   const pieces: Piece[] = [];
   let run: Line[] = [];
   const flush = () => {
     // A fold of one line would take as much room as the line, so it is shown instead.
-    if (run.length === 1) pieces.push({ type: "line", line: run[0]! });
-    else if (run.length) pieces.push({ type: "fold", id: pieces.length, lines: run });
+    if (run.length === 1) {
+      pieces.push({ type: "line", line: run[0]! });
+    } else if (run.length) {
+      pieces.push({ type: "fold", id: pieces.length, lines: run });
+    }
     run = [];
   };
   lines.forEach((line, index) => {
     if (near[index]) {
       flush();
       pieces.push({ type: "line", line });
-    } else run.push(line);
+    } else {
+      run.push(line);
+    }
   });
   flush();
   return pieces;
@@ -214,12 +230,14 @@ export function FileDiff({
   const [open, setOpen] = useState<Set<number>>(new Set());
   /** A line as it is, a fold's lines once it is opened, or the button that opens it. */
   const show = (piece: Piece) => {
-    if (piece.type === "line")
+    if (piece.type === "line") {
       return <DiffLine key={`${piece.line.old}-${piece.line.new}`} line={piece.line} />;
-    if (open.has(piece.id))
+    }
+    if (open.has(piece.id)) {
       return piece.lines.map((line) => (
         <DiffLine key={`${line.old}-${line.new}`} line={line} revealed />
       ));
+    }
     return (
       <button
         key={`fold-${piece.id}`}

@@ -10,10 +10,12 @@ test("a release sets every package to its version, public, with core as a peer a
     const released = JSON.parse(releaseManifest(manifest, "2.3.4"));
     expect(released.version).toBe("2.3.4");
     expect(released.private).toBeUndefined();
-    if (released.peerDependencies?.["x-govuk-ui"])
+    if (released.peerDependencies?.["x-govuk-ui"]) {
       expect(released.peerDependencies["x-govuk-ui"]).toBe("2.3.4");
-    if (released.devDependencies?.["x-govuk-ui"])
+    }
+    if (released.devDependencies?.["x-govuk-ui"]) {
       expect(released.devDependencies["x-govuk-ui"]).toBe("workspace:*");
+    }
   }
 });
 
@@ -22,8 +24,9 @@ test("each extension takes core at exactly core's version", async () => {
   for (const directory of packages.filter((path) => path.startsWith("packages/"))) {
     const manifest = await Bun.file(`${directory}/package.json`).json();
     expect(manifest.version).toBe(version);
-    if (manifest.peerDependencies?.["x-govuk-ui"])
+    if (manifest.peerDependencies?.["x-govuk-ui"]) {
       expect(manifest.peerDependencies["x-govuk-ui"]).toBe(version);
+    }
   }
   // bun.lock's copy of each package agrees, and a copy left at another version is found.
   const lock = await Bun.file("bun.lock").text();
@@ -48,17 +51,22 @@ test("each package takes Base UI and Motion at core's range, whose lowest versio
   }
   for (const directory of packages) {
     const manifest = await Bun.file(`${directory}/package.json`).json();
-    for (const field of ["dependencies", "peerDependencies", "devDependencies"])
+    for (const field of ["dependencies", "peerDependencies", "devDependencies"]) {
       for (const name of PEERS) {
         const version = manifest[field]?.[name];
         const wanted = field === "peerDependencies" ? core.peerDependencies[name] : tested[name];
-        if (version) found.push(`${directory} ${field} ${name}@${version === wanted}`);
+        if (version) {
+          found.push(`${directory} ${field} ${name}@${version === wanted}`);
+        }
       }
+    }
   }
   expect(found.filter((entry) => entry.endsWith("@false"))).toEqual([]);
   // Core takes Base UI and Motion as peers, so a service that uses them has one copy of each,
   // whose contexts the library's parts and its own share.
-  for (const name of PEERS) expect(core.dependencies[name]).toBeUndefined();
+  for (const name of PEERS) {
+    expect(core.dependencies[name]).toBeUndefined();
+  }
   // A range's lowest version is read from a range that starts with one.
   expect(
     ["~1.8.0", "^14.0.0", "~1.8.0 || ~1.9.0", ">=1.8.0 <1.10.0", "1.8.0", ">1.8.0"].map(floorOf),
@@ -85,8 +93,11 @@ test("each package keeps a changelog that ships with it, with a section for its 
     const ordered = [...(released as string[])].sort((a, b) => Bun.semver.order(b, a));
     expect(released).toEqual(ordered);
     // Only the sections the changelogs agree on.
-    for (const version of versions)
-      for (const section of version.sections.keys()) expect(SECTIONS).toContain(section);
+    for (const version of versions) {
+      for (const section of version.sections.keys()) {
+        expect(SECTIONS).toContain(section);
+      }
+    }
   }
 });
 
@@ -103,14 +114,17 @@ test("each package's README, which npm shows as its page, links to every other p
   const unknown: string[] = [];
   for (const { path, own } of readmes) {
     const text = await Bun.file(path).text();
-    for (const name of names)
-      if (name !== own && !text.includes(`](https://www.npmjs.com/package/${name})`))
+    for (const name of names) {
+      if (name !== own && !text.includes(`](https://www.npmjs.com/package/${name})`)) {
         missing.push(`${path} → ${name}`);
+      }
+    }
     // A link to a package that is not one of the five, such as a renamed one, leads nowhere.
     for (const { groups } of text.matchAll(/npmjs\.com\/package\/(?<name>[^\s)]+)/gu)) {
       const name = groups?.name ?? "";
-      if (/^(?:@x-govuk-ui\/|x-govuk-ui)/u.test(name) && !names.includes(name))
+      if (/^(?:@x-govuk-ui\/|x-govuk-ui)/u.test(name) && !names.includes(name)) {
         unknown.push(`${path} → ${name}`);
+      }
     }
   }
   expect(missing).toEqual([]);

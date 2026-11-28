@@ -86,7 +86,9 @@ export type ChartKeyProps = ComponentPropsWithRef<"ul"> & {
 export function ChartKey({ entries, className = "", ...props }: ChartKeyProps) {
   const parts = useContext(ChartPartsContext);
   const shown = entries ?? parts?.key;
-  if (!shown?.length) return null;
+  if (!shown?.length) {
+    return null;
+  }
   return (
     <ul aria-hidden="true" {...props} className={`x-govuk-ui-chart-key ${className}`.trim()}>
       {shown.map((entry, index) => (
@@ -137,7 +139,9 @@ export type ChartBrushProps = ComponentPropsWithRef<"div">;
  */
 export function ChartBrush(props: ChartBrushProps) {
   const parts = useContext(ChartPartsContext);
-  if (!parts?.brush) return null;
+  if (!parts?.brush) {
+    return null;
+  }
   return <BrushControl {...props} {...parts.brush} />;
 }
 
@@ -161,7 +165,9 @@ export function ChartTable({ summary, tables, ...props }: ChartTableProps) {
   // Outside a chart, the words come from a LabelsProvider's chart words, as a chart's do.
   const words = useChartLabels();
   const shown = tables ?? parts?.tables;
-  if (!shown?.length) return null;
+  if (!shown?.length) {
+    return null;
+  }
   return (
     <FigureData {...props} summary={summary ?? parts?.summary ?? words.showTable}>
       {shown.map((table, index) => (

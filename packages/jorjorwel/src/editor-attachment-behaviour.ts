@@ -74,16 +74,24 @@ export function registerAttachments(editor: LexicalEditor, behaviour: Attachment
       // An attachment created again, as a moved one is, finds the result of its upload.
       const key = node.__data.upload;
       const result = key ? state.results.get(key) : undefined;
-      if (result && !result.failed) $settle(node, result);
+      if (result && !result.failed) {
+        $settle(node, result);
+      }
       const parent = node.getParent();
-      if (!$isParagraphNode(parent)) return;
+      if (!$isParagraphNode(parent)) {
+        return;
+      }
       if (parent.getChildrenSize() === 1) {
         parent.replace(node);
         return;
       }
       const [top, bottom] = $splitNode(parent, node.getIndexWithinParent());
       top?.insertAfter(node);
-      for (const paragraph of [top, bottom]) if (paragraph?.isEmpty()) paragraph.remove();
+      for (const paragraph of [top, bottom]) {
+        if (paragraph?.isEmpty()) {
+          paragraph.remove();
+        }
+      }
     }),
     editor.registerMutationListener(AttachmentNode, (mutations, { prevEditorState }) => {
       for (const [key, mutation] of mutations) {
@@ -96,16 +104,21 @@ export function registerAttachments(editor: LexicalEditor, behaviour: Attachment
           const upload = editor
             .getEditorState()
             .read(() => ($getNodeByKey(key) as AttachmentNode | null)?.__data.upload);
-          if (!upload || state.controllers.has(upload)) continue;
+          if (!upload || state.controllers.has(upload)) {
+            continue;
+          }
           const result = state.results.get(upload);
-          if (result && !result.failed)
+          if (result && !result.failed) {
             editor.update(
               () => {
                 const node = $getNodeByKey(key);
-                if ($isAttachmentNode(node)) $settle(node, result);
+                if ($isAttachmentNode(node)) {
+                  $settle(node, result);
+                }
               },
               { tag: [HISTORY_MERGE_TAG, SKIP_SCROLL_INTO_VIEW_TAG, SKIP_DOM_SELECTION_TAG] },
             );
+          }
           const file = mutation === "created" ? state.stopped.get(upload) : undefined;
           if (!result && file) {
             state.stopped.delete(upload);
@@ -116,13 +129,17 @@ export function registerAttachments(editor: LexicalEditor, behaviour: Attachment
         const upload = prevEditorState.read(
           () => ($getNodeByKey(key) as AttachmentNode | null)?.__data.upload,
         );
-        if (!upload) continue;
+        if (!upload) {
+          continue;
+        }
         // Only when no other node still waits on it, because a moved node is destroyed and created
         // again.
         const waiting = editor
           .getEditorState()
           .read(() => $attachmentsWaitingOn(upload).length > 0);
-        if (waiting) continue;
+        if (waiting) {
+          continue;
+        }
         state.stop(upload);
       }
     }),
@@ -135,11 +152,12 @@ export function registerAttachments(editor: LexicalEditor, behaviour: Attachment
         const waiting = editor
           .getEditorState()
           .read(() => $nodesOfType(AttachmentNode).flatMap((node) => node.__data.upload ?? []));
-        for (const key of [...state.stopped.keys(), ...state.results.keys()])
+        for (const key of [...state.stopped.keys(), ...state.results.keys()]) {
           if (!waiting.includes(key)) {
             state.stopped.delete(key);
             state.results.delete(key);
           }
+        }
         return false;
       },
       COMMAND_PRIORITY_LOW,
@@ -151,9 +169,13 @@ export function registerAttachments(editor: LexicalEditor, behaviour: Attachment
       CONTROLLED_TEXT_INSERTION_COMMAND,
       () => {
         const selection = $getSelection();
-        if (!$isRangeSelection(selection) || !selection.isCollapsed()) return false;
+        if (!$isRangeSelection(selection) || !selection.isCollapsed()) {
+          return false;
+        }
         const gallery = selection.anchor.getNode();
-        if ($isGallery(gallery)) $caretAfter(gallery);
+        if ($isGallery(gallery)) {
+          $caretAfter(gallery);
+        }
         return false;
       },
       COMMAND_PRIORITY_HIGH,
@@ -168,8 +190,9 @@ export function registerAttachments(editor: LexicalEditor, behaviour: Attachment
           !$isAttachmentNode(node) ||
           node.kind === "file" ||
           node.__data.upload
-        )
+        ) {
           return false;
+        }
         event.preventDefault();
         state.caption.set(node.getKey());
         return true;
@@ -193,7 +216,9 @@ export function registerAttachments(editor: LexicalEditor, behaviour: Attachment
 /** Backspace and Delete by a gallery take the image beside it in, as Lexxy's do. */
 function $collapseIntoGallery(backwards: boolean) {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return false;
+  if (!$isRangeSelection(selection)) {
+    return false;
+  }
   const anchor = selection.anchor;
   const node = anchor.getNode();
   if ($isGallery(node) && $isAtNodeEdge(anchor, backwards)) {
@@ -204,7 +229,9 @@ function $collapseIntoGallery(backwards: boolean) {
       return true;
     }
   }
-  if (!backwards) return false;
+  if (!backwards) {
+    return false;
+  }
   // Backspace in an empty paragraph between a gallery and an image joins them.
   if ($isParagraphNode(node) && node.isEmpty()) {
     const gallery = $galleryFor(node.getPreviousSibling());
@@ -220,9 +247,14 @@ function $collapseIntoGallery(backwards: boolean) {
   // Backspace at a gallery's start goes to the block before, instead of merging the two.
   if ($isGallery(node) && $isAtNodeEdge(anchor, true)) {
     const previous = node.getPreviousSibling();
-    if (!previous || $isDecoratorNode(previous)) return false;
-    if ($isBlankNode(previous)) previous.remove();
-    else previous.selectEnd();
+    if (!previous || $isDecoratorNode(previous)) {
+      return false;
+    }
+    if ($isBlankNode(previous)) {
+      previous.remove();
+    } else {
+      previous.selectEnd();
+    }
     return true;
   }
   return false;
@@ -243,8 +275,9 @@ function registerKeyboardMove(editor: LexicalEditor, behaviour: AttachmentBehavi
         !event.shiftKey ||
         !event.key.startsWith("Arrow") ||
         !$isAttachmentNode(node)
-      )
+      ) {
         return false;
+      }
       event.preventDefault();
       const moved = behaviour.labels().moved;
       const direction = event.key === "ArrowUp" || event.key === "ArrowLeft" ? "previous" : "next";
@@ -262,8 +295,9 @@ function registerKeyboardMove(editor: LexicalEditor, behaviour: AttachmentBehavi
         message = moved.left;
       } else {
         let target = $getSiblingCaret(node, direction).getNodeAtCaret();
-        while (target && $isProvisionalParagraphNode(target))
+        while (target && $isProvisionalParagraphNode(target)) {
           target = $getSiblingCaret(target, direction).getNodeAtCaret();
+        }
         if ($isGallery(target) && node.galleryImage) {
           $getChildCaret(target, direction).insert(node);
           message = moved.joined;
@@ -304,16 +338,18 @@ function registerDragAndDrop(editor: LexicalEditor) {
   let dragged: string | null = null;
   let frame = 0;
   const clear = () => {
-    for (const element of editor.getRootElement()?.querySelectorAll("[data-drop]") ?? [])
+    for (const element of editor.getRootElement()?.querySelectorAll("[data-drop]") ?? []) {
       element.removeAttribute("data-drop");
+    }
   };
   const cleanup = () => {
     clear();
-    if (dragged)
+    if (dragged) {
       editor
         .getRootElement()
         ?.querySelector(`[data-node-key="${dragged}"]`)
         ?.removeAttribute("data-dragging");
+    }
     dragged = null;
     cancelAnimationFrame(frame);
   };
@@ -328,7 +364,9 @@ function registerDragAndDrop(editor: LexicalEditor) {
   const resolve = (event: DragEvent): DropTarget | null => {
     const root = editor.getRootElement();
     const element = root?.ownerDocument.elementFromPoint(event.clientX, event.clientY);
-    if (!root || !element || !root.contains(element)) return null;
+    if (!root || !element || !root.contains(element)) {
+      return null;
+    }
     const figure = element.closest<HTMLElement>('figure[data-kind="image"][data-node-key]');
     const gallery = element.closest<HTMLElement>(".x-govuk-ui-editor-gallery");
     if (figure && figure.dataset.nodeKey !== dragged) {
@@ -340,7 +378,9 @@ function registerDragAndDrop(editor: LexicalEditor) {
         position: horizontal(figure, event.clientX),
       };
     }
-    if (figure && gallery) return null;
+    if (figure && gallery) {
+      return null;
+    }
     if (gallery) {
       const figures = [...gallery.querySelectorAll<HTMLElement>("figure[data-node-key]")];
       const nearest = figures.sort(
@@ -348,7 +388,9 @@ function registerDragAndDrop(editor: LexicalEditor) {
           Math.abs(event.clientX - (a.getBoundingClientRect().left + a.offsetWidth / 2)) -
           Math.abs(event.clientX - (b.getBoundingClientRect().left + b.offsetWidth / 2)),
       )[0];
-      if (!nearest || nearest.dataset.nodeKey === dragged) return null;
+      if (!nearest || nearest.dataset.nodeKey === dragged) {
+        return null;
+      }
       return {
         type: "reorder",
         element: nearest,
@@ -357,10 +399,13 @@ function registerDragAndDrop(editor: LexicalEditor) {
       };
     }
     const item = element.closest<HTMLElement>("li");
-    if (item && root.contains(item))
+    if (item && root.contains(item)) {
       return { type: "list", element: item, position: vertical(item, event.clientY) };
+    }
     let block: Element | null = element;
-    while (block && block.parentElement !== root) block = block.parentElement;
+    while (block && block.parentElement !== root) {
+      block = block.parentElement;
+    }
     if (!block) {
       block =
         [...root.children].sort((a, b) => {
@@ -374,28 +419,39 @@ function registerDragAndDrop(editor: LexicalEditor) {
           return distance(a) - distance(b);
         })[0] ?? null;
     }
-    if (!(block instanceof HTMLElement)) return null;
+    if (!(block instanceof HTMLElement)) {
+      return null;
+    }
     const position = vertical(block, event.clientY);
-    if (position === "before" && block.previousElementSibling instanceof HTMLElement)
+    if (position === "before" && block.previousElementSibling instanceof HTMLElement) {
       return { type: "block", element: block.previousElementSibling, position: "after" };
+    }
     return { type: "block", element: block, position };
   };
   const dragover = (event: DragEvent) => {
-    if (!dragged) return;
+    if (!dragged) {
+      return;
+    }
     event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = "move";
+    }
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       clear();
       const target = resolve(event);
-      if (!target) return;
+      if (!target) {
+        return;
+      }
       const axis = target.type === "gallery" || target.type === "reorder" ? "side" : "line";
       target.element.setAttribute("data-drop", `${axis}-${target.position}`);
     });
   };
   const $drop = (key: string, target: DropTarget) => {
     const node = $getNodeByKey(key);
-    if (!$isAttachmentNode(node) && !(node instanceof EmbedNode)) return;
+    if (!$isAttachmentNode(node) && !(node instanceof EmbedNode)) {
+      return;
+    }
     if (target.type === "gallery" || target.type === "reorder") {
       const other = $getNodeByKey(target.key);
       if (
@@ -403,30 +459,47 @@ function registerDragAndDrop(editor: LexicalEditor) {
         other.is(node) ||
         !$isAttachmentNode(node) ||
         !node.galleryImage
-      )
+      ) {
         return;
+      }
       node.remove();
-      if (target.type === "gallery") $galleryFor(other);
-      if (target.position === "before") other.insertBefore(node);
-      else other.insertAfter(node);
+      if (target.type === "gallery") {
+        $galleryFor(other);
+      }
+      if (target.position === "before") {
+        other.insertBefore(node);
+      } else {
+        other.insertAfter(node);
+      }
     } else if (target.type === "list") {
       const item = $getNearestNodeFromDOMNode(target.element);
       const list = item?.getParent();
-      if (!$isListItemNode(item) || !$isListNode(list)) return;
+      if (!$isListItemNode(item) || !$isListNode(list)) {
+        return;
+      }
       const children = list.getChildren();
       const index =
         children.findIndex((child) => child.is(item)) + (target.position === "after" ? 1 : 0);
       node.remove();
-      if (index === 0) list.insertBefore(node);
-      else if (index >= children.length) list.insertAfter(node);
-      else $splitNode(list, index)[1]?.insertBefore(node);
+      if (index === 0) {
+        list.insertBefore(node);
+      } else if (index >= children.length) {
+        list.insertAfter(node);
+      } else {
+        $splitNode(list, index)[1]?.insertBefore(node);
+      }
     } else {
       const found = $getNearestNodeFromDOMNode(target.element);
       const block = found?.getTopLevelElement() ?? found;
-      if (!block || block.is(node)) return;
+      if (!block || block.is(node)) {
+        return;
+      }
       node.remove();
-      if (target.position === "before") block.insertBefore(node);
-      else block.insertAfter(node);
+      if (target.position === "before") {
+        block.insertBefore(node);
+      } else {
+        block.insertAfter(node);
+      }
     }
     // No selection, so no second step in the history for it.
     $setSelection(null);
@@ -436,10 +509,13 @@ function registerDragAndDrop(editor: LexicalEditor) {
       DRAGSTART_COMMAND,
       (event) => {
         const figure = (event.target as Element | null)?.closest?.("figure[data-node-key]");
-        if (!(figure instanceof HTMLElement) || (event.target as Element).closest("textarea"))
+        if (!(figure instanceof HTMLElement) || (event.target as Element).closest("textarea")) {
           return false;
+        }
         dragged = figure.dataset.nodeKey ?? null;
-        if (!dragged || !event.dataTransfer) return false;
+        if (!dragged || !event.dataTransfer) {
+          return false;
+        }
         event.dataTransfer.setData(dragType, dragged);
         event.dataTransfer.effectAllowed = "move";
         requestAnimationFrame(() => figure.setAttribute("data-dragging", ""));
@@ -450,18 +526,24 @@ function registerDragAndDrop(editor: LexicalEditor) {
     editor.registerCommand(
       DROP_COMMAND,
       (event) => {
-        if (!dragged) return false;
+        if (!dragged) {
+          return false;
+        }
         event.preventDefault();
         const target = resolve(event);
         const key = dragged;
         cleanup();
-        if (target) $drop(key, target);
+        if (target) {
+          $drop(key, target);
+        }
         return true;
       },
       COMMAND_PRIORITY_HIGH,
     ),
     editor.registerRootListener((root) => {
-      if (!root) return;
+      if (!root) {
+        return;
+      }
       root.addEventListener("dragover", dragover);
       root.addEventListener("dragend", cleanup);
       return () => {
@@ -476,20 +558,28 @@ function registerDragAndDrop(editor: LexicalEditor) {
 /** Marks the box while files are being dragged over it. */
 function registerDragOver(editor: LexicalEditor) {
   return editor.registerRootListener((root) => {
-    if (!root) return;
+    if (!root) {
+      return;
+    }
     let count = 0;
     const box = () => root.closest(".x-govuk-ui-editor");
     const external = (event: DragEvent) =>
       event.dataTransfer?.types.includes("Files") && !event.dataTransfer.types.includes(dragType);
     const enter = (event: DragEvent) => {
-      if (!external(event)) return;
+      if (!external(event)) {
+        return;
+      }
       count++;
       box()?.setAttribute("data-drag-over", "");
     };
     const leave = (event: DragEvent) => {
-      if (!external(event)) return;
+      if (!external(event)) {
+        return;
+      }
       count = Math.max(0, count - 1);
-      if (count === 0) box()?.removeAttribute("data-drag-over");
+      if (count === 0) {
+        box()?.removeAttribute("data-drag-over");
+      }
     };
     const drop = () => {
       count = 0;

@@ -40,9 +40,13 @@ const byNameOrAbbreviation = (search: string, node: TreeNode) => {
 /** An organisation's name, wherever it is in the tree. */
 function nameOf(value: string, nodes: readonly TreeNode[] = organisations): string | undefined {
   for (const node of nodes) {
-    if (node.value === value) return node.label;
+    if (node.value === value) {
+      return node.label;
+    }
     const found = node.children && nameOf(value, node.children);
-    if (found) return found;
+    if (found) {
+      return found;
+    }
   }
 }
 

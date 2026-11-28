@@ -95,7 +95,9 @@ export function ToggleGroup({
         disabled={disabled}
         onValueChange={(next: string[]) => {
           // One item always stays pressed unless the group allows several.
-          if (!multiple && next.length === 0) return;
+          if (!multiple && next.length === 0) {
+            return;
+          }
           setValue(next);
         }}
       >
@@ -123,14 +125,18 @@ export function ToggleGroupItem({
   ...props
 }: ToggleGroupItemProps) {
   const group = useContext(GroupContext);
-  if (!group) throw new Error("ToggleGroupItem must be inside ToggleGroup.");
+  if (!group) {
+    throw new Error("ToggleGroupItem must be inside ToggleGroup.");
+  }
   const indicator = useGlide(group.indicator);
   const pressed = group.value.includes(value);
   const { labels } = group;
   useLayoutEffect(() => {
     labels.set(value, children);
     return () => {
-      if (labels.get(value) === children) labels.delete(value);
+      if (labels.get(value) === children) {
+        labels.delete(value);
+      }
     };
   });
   return (

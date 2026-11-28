@@ -143,7 +143,9 @@ function TreemapDrawing({
             isAnimationActive={false}
             content={(given) => {
               const node = given.payload?.[0]?.payload as Laid | undefined;
-              if (!given.active || !node) return null;
+              if (!given.active || !node) {
+                return null;
+              }
               return (
                 <ChartCard
                   heading={node.path}
@@ -188,7 +190,9 @@ function TreemapPart({
   measure: ((text: string, weight?: number) => number) | null;
   format: (value: number) => string;
 }) {
-  if (depth === 0 || children?.length || width <= 0 || height <= 0) return <g />;
+  if (depth === 0 || children?.length || width <= 0 || height <= 0) {
+    return <g />;
+  }
   const figure = format(value);
   const room = width - 16;
   const named = measure !== null && height >= 26 && measure(name, 700) <= room;

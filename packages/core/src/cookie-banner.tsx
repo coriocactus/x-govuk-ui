@@ -95,7 +95,9 @@ export function CookieBanner({
     transition: timing.ease(duration.slow),
   };
   useEffect(() => {
-    if (choice) message.current?.focus();
+    if (choice) {
+      message.current?.focus();
+    }
   }, [choice]);
   const choose = (next: CookieChoice) => {
     setChoice(next);

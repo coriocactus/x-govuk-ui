@@ -11,7 +11,9 @@ test("every sound is in one family, and each draws as a ribbon a voice", () => {
   for (const cue of soundCues) {
     expect(durationOf(cue)).toBeGreaterThan(0);
     expect(durationOf(cue)).toBeLessThan(0.5);
-    for (const path of ribbonsOf(cue)) expect(path).toMatch(/^M[\d. L-]+Z$/u);
+    for (const path of ribbonsOf(cue)) {
+      expect(path).toMatch(/^M[\d. L-]+Z$/u);
+    }
   }
 });
 
@@ -35,10 +37,11 @@ test("a bezier curve is where CSS's cubic-bezier() is, at every share of its tim
       [0.008_408_9, 0.037_063_3, 0.284_11, 0.765_374_9, 0.954_964, 0.993_630_8, 0.999_940_3],
     ],
   ];
-  for (const [curve, values] of figures)
+  for (const [curve, values] of figures) {
     shares.forEach((share, index) => {
       expect(bezier(curve, share)).toBeCloseTo(values[index] ?? Number.NaN, 6);
     });
+  }
   // A straight line is its own time, and every curve starts at 0 and ends at 1.
   expect(bezier([0.25, 0.25, 0.75, 0.75], 0.3)).toBeCloseTo(0.3, 8);
   expect(bezier(easeOut, 0)).toBeCloseTo(0, 8);

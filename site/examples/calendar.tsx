@@ -37,12 +37,15 @@ export default function CalendarExample({
   // What has been chosen so far, in a sentence.
   const summary = () => {
     if (mode === "range") {
-      if (range.from && range.to)
+      if (range.from && range.to) {
         return `From ${long.format(range.from)} to ${long.format(range.to)}.`;
+      }
       return range.from ? "Now choose the last day." : "";
     }
     if (mode === "multiple") {
-      if (!several.length) return "";
+      if (!several.length) {
+        return "";
+      }
       return `${several.length} ${several.length === 1 ? "day" : "days"} chosen.`;
     }
     return one ? `You chose ${long.format(one)}.` : "";

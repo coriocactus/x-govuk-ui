@@ -38,8 +38,9 @@ export function waffleCells(values: readonly number[], whole: number, cells: num
   const order = exact
     .map((value, index) => ({ index, fraction: value - Math.floor(value) }))
     .sort((a, b) => b.fraction - a.fraction);
-  for (let given = counts.reduce((a, b) => a + b, 0), next = 0; given < filled; given++, next++)
+  for (let given = counts.reduce((a, b) => a + b, 0), next = 0; given < filled; given++, next++) {
     counts[order[next % order.length]?.index ?? 0] += 1;
+  }
   return counts;
 }
 

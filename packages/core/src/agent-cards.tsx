@@ -191,15 +191,21 @@ function problemWith(
       return value(question.name) ? undefined : `${labels.enterAnswer}${or}`;
     case "number": {
       const typed = value(question.name).replaceAll(",", "");
-      if (!typed) return `${labels.enterNumber}${or}`;
+      if (!typed) {
+        return `${labels.enterNumber}${or}`;
+      }
       return Number.isFinite(Number(typed)) ? undefined : labels.numberLike;
     }
     case "date": {
       const parts = ["day", "month", "year"].map((part) => value(`${question.name}-${part}`));
-      if (parts.every((part) => !part)) return `${labels.enterDate}${or}`;
+      if (parts.every((part) => !part)) {
+        return `${labels.enterDate}${or}`;
+      }
       const [day = "", month = "", year = ""] = parts;
       const date = dateFromParts({ day, month, year });
-      if (!date) return labels.realDate;
+      if (!date) {
+        return labels.realDate;
+      }
       return outOfRange(date, labels, locale, question.min, question.max);
     }
   }
@@ -234,7 +240,9 @@ function answerTo(question: Question, data: FormData): string | string[] | null 
       const chosen = data.getAll(question.name).map(String);
       const other = value(`${question.name}-other`);
       const all = other ? [...chosen, other] : chosen;
-      if (all.length === 0) return question.multiple ? (data.has(question.name) ? [] : null) : null;
+      if (all.length === 0) {
+        return question.multiple ? (data.has(question.name) ? [] : null) : null;
+      }
       return question.multiple ? all : (all[0] ?? null);
     }
     case "date": {
@@ -242,7 +250,9 @@ function answerTo(question: Question, data: FormData): string | string[] | null 
         value(`${question.name}-${part}`),
       );
       const date = dateFromParts({ day, month, year });
-      if (!date) return null;
+      if (!date) {
+        return null;
+      }
       const pad = (number: number) => String(number).padStart(2, "0");
       return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
     }

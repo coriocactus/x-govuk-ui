@@ -133,7 +133,9 @@ test("navigation keeps the frame, divider sizes and code-panel visibility", asyn
   await page.getByRole("button", { name: "Previous: Button" }).click();
   await page.getByRole("button", { name: "Previous: Visually hidden" }).click();
   await expect(page).toHaveURL(/\/workbench\/visually-hidden$/u);
-  for (let step = 0; step < 3; step++) await page.goBack();
+  for (let step = 0; step < 3; step++) {
+    await page.goBack();
+  }
   await page.goBack();
   await expect(page).toHaveURL(/\/workbench\/input$/u);
   await page.getByRole("button", { name: "Show code" }).click();
@@ -229,7 +231,9 @@ test("the message scroller's chat stays at the foot of the preview however much 
   await open("message-scroller");
   const handle = page.getByRole("separator", { name: "Resize code panel" });
   await handle.focus();
-  for (let press = 0; press < 8; press++) await page.keyboard.press("ArrowUp");
+  for (let press = 0; press < 8; press++) {
+    await page.keyboard.press("ArrowUp");
+  }
   const box = frame.getByRole("textbox", { name: "Message the Passport Office" });
   await expect(box).toBeInViewport();
   const [field, view] = await Promise.all([box.boundingBox(), frame.boundingBox()]);

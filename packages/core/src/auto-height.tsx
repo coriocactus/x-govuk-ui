@@ -22,7 +22,9 @@ export function AutoHeight({ className = "", style, children, ref, ...props }: A
   const [moving, setMoving] = useState(false);
   useLayoutEffect(() => {
     const element = inner.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     const measure = () => setHeight(element.offsetHeight);
     measure();
     const observer = new ResizeObserver(measure);
@@ -38,11 +40,15 @@ export function AutoHeight({ className = "", style, children, ref, ...props }: A
         animation instanceof CSSTransition && animation.transitionProperty === "height",
     );
     setMoving(running.length > 0);
-    if (running.length === 0) return;
+    if (running.length === 0) {
+      return;
+    }
     let current = true;
     // A transition that is cancelled, as when the box stops being displayed, ends the movement too.
     void Promise.allSettled(running.map((animation) => animation.finished)).then(() => {
-      if (current) setMoving(false);
+      if (current) {
+        setMoving(false);
+      }
     });
     return () => {
       current = false;

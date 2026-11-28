@@ -35,7 +35,9 @@ import {
 /** The attachment that is the whole selection, if there is one. */
 function $selectedAttachment() {
   const node = $singleSelectedNode();
-  if (!$isAttachmentNode(node) && !(node instanceof EmbedNode)) return null;
+  if (!$isAttachmentNode(node) && !(node instanceof EmbedNode)) {
+    return null;
+  }
   return {
     key: node.getKey(),
     describable: $isAttachmentNode(node) && node.kind === "image" && !node.__data.upload,
@@ -87,7 +89,9 @@ export function EditorAttachmentTools(props: EditorToolPartProps) {
     : null;
   const anchor = useEditorAnchor(element, selected);
   const shown = Boolean(selected && anchor && !anchor.hidden && !disabled && !readOnly);
-  if (!options.attachments) return null;
+  if (!options.attachments) {
+    return null;
+  }
   const reselect = (key: string) => {
     editor.getRootElement()?.focus({ preventScroll: true });
     select(editor, key);
@@ -103,7 +107,9 @@ export function EditorAttachmentTools(props: EditorToolPartProps) {
           className={`x-govuk-ui-editor-attachment-tools ${props.className ?? ""}`.trim()}
           onKeyDown={(event) => {
             props.onKeyDown?.(event);
-            if (event.defaultPrevented || event.key !== "Escape") return;
+            if (event.defaultPrevented || event.key !== "Escape") {
+              return;
+            }
             // Escape gives focus back to the attachment, selected.
             event.preventDefault();
             reselect(selected.key);
@@ -132,7 +138,9 @@ export function EditorAttachmentTools(props: EditorToolPartProps) {
               onClick={() => {
                 editor.update(() => {
                   const node = $getNodeByKey(selected.key);
-                  if (!node) return;
+                  if (!node) {
+                    return;
+                  }
                   node.selectPrevious();
                   node.remove();
                 });
@@ -188,23 +196,29 @@ function AltTextPopover({
   const figure = shown ? (editor.getElementByKey(shown)?.querySelector("figure") ?? null) : null;
   const save = () => {
     const description = text.trim();
-    if (shown)
+    if (shown) {
       editor.update(
         () => {
           const node = $getNodeByKey(shown);
-          if ($isAttachmentNode(node) && node.__data.altText !== description)
+          if ($isAttachmentNode(node) && node.__data.altText !== description) {
             node.patch({ altText: description });
+          }
         },
         { tag: [HISTORY_PUSH_TAG, SKIP_DOM_SELECTION_TAG] },
       );
+    }
     onClose();
   };
-  if (!shown) return null;
+  if (!shown) {
+    return null;
+  }
   return (
     <Popover.Root
       open={nodeKey !== null}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) {
+          onClose();
+        }
       }}
     >
       <Popover.Portal>
@@ -224,7 +238,9 @@ function AltTextPopover({
             finalFocus={() => {
               requestAnimationFrame(() => {
                 const active = document.activeElement;
-                if (!active || active === document.body) onClosed(shown);
+                if (!active || active === document.body) {
+                  onClosed(shown);
+                }
               });
               return false;
             }}
@@ -297,7 +313,9 @@ function CaptionEditor() {
     }
   }
   useLayoutEffect(() => {
-    if (!key) return;
+    if (!key) {
+      return;
+    }
     const node = editor.read(() => $getNodeByKey(key));
     if (!$isAttachmentNode(node)) {
       state.caption.set(null);
@@ -314,7 +332,9 @@ function CaptionEditor() {
     const below = key
       ? editor.getElementByKey(key)?.querySelector<HTMLElement>("figcaption")
       : null;
-    if (!element || !below) return;
+    if (!element || !below) {
+      return;
+    }
     element.style.height = "0px";
     element.style.height = `${element.scrollHeight}px`;
     below.style.minHeight = `${element.scrollHeight}px`;
@@ -322,15 +342,21 @@ function CaptionEditor() {
       below.style.minHeight = "";
     };
   });
-  if (!key || !anchor || !caption) return null;
+  if (!key || !anchor || !caption) {
+    return null;
+  }
   const save = (then?: (node: AttachmentNode) => void) => {
     const value = text;
     state.caption.set(null);
     editor.update(
       () => {
         const node = $getNodeByKey(key);
-        if (!$isAttachmentNode(node)) return;
-        if (node.__data.caption !== value) node.patch({ caption: value });
+        if (!$isAttachmentNode(node)) {
+          return;
+        }
+        if (node.__data.caption !== value) {
+          node.patch({ caption: value });
+        }
         then?.(node);
       },
       // The caption is a step of its own in the history. Leaving it by key also selects what comes
@@ -355,12 +381,18 @@ function CaptionEditor() {
       }
       onChange={(event) => setText(event.target.value)}
       onBlur={() => {
-        if (state.caption.get() === key) save();
+        if (state.caption.get() === key) {
+          save();
+        }
       }}
       onKeyDown={(event) => {
         event.stopPropagation();
-        if (event.nativeEvent.isComposing) return;
-        if (event.key !== "Enter" && event.key !== "Escape") return;
+        if (event.nativeEvent.isComposing) {
+          return;
+        }
+        if (event.key !== "Enter" && event.key !== "Escape") {
+          return;
+        }
         event.preventDefault();
         const enter = event.key === "Enter";
         editor.getRootElement()?.focus({ preventScroll: true });
@@ -370,8 +402,11 @@ function CaptionEditor() {
             return;
           }
           const parent = node.getParent();
-          if ($isGallery(parent) && !node.getNextSibling()) parent.selectNext(0, 0);
-          else node.selectNext(0, 0);
+          if ($isGallery(parent) && !node.getNextSibling()) {
+            parent.selectNext(0, 0);
+          } else {
+            node.selectNext(0, 0);
+          }
         });
       }}
     />

@@ -9,7 +9,7 @@ export default function SeparatorExample({
   orientation = "horizontal",
   spacing = "medium",
 }: Props) {
-  if (orientation === "vertical")
+  if (orientation === "vertical") {
     return (
       <p className="preview-inline-links">
         <a href="#help">Help</a>
@@ -19,6 +19,7 @@ export default function SeparatorExample({
         <a href="#cookies">Cookies</a>
       </p>
     );
+  }
   return (
     <Prose>
       <h2>Before you start</h2>

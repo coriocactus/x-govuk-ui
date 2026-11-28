@@ -181,7 +181,9 @@ export function DataTable<Row>({
   // The pinned columns cast a shadow once the rest has scrolled under them.
   useEffect(() => {
     const element = viewport.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     const watch = () => setScrolled(element.scrollLeft > 0);
     element.addEventListener("scroll", watch, { passive: true });
     return () => element.removeEventListener("scroll", watch);
@@ -189,7 +191,9 @@ export function DataTable<Row>({
 
   const ordered = useMemo(() => {
     const by = sort && columns.find((column) => column.id === sort.id)?.sortBy;
-    if (!sort || !by) return rows;
+    if (!sort || !by) {
+      return rows;
+    }
     return [...rows].sort((a, b) => {
       const [x, y] = [by(a), by(b)];
       const order =
@@ -208,7 +212,9 @@ export function DataTable<Row>({
   // first frame. The observer's first report comes after the paint.
   useLayoutEffect(() => {
     const element = viewport.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     const measure = () => setRoom(Math.floor(element.clientWidth));
     measure();
     const observer = new ResizeObserver(measure);
@@ -237,7 +243,9 @@ export function DataTable<Row>({
     shown[column.id] = column.width + share;
   }
   const lastSharing = sharing.at(-1);
-  if (lastSharing) shown[lastSharing.id] = (shown[lastSharing.id] ?? 0) + spare - shared;
+  if (lastSharing) {
+    shown[lastSharing.id] = (shown[lastSharing.id] ?? 0) + spare - shared;
+  }
 
   // Where each pinned column sits from the left, past the checkboxes and the columns before it.
   // The places are custom properties on the table, so resizing a column changes them without
@@ -250,7 +258,9 @@ export function DataTable<Row>({
   });
   const total = columns.reduce((sum, column) => sum + (shown[column.id] ?? column.width), checks);
   const pin = (index: number) => {
-    if (index >= pinned) return {};
+    if (index >= pinned) {
+      return {};
+    }
     return {
       "data-pinned": index === pinned - 1 ? "last" : "",
       style: { left: `var(--x-govuk-ui-pin-${index})` },
@@ -261,7 +271,9 @@ export function DataTable<Row>({
    * and undefined if it cannot.
    */
   const sortOf = (column: DataTableColumn<Row>) => {
-    if (!column.sortBy) return;
+    if (!column.sortBy) {
+      return;
+    }
     return sort?.id === column.id ? sort.direction : "none";
   };
   /**
@@ -269,10 +281,14 @@ export function DataTable<Row>({
    * its figure, once asked for.
    */
   const footOf = (column: DataTableColumn<Row>, index: number) => {
-    if (index === 0) return count?.(rows.length);
+    if (index === 0) {
+      return count?.(rows.length);
+    }
     const { summary } = column;
-    if (!summary) return null;
-    if (summed.includes(column.id))
+    if (!summary) {
+      return null;
+    }
+    if (summed.includes(column.id)) {
       return (
         <button
           type="button"
@@ -284,6 +300,7 @@ export function DataTable<Row>({
           {summary.value(rows)}
         </button>
       );
+    }
     return (
       <Button
         variant="quiet"
@@ -391,7 +408,9 @@ export function DataTable<Row>({
                     aria-label={labels.selectAll}
                     checked={all}
                     ref={(element) => {
-                      if (element) element.indeterminate = some;
+                      if (element) {
+                        element.indeterminate = some;
+                      }
                     }}
                     onChange={() => choose(all ? [] : keys)}
                   />

@@ -107,7 +107,9 @@ function useItemLabels() {
         ),
       delete: (value, label) =>
         setLabels((all) => {
-          if (!(value in all) || all[value] !== label) return all;
+          if (!(value in all) || all[value] !== label) {
+            return all;
+          }
           const { [value]: _gone, ...rest } = all;
           return rest;
         }),
@@ -134,7 +136,9 @@ function hasWrappedItems(children: ReactNode) {
 function CollectLabels({ registry, children }: { registry: Registry; children: ReactNode }) {
   const [host, setHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => setHost(document.createElement("div")), []);
-  if (!host) return null;
+  if (!host) {
+    return null;
+  }
   return createPortal(<LabelRegistry value={registry}>{children}</LabelRegistry>, host);
 }
 
@@ -142,7 +146,9 @@ function CollectLabels({ registry, children }: { registry: Registry; children: R
 function CollectedItem({ value, label }: { value: string; label: ReactNode }) {
   const registry = useContext(LabelRegistry);
   useLayoutEffect(() => {
-    if (!registry) return;
+    if (!registry) {
+      return;
+    }
     registry.set(value, label);
     return () => registry.delete(value, label);
   }, [registry, value, label]);
@@ -156,8 +162,9 @@ function CollectedItem({ value, label }: { value: string; label: ReactNode }) {
 function labelsOf(children: ReactNode) {
   const labels: Record<string, ReactNode> = {};
   Children.forEach(children, (child) => {
-    if (isValidElement<SelectItemProps>(child) && child.type === SelectItem)
+    if (isValidElement<SelectItemProps>(child) && child.type === SelectItem) {
       labels[child.props.value] = child.props.children;
+    }
   });
   return labels;
 }
@@ -177,11 +184,15 @@ function followHighlight(list: HTMLElement | null) {
  * its highlight slides between them.
  */
 function centreChosen(viewport: HTMLDivElement | null) {
-  if (!viewport) return;
+  if (!viewport) {
+    return;
+  }
   const highlight = followHighlight(viewport);
   const frame = requestAnimationFrame(() => {
     const chosen = viewport.querySelector<HTMLElement>(".x-govuk-ui-select-item[data-selected]");
-    if (!chosen) return;
+    if (!chosen) {
+      return;
+    }
     viewport.scrollTop = chosen.offsetTop - (viewport.clientHeight - chosen.offsetHeight) / 2;
   });
   return () => {
@@ -290,10 +301,14 @@ export function SelectControl(given: SelectControlProps) {
       value={value}
       defaultValue={defaultValue}
       onValueChange={(next) => {
-        if (next !== null) choose(next as string);
+        if (next !== null) {
+          choose(next as string);
+        }
       }}
       onOpenChange={(open) => {
-        if (!open) return;
+        if (!open) {
+          return;
+        }
         setTicked(current);
         setWidth(trigger.current?.offsetWidth);
       }}
@@ -370,7 +385,9 @@ export type SelectItemProps = ComponentPropsWithRef<"div"> & {
  */
 export function SelectItem(props: SelectItemProps) {
   const registry = useContext(LabelRegistry);
-  if (registry) return <CollectedItem value={props.value} label={props.children} />;
+  if (registry) {
+    return <CollectedItem value={props.value} label={props.children} />;
+  }
   return <ListedItem {...props} />;
 }
 

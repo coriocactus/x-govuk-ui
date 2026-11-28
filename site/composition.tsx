@@ -38,11 +38,14 @@ export type Compiled = { default: (require: (name: string) => unknown) => { defa
 /** The component a compiled composition exports, given the modules it imports. */
 export function componentFrom(compiled: Compiled, name: string): ComponentType {
   const exports = compiled.default((imported) => {
-    if (Object.hasOwn(modules, imported)) return modules[imported as Composable];
+    if (Object.hasOwn(modules, imported)) {
+      return modules[imported as Composable];
+    }
     throw new Error(`A composition cannot import ${imported}.`);
   });
-  if (typeof exports.default !== "function")
+  if (typeof exports.default !== "function") {
     throw new Error(`The composition ${name} exports no component.`);
+  }
   return exports.default as ComponentType;
 }
 
@@ -64,7 +67,9 @@ const once = <T,>(cache: Map<string, Promise<T>>, name: string, load: () => Prom
 export const sourceOf = (name: string) =>
   once(sources, name, async () => {
     const response = await fetch(`/compositions/${name}.tsx`);
-    if (!response.ok) throw new Error(`There is no composition called ${name}.`);
+    if (!response.ok) {
+      throw new Error(`There is no composition called ${name}.`);
+    }
     return response.text();
   });
 
@@ -130,7 +135,9 @@ function useWritten(source: string, started: number) {
     : Math.min(source.length, Math.floor((now - started) * RATE));
   const done = length >= source.length;
   useEffect(() => {
-    if (done) return;
+    if (done) {
+      return;
+    }
     let frame = requestAnimationFrame(function tick(time) {
       setNow(time);
       frame = requestAnimationFrame(tick);
@@ -197,16 +204,24 @@ function Written({
   // the end. The layout is read first, then the scroll is set.
   useLayoutEffect(() => {
     const tile = tileOf(box.current);
-    if (!tile || !written) return;
+    if (!tile || !written) {
+      return;
+    }
     const end = tile.scrollHeight - tile.clientHeight;
-    if (end - tile.scrollTop < 120) tile.scrollTop = end;
+    if (end - tile.scrollTop < 120) {
+      tile.scrollTop = end;
+    }
   }, [written]);
   // The view starts at its top, not where the JSX's end left the tile.
   useLayoutEffect(() => {
-    if (!done) return;
+    if (!done) {
+      return;
+    }
     onStage("drawing");
     const tile = tileOf(box.current);
-    if (tile) tile.scrollTop = 0;
+    if (tile) {
+      tile.scrollTop = 0;
+    }
   }, [done, onStage]);
   return (
     <div ref={box}>

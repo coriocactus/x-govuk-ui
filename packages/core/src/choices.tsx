@@ -49,10 +49,14 @@ const OWN_KEYS =
  * choices or somewhere with keys of its own, and these are the only choices on show in their scope.
  */
 function heardFrom(target: Element, own: Element, scope: HTMLElement | Document) {
-  if (target.closest(".x-govuk-ui-choice-list") || target.closest(OWN_KEYS)) return false;
+  if (target.closest(".x-govuk-ui-choice-list") || target.closest(OWN_KEYS)) {
+    return false;
+  }
   // An open dialog or menu elsewhere takes the keys.
   const away = target.closest("[role=dialog], [role=alertdialog], [role=menu]");
-  if (away && !away.contains(own)) return false;
+  if (away && !away.contains(own)) {
+    return false;
+  }
   const shown = [...scope.querySelectorAll(".x-govuk-ui-choice-list")].filter(
     (group) => !group.closest("[hidden], [inert]") && group.getClientRects().length > 0,
   );
@@ -101,13 +105,19 @@ export function Choices({
   const otherChosen = value ? words.trim() !== "" : own.includes(OTHER);
 
   const keyOf = (index: number) => {
-    if (markers === "letters") return LETTERS[index] ?? null;
-    if (markers === "numbers") return index < 9 ? String(index + 1) : null;
+    if (markers === "letters") {
+      return LETTERS[index] ?? null;
+    }
+    if (markers === "numbers") {
+      return index < 9 ? String(index + 1) : null;
+    }
     return null;
   };
 
   const set = (next: string[], typed = words) => {
-    if (value === undefined) setOwn(next);
+    if (value === undefined) {
+      setOwn(next);
+    }
     onValueChange?.(
       next.filter((each) => each !== OTHER),
       next.includes(OTHER) ? typed.trim() : "",
@@ -116,8 +126,11 @@ export function Choices({
   const current = value ? [...value, ...(otherChosen ? [OTHER] : [])] : own;
   const choose = (item: string, on: boolean, typed = words) => {
     const rest = current.filter((each) => each !== item);
-    if (multiple) set(on ? [...rest, item] : rest, typed);
-    else set(on ? [item] : [], typed);
+    if (multiple) {
+      set(on ? [...rest, item] : rest, typed);
+    } else {
+      set(on ? [item] : [], typed);
+    }
   };
 
   const onKeyDown = (event: globalThis.KeyboardEvent, inside: boolean) => {
@@ -131,13 +144,19 @@ export function Choices({
       target.matches("input[type=radio], input[type=checkbox]")
     ) {
       const form = target.closest("form");
-      if (!form) return;
+      if (!form) {
+        return;
+      }
       event.preventDefault();
       form.requestSubmit();
       return;
     }
-    if (shortcutScope === "none" || disabled || target.matches("input[type=text]")) return;
-    if (event.metaKey || event.ctrlKey || event.altKey || event.key.length !== 1) return;
+    if (shortcutScope === "none" || disabled || target.matches("input[type=text]")) {
+      return;
+    }
+    if (event.metaKey || event.ctrlKey || event.altKey || event.key.length !== 1) {
+      return;
+    }
     const pressed = event.key.toUpperCase();
     const index = options.findIndex((_, place) => keyOf(place) === pressed);
     const option = options[index];
@@ -161,13 +180,19 @@ export function Choices({
   const handler = useLatest(onKeyDown);
   useEffect(() => {
     const own = list.current;
-    if (!own || shortcutScope === "none") return;
+    if (!own || shortcutScope === "none") {
+      return;
+    }
     const scope: HTMLElement | Document =
       shortcutScope === "page" ? document : (own.closest("form") ?? own);
     const listen = (event: globalThis.KeyboardEvent) => {
-      if (event.defaultPrevented || !(event.target instanceof Element)) return;
+      if (event.defaultPrevented || !(event.target instanceof Element)) {
+        return;
+      }
       const inside = own.contains(event.target);
-      if (!inside && !heardFrom(event.target, own, scope)) return;
+      if (!inside && !heardFrom(event.target, own, scope)) {
+        return;
+      }
       handler.current(event, inside);
     };
     scope.addEventListener("keydown", listen as EventListener);
@@ -249,7 +274,9 @@ export function Choices({
               onKeyDown={(event) => {
                 // Escape leaves the field, so the keys choose again. A second Escape goes to
                 // whatever contains the choices, such as a dialog.
-                if (event.key !== "Escape") return;
+                if (event.key !== "Escape") {
+                  return;
+                }
                 event.preventDefault();
                 event.stopPropagation();
                 list.current?.focus();

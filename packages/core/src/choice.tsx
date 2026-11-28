@@ -79,10 +79,11 @@ const ItemIndex = createContext<number | null>(null);
 
 function useGroup() {
   const group = useContext(GroupContext);
-  if (!group)
+  if (!group) {
     throw new Error(
       "An answer must be inside Radios or Checkboxes, or a RadiosRoot or a CheckboxesRoot.",
     );
+  }
   return group;
 }
 
@@ -100,7 +101,9 @@ const AnswerContext = createContext<Answer | null>(null);
 
 function useAnswer() {
   const answer = useContext(AnswerContext);
-  if (!answer) throw new Error("An answer's control, label and hint must be inside a ChoiceRoot.");
+  if (!answer) {
+    throw new Error("An answer's control, label and hint must be inside a ChoiceRoot.");
+  }
   return answer;
 }
 
@@ -300,8 +303,12 @@ export function CheckboxesRoot({
     isChecked: (item) => value.includes(item),
     // An exclusive answer, such as "None of these", clears the others, and they clear it.
     choose: (item, checked, isExclusive) => {
-      if (!checked) return set(value.filter((each) => each !== item));
-      if (isExclusive) return set([item]);
+      if (!checked) {
+        return set(value.filter((each) => each !== item));
+      }
+      if (isExclusive) {
+        return set([item]);
+      }
       set([...value.filter((each) => !exclusive.current.has(each)), item]);
     },
     registerExclusive,
@@ -347,8 +354,11 @@ export function ChoiceList({
   const boxes = useRef(new Map<string, HTMLElement>());
   const [list] = useState<List>(() => ({
     register: (value, box) => {
-      if (box) boxes.current.set(value, box);
-      else boxes.current.delete(value);
+      if (box) {
+        boxes.current.set(value, box);
+      } else {
+        boxes.current.delete(value);
+      }
     },
   }));
   const mergedRef = useMergedRef(container, ref);
@@ -396,20 +406,26 @@ function TravellingDot({
     // chosen answer's, among those in this list, never one in a follow-up question's own radios.
     const group = dot.current?.parentElement ?? container.current;
     const box = chosen === null ? null : boxes.current.get(chosen);
-    if (!group || !box) return null;
+    if (!group || !box) {
+      return null;
+    }
     const outer = group.getBoundingClientRect();
     const inner = box.getBoundingClientRect();
     return { x: inner.left - outer.left, y: inner.top - outer.top };
   }, [container, boxes, chosen]);
 
   const place = useCallback((x: number, y: number, scale = 1) => {
-    if (dot.current) dot.current.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+    if (dot.current) {
+      dot.current.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+    }
   }, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: The dot moves when the choice changes.
   useLayoutEffect(() => {
     const element = dot.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     flight.current?.stop();
     const from = at.current;
     const to = measure();
@@ -428,7 +444,9 @@ function TravellingDot({
     if (!from || still || timing.reduced) {
       at.current = to;
       place(to.x, to.y);
-      if (opening) element.style.transition = "none";
+      if (opening) {
+        element.style.transition = "none";
+      }
       element.dataset.shown = "";
       if (opening) {
         element.getBoundingClientRect();
@@ -459,11 +477,17 @@ function TravellingDot({
   // When the layout moves, such as a follow-up question opening, the dot moves with its radio.
   useEffect(() => {
     const group = container.current;
-    if (!group) return;
+    if (!group) {
+      return;
+    }
     const observer = new ResizeObserver(() => {
-      if (flight.current?.running) return;
+      if (flight.current?.running) {
+        return;
+      }
       const to = measure();
-      if (!to) return;
+      if (!to) {
+        return;
+      }
       at.current = to;
       place(to.x, to.y);
     });
@@ -594,8 +618,9 @@ function Choice({
   const index = useContext(ItemIndex);
   const own = useId();
   let id = controlId ?? `${group.idPrefix}-${own}`;
-  if (controlId === undefined && index !== null)
+  if (controlId === undefined && index !== null) {
     id = index === 0 ? group.idPrefix : `${group.idPrefix}-${index + 1}`;
+  }
   return (
     <>
       <ChoiceRoot
@@ -739,7 +764,9 @@ export function ChoiceLabel({ className = "", ...props }: ComponentPropsWithRef<
   useLayoutEffect(() => {
     labels.set(answer.value, words);
     return () => {
-      if (labels.get(answer.value) === words) labels.delete(answer.value);
+      if (labels.get(answer.value) === words) {
+        labels.delete(answer.value);
+      }
     };
   });
   return (
@@ -755,7 +782,9 @@ export function ChoiceLabel({ className = "", ...props }: ComponentPropsWithRef<
 /** An answer's hint, beneath its label. It renders nothing without content. */
 export function ChoiceHint({ className = "", children, ...props }: ComponentPropsWithRef<"div">) {
   const answer = useAnswer();
-  if (!present(children)) return null;
+  if (!present(children)) {
+    return null;
+  }
   return (
     <div
       {...props}

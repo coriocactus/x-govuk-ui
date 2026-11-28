@@ -28,7 +28,9 @@ function NotesButton() {
     <SidePanelTrigger
       render={<Button variant="secondary" size="small" />}
       onClick={(event) => {
-        if (!beside) return;
+        if (!beside) {
+          return;
+        }
         event.preventDefault();
         notes.close();
       }}

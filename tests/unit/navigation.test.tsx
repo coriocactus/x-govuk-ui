@@ -47,7 +47,9 @@ test("page structure and navigation follow GOV.UK's markup", () => {
   expect(pagesAround(4, 10)).toEqual([1, 2, 3, 4, 5, null, 10]);
   expect(pagesAround(8, 10)).toEqual([1, null, 6, 7, 8, 9, 10]);
   // From seven pages up, there are always seven slots, so the pagination keeps its width.
-  for (let page = 1; page <= 30; page++) expect(pagesAround(page, 30)).toHaveLength(7);
+  for (let page = 1; page <= 30; page++) {
+    expect(pagesAround(page, 30)).toHaveLength(7);
+  }
   const pagination = renderToStaticMarkup(
     <Pagination page={2} pageCount={3} href={(page) => `?page=${page}`} />,
   );

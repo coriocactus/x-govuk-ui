@@ -110,7 +110,9 @@ export function Pagination({
   const [fit, setFit] = useState<Fit>("words");
   useLayoutEffect(() => {
     const nav = root.current;
-    if (block || !nav) return;
+    if (block || !nav) {
+      return;
+    }
     const measure = () => {
       const words = Array.from(
         nav.querySelectorAll<HTMLElement>(".x-govuk-ui-pagination-measure > *"),
@@ -123,15 +125,21 @@ export function Pagination({
         arrows: links + 7 * SLOT,
       };
       const room = nav.clientWidth;
-      if (room >= needs.words) setFit("words");
-      else if (room >= needs.arrows) setFit("arrows");
-      else setFit("few");
+      if (room >= needs.words) {
+        setFit("words");
+      } else if (room >= needs.arrows) {
+        setFit("arrows");
+      } else {
+        setFit("few");
+      }
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(nav);
     const measurer = nav.querySelector(".x-govuk-ui-pagination-measure");
-    if (measurer) observer.observe(measurer);
+    if (measurer) {
+      observer.observe(measurer);
+    }
     return () => observer.disconnect();
   }, [block]);
   const filled = useRef<GlideBox>(null);

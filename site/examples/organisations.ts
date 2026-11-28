@@ -346,7 +346,9 @@ export const organisations: readonly TreeNode[] = (() => {
   // The children of the last organisation at each depth, so an indented line joins its parent.
   const levels: TreeNode[][] = [top];
   for (const line of listed.split("\n")) {
-    if (!line.trim()) continue;
+    if (!line.trim()) {
+      continue;
+    }
     const depth = (line.length - line.trimStart().length) / 2;
     const [value = "", label = "", description] = line.trim().split(" | ");
     const children: TreeNode[] = [];

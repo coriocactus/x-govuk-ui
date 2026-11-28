@@ -61,7 +61,9 @@ export type DialogTriggerProps = Omit<ButtonProps, "render"> & {
  * give an element as `render`.
  */
 export function DialogTrigger({ variant = "secondary", render, ...props }: DialogTriggerProps) {
-  if (render) return <Primitive.Trigger {...withoutButtonLook(props)} render={render} />;
+  if (render) {
+    return <Primitive.Trigger {...withoutButtonLook(props)} render={render} />;
+  }
   return <Primitive.Trigger render={<Button variant={variant} {...props} />} />;
 }
 

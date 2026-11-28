@@ -12,7 +12,9 @@ const prepared = new Map<string, Prepared>();
 let ruler: CanvasRenderingContext2D | null = null;
 function measure(text: string, font: string) {
   ruler ??= document.createElement("canvas").getContext("2d");
-  if (!ruler) return 0;
+  if (!ruler) {
+    return 0;
+  }
   ruler.font = font;
   return ruler.measureText(text).width;
 }
@@ -21,7 +23,9 @@ function measure(text: string, font: string) {
 function useFontsLoaded() {
   const [loaded, setLoaded] = useState(0);
   useEffect(() => {
-    if (typeof document === "undefined" || !document.fonts) return;
+    if (typeof document === "undefined" || !document.fonts) {
+      return;
+    }
     const again = () => {
       // Widths measured before a web font loads are the fallback font's.
       clearCache();
@@ -70,10 +74,14 @@ export function useShrinkWrap(
     const container = settings.current.container
       ? settings.current.container()
       : node?.parentElement;
-    if (!node || !container) return;
+    if (!node || !container) {
+      return;
+    }
     const text = node.textContent ?? "";
     measured.current = text;
-    if (node.children.length > 0 || !text.trim()) return setWidth(null);
+    if (node.children.length > 0 || !text.trim()) {
+      return setWidth(null);
+    }
     const style = getComputedStyle(node);
     const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     const sides =
@@ -86,9 +94,13 @@ export function useShrinkWrap(
     const room = container.clientWidth;
     const share = settings.current.share;
     let cap: number;
-    if (share !== undefined) cap = room * share;
-    else if (style.maxWidth.endsWith("%")) cap = (room * Number.parseFloat(style.maxWidth)) / 100;
-    else cap = Number.parseFloat(style.maxWidth) || room;
+    if (share !== undefined) {
+      cap = room * share;
+    } else if (style.maxWidth.endsWith("%")) {
+      cap = (room * Number.parseFloat(style.maxWidth)) / 100;
+    } else {
+      cap = Number.parseFloat(style.maxWidth) || room;
+    }
     const most = Math.floor(Math.min(room, cap) - sides);
     const key = `${font}|${text}`;
     let lines = prepared.get(key);
@@ -102,12 +114,15 @@ export function useShrinkWrap(
     const { segments } = lines;
     walkLineRanges(lines, most, (line) => {
       let hanging = 0;
-      if (line.end.graphemeIndex === 0)
+      if (line.end.graphemeIndex === 0) {
         for (let at = line.end.segmentIndex - 1; at >= line.start.segmentIndex; at--) {
           const segment = segments[at] ?? "";
-          if (!/^\s+$/u.test(segment)) break;
+          if (!/^\s+$/u.test(segment)) {
+            break;
+          }
           hanging += measure(segment, font);
         }
+      }
       widest = Math.max(widest, line.width - hanging);
     });
     // Rounded up, and never past the widest allowed, so the browser breaks the lines the same way.
@@ -118,7 +133,9 @@ export function useShrinkWrap(
   // After a render that changed the text, the text is measured again. Reading the text alone
   // costs no layout, so other renders cost nothing.
   useLayoutEffect(() => {
-    if (enabled && element.current?.textContent !== measured.current) fit.current();
+    if (enabled && element.current?.textContent !== measured.current) {
+      fit.current();
+    }
   });
 
   // The container's width is observed once, and the fonts arriving trigger a new measurement.
@@ -128,7 +145,9 @@ export function useShrinkWrap(
     const container = settings.current.container
       ? settings.current.container()
       : node?.parentElement;
-    if (!enabled || !container) return;
+    if (!enabled || !container) {
+      return;
+    }
     fit.current();
     const observer = new ResizeObserver(() => fit.current());
     observer.observe(container);

@@ -63,7 +63,9 @@ export const whenAbove0 = (prop: string): Need => ({
 
 /** Whether the current settings meet a need. */
 export function met(need: Need, args: Record<string, unknown>) {
-  if (!("prop" in need)) return need.test(args);
+  if (!("prop" in need)) {
+    return need.test(args);
+  }
   const value = args[need.prop];
   return "is" in need ? need.is.includes(value as string) : need.test(value);
 }

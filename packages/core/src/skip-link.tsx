@@ -39,7 +39,9 @@ export function SkipLink({
       className={`x-govuk-ui-skip-link ${className}`.trim()}
       onClick={chain(onClick, (event) => {
         const target = href.startsWith("#") ? document.getElementById(href.slice(1)) : null;
-        if (!target) return;
+        if (!target) {
+          return;
+        }
         event.preventDefault();
         // The content takes focus for as long as it has it, without becoming a Tab stop.
         if (!target.hasAttribute("tabindex")) {

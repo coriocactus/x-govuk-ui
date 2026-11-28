@@ -176,8 +176,9 @@ test("the Editor's suggestions are composed from parts, and wait for a selection
 test("a suggestion is fitted into the text word by word, so the words it keeps stay as they are", () => {
   const apply = (before: string, after: string) => {
     let text = before;
-    for (const edit of textEdits(before, after).reverse())
+    for (const edit of textEdits(before, after).reverse()) {
       text = text.slice(0, edit.from) + edit.text + text.slice(edit.to);
+    }
     return text;
   };
   const before = "In order to process the claim, please provide the evidence by Friday.";

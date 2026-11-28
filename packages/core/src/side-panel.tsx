@@ -102,7 +102,9 @@ const SidePanelWidthContext = createContext<SidePanelWidth>({
 
 function useSidePanelContext() {
   const context = useContext(SidePanelContext);
-  if (!context) throw new Error("A Side panel's parts belong inside a SidePanelProvider.");
+  if (!context) {
+    throw new Error("A Side panel's parts belong inside a SidePanelProvider.");
+  }
   return context;
 }
 
@@ -184,7 +186,9 @@ export function SidePanelProvider({
   // Every change is reported. Only a change beside the work is kept, as users' preference there.
   const change = useCallback(
     (next: boolean, keep: boolean) => {
-      if (givenOpen === undefined && keep) setOwnOpen(next);
+      if (givenOpen === undefined && keep) {
+        setOwnOpen(next);
+      }
       onOpenChange?.(next);
     },
     [givenOpen, setOwnOpen, onOpenChange],
@@ -209,7 +213,9 @@ export function SidePanelProvider({
     setRoomWas(beside);
     setSheetOpen(false);
   }
-  if (sheetOpen && givenOpen === false) setSheetOpen(false);
+  if (sheetOpen && givenOpen === false) {
+    setSheetOpen(false);
+  }
   const trigger = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLElement | null>(null);
   const layout = useRef<HTMLDivElement | null>(null);
@@ -228,7 +234,9 @@ export function SidePanelProvider({
     setOpened((count) => count + 1);
   }, [beside, change]);
   useEffect(() => {
-    if (opened === 0) return;
+    if (opened === 0) {
+      return;
+    }
     (firstFocus.current?.() ?? panel.current)?.focus({ preventScroll: true });
   }, [opened]);
   // Focus goes back once the close is in the page, with anything that closed with it, such as a
@@ -243,7 +251,9 @@ export function SidePanelProvider({
     setClosed((count) => count + 1);
   }, [beside, change]);
   useEffect(() => {
-    if (closed === 0) return;
+    if (closed === 0) {
+      return;
+    }
     // A trigger can stay in the page but go from view, such as one in a Selection bar that
     // closed with the selection, and a hidden element takes no focus.
     const used = trigger.current;
@@ -302,7 +312,9 @@ export function SidePanelLayout({ className = "", style, ref, ...props }: SidePa
   // beside the work for a frame. The observer's first report comes after the paint.
   useLayoutEffect(() => {
     const element = layout.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     const measure = () => setBeside(element.clientWidth >= besideFrom);
     measure();
     const observer = new ResizeObserver(measure);
@@ -362,7 +374,7 @@ export function SidePanel({
   // The width is the panel's own, so a drag restyles the panel alone, not the work beside it.
   const width = { "--x-govuk-ui-side-panel-width": `${sizes.width}px` } as CSSProperties;
   const element = useMergedRef(panel.panel, ref);
-  if (!panel.beside)
+  if (!panel.beside) {
     return (
       <SidePanelNameContext value={label}>
         <Sheet side="right" open={panel.sheetOpen} onOpenChange={panel.setSheetOpen}>
@@ -381,6 +393,7 @@ export function SidePanel({
         </Sheet>
       </SidePanelNameContext>
     );
+  }
   return (
     <SidePanelNameContext value={label}>
       <ResizableHandle
@@ -489,7 +502,9 @@ export function SidePanelTrigger({ render, onClick, ref, ...props }: SidePanelTr
   // that comes back as the panel closes is found.
   const register = useCallback(
     (element: HTMLButtonElement | null) => {
-      if (element) trigger.current = element;
+      if (element) {
+        trigger.current = element;
+      }
     },
     [trigger],
   );

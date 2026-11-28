@@ -1180,6 +1180,14 @@ test("closing punctuation chooses the prompt's highlighted suggestion, and follo
   await page.keyboard.press("Enter");
   await expect(team).toHaveCount(0);
   await caretAtEnd(document, "p");
+  // A trigger opens the menu after an opening bracket too, but not after one inside a word. The
+  // space typed next would choose if it had.
+  await page.keyboard.type(" (@Bon");
+  await expect(team.getByRole("option")).toHaveText(["Bonar Law caseworker"]);
+  await page.keyboard.type(")");
+  await expect(team).toHaveCount(0);
+  await page.keyboard.type(" see(@Bon");
+  await expect(written).toHaveValue(/ see\(@Bon<\/p>$/u);
   // Punctuation pressed with Control is a shortcut, which chooses nothing. AltGr, which Windows
   // reports as Control and Alt, types punctuation, which chooses. WebKit drops AltGr from an event
   // made by a script.
@@ -1226,7 +1234,7 @@ test("closing punctuation chooses the prompt's highlighted suggestion, and follo
   await typeAndComma("Nev");
   await expect(team).toHaveCount(0);
   await expect(written).toHaveValue(
-    `<p>Ask ${mention("law", "Bonar Law")}. ${mention("baldwin", "Stanley Baldwin")}'s turn ${mention("chamberlain", "Neville Chamberlain")}’s ${mention("macdonald", "Ramsay MacDonald")}: :thu: :) ${mention("chamberlain", "Neville Chamberlain")}, ${mention("baldwin", "Stanley Baldwin")}'s turn ${mention("law", "Bonar Law")}; @Pitt, ${mention("macdonald", "Ramsay MacDonald")}, ${mention("chamberlain", "Neville Chamberlain")},</p>`,
+    `<p>Ask ${mention("law", "Bonar Law")}. ${mention("baldwin", "Stanley Baldwin")}'s turn ${mention("chamberlain", "Neville Chamberlain")}’s ${mention("macdonald", "Ramsay MacDonald")}: :thu: :) ${mention("chamberlain", "Neville Chamberlain")}, ${mention("baldwin", "Stanley Baldwin")}'s turn (${mention("law", "Bonar Law")}) see(@Bon ${mention("law", "Bonar Law")}; @Pitt, ${mention("macdonald", "Ramsay MacDonald")}, ${mention("chamberlain", "Neville Chamberlain")},</p>`,
   );
 });
 

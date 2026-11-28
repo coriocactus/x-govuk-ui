@@ -261,7 +261,8 @@ export type EditorPromptProps = Omit<ComponentPropsWithRef<"div">, "children"> &
   spaceInSearch?: boolean;
   /**
    * What must come before the trigger for it to open the prompt, as a regular expression. By
-   * default, the start of a line or a space.
+   * default, the start of a line or a space, then an opening bracket if there is one, as in
+   * "(@Bonar Law)".
    */
   onlyAt?: string;
   /**
@@ -386,13 +387,14 @@ function $queryAt(trigger: string, spaces: boolean) {
 
 /**
  * A prompt, such as for mentions or commands, after Lexxy's. Typing its trigger at the start of a
- * line or after a space opens a menu of suggestions at the caret, which typing filters. Up and Down
- * move through them. Enter, Tab or Space chooses one. Closing punctuation, such as a comma, a full
- * stop or an apostrophe, also chooses one, and is typed straight after it. It searches on instead
- * where it continues a suggestion, and the prompt's own trigger starts a new search. Straight after
- * the trigger, punctuation other than a comma closes the menu, so an emoticon such as :) stays as
- * typed. Escape closes the menu. Focus stays in the document throughout, and screen readers hear
- * the highlighted suggestion. The suggestions come from `items`, or from a service's `search`.
+ * line or after a space, or after an opening bracket there, opens a menu of suggestions at the
+ * caret, which typing filters. Up and Down move through them. Enter, Tab or Space chooses one.
+ * Closing punctuation, such as a comma, a full stop or an apostrophe, also chooses one, and is
+ * typed straight after it. It searches on instead where it continues a suggestion, and the prompt's
+ * own trigger starts a new search. Straight after the trigger, punctuation other than a comma
+ * closes the menu, so an emoticon such as :) stays as typed. Escape closes the menu. Focus stays in
+ * the document throughout, and screen readers hear the highlighted suggestion. The suggestions come
+ * from `items`, or from a service's `search`.
  */
 export function EditorPrompt({
   trigger,
@@ -401,7 +403,7 @@ export function EditorPrompt({
   search,
   insert = "mention",
   spaceInSearch = false,
-  onlyAt = "^|[ \\n]",
+  onlyAt = "(?:^|[ \\n])\\(?",
   placement = "auto",
   emptyMessage,
   label,

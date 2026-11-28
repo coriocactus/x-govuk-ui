@@ -11,6 +11,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 ### Changed
 
 - Changed the Editor to build its Lexical editor from Lexical's extensions, as Lexical 0.52 deprecates `LexicalComposer`. The component that a node of yours from `nodes` draws now renders inside the Editor, where `useEditor` works, but outside its bound Field, whose hooks no longer reach it. Through `editorRef`, `INSERT_HORIZONTAL_RULE_COMMAND` now inserts a divider, and Undo turns off once `CLEAR_EDITOR_COMMAND` empties the history.
+- Changed EditorPrompt's default `onlyAt` to `(?:^|[ \n])\(?`, as in Lexxy, so a trigger typed after an opening bracket opens the menu, as in "(@Bonar Law)". The bracket must still be at the start of a line or after a space. Set `onlyAt` to `^|[ \n]` to leave the bracket out.
 
 ### Fixed
 

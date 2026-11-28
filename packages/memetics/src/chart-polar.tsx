@@ -6,7 +6,6 @@
  * @internal
  */
 import {
-  Cell,
   LabelList,
   PolarAngleAxis,
   PolarGrid,
@@ -15,6 +14,8 @@ import {
   RadarChart,
   RadialBar,
   RadialBarChart,
+  type RadialBarSectorProps,
+  Sector,
 } from "recharts";
 import {
   CENTRE,
@@ -133,11 +134,11 @@ export function RadialPlot({ chart }: { chart: ChartContext }) {
         name={each?.label}
         background={{ className: "x-govuk-ui-chart-track" }}
         cornerRadius={4}
+        shape={(sector: RadialBarSectorProps) => (
+          <Sector {...sector} fill={colour(rings[sector.index][ROW])} />
+        )}
         {...chart.animation}
       >
-        {rings.map((ring) => (
-          <Cell key={ring[ROW]} fill={colour(ring[ROW])} />
-        ))}
         {chart.direct && (
           <LabelList
             dataKey={each?.key ?? ""}

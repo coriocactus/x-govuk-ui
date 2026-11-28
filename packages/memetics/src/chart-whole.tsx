@@ -5,7 +5,15 @@
  * left at each step.
  * @internal
  */
-import { Cell, Funnel, FunnelChart, LabelList, Pie, PieChart } from "recharts";
+import {
+  Funnel,
+  FunnelChart,
+  LabelList,
+  Pie,
+  PieChart,
+  type PieSectorShapeProps,
+  Sector,
+} from "recharts";
 import {
   type ChartContext,
   type ChartDatum,
@@ -138,13 +146,9 @@ export function PiePlot({ chart }: { chart: ChartContext }) {
         strokeWidth={donut ? 0 : 1.5}
         label={chart.direct ? sectorLabel : false}
         labelLine={chart.direct ? { className: "x-govuk-ui-chart-label-line" } : false}
+        shape={(sector: PieSectorShapeProps) => <Sector {...sector} fill={colour(sector.index)} />}
         {...chart.animation}
-      >
-        {chart.data.map((_, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: A sector has only its place, as two may share a name.
-          <Cell key={index} fill={colour(index)} />
-        ))}
-      </Pie>
+      />
     </PieChart>
   );
 }
@@ -185,13 +189,10 @@ export function FunnelPlot({ chart }: { chart: ChartContext }) {
         animationDuration={animation.animationDuration}
         onAnimationEnd={animation.onAnimationEnd}
         lastShapeType="rectangle"
+        fill={colour(0)}
         stroke="var(--x-govuk-ui-paper)"
         strokeWidth={2}
       >
-        {chart.data.map((_, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: A stage has only its place, as two may share a name.
-          <Cell key={index} fill={colour(0)} />
-        ))}
         <LabelList
           dataKey={chart.category}
           content={<FunnelLabel labelOf={(index) => stageLabel(chart, chart.data[index])} />}

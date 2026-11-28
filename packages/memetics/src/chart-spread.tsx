@@ -9,10 +9,11 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   LabelList,
   Scatter,
   ScatterChart,
+  type ScatterShapeProps,
+  Symbols,
   XAxis,
   YAxis,
   ZAxis,
@@ -267,16 +268,18 @@ export function BeeswarmPlot({ chart }: { chart: ChartContext }) {
             fill={highlight === undefined ? chart.colourOf(each) : muted}
             stroke="var(--x-govuk-ui-paper)"
             strokeWidth={1}
+            shape={
+              highlight === undefined
+                ? undefined
+                : (dot: ScatterShapeProps) => (
+                    <Symbols
+                      {...dot}
+                      fill={String(points[dot.index][category]) === highlight ? colour(0) : muted}
+                    />
+                  )
+            }
             {...chart.animation}
           >
-            {highlight !== undefined &&
-              points.map((point, index) => (
-                <Cell
-                  // biome-ignore lint/suspicious/noArrayIndexKey: A dot has only its place, as two may share a name.
-                  key={index}
-                  fill={String(point[category]) === highlight ? colour(0) : muted}
-                />
-              ))}
             {highlight !== undefined && (
               <LabelList dataKey={category} content={<PointLabel only={highlight} />} />
             )}

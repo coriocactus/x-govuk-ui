@@ -1,5 +1,4 @@
 import {
-  $insertDataTransferForRichText,
   caretFromPoint,
   type ExportMimeTypeConfig,
   type ImportMimeTypeConfig,
@@ -155,9 +154,10 @@ function $insertHtml(doc: Document, selection: BaseSelection | null) {
  * Pasting, after Lexxy's. Into code, anything goes in as plain text. A web address alone goes in as
  * a link, or as the link of the selected words. Plain text is read as Markdown, unless it is only a
  * paragraph. Plain text that goes in as text takes the formatting and colours at the caret, as
- * typed text does. Markdown and HTML keep only their own formatting. HTML from another page or from
- * Word is cleaned up first. Files go in as attachments. A drop from outside the editor goes in as a
- * paste of the same data does. Without `multiLine`, text goes in on one line.
+ * typed text does, and keeps its line breaks, with a new paragraph after each blank line. Markdown
+ * and HTML keep only their own formatting. HTML from another page or from Word is cleaned up first.
+ * Files go in as attachments. A drop from outside the editor goes in as a paste of the same data
+ * does. Without `multiLine`, text goes in on one line.
  */
 export function registerClipboard(editor: LexicalEditor, options: ClipboardOptions) {
   const lines = (text: string) => (options.multiLine ? text : oneLine(text));
@@ -216,16 +216,19 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
         const selection = $getSelection();
         const format = $isRangeSelection(selection) ? selection.format : 0;
         const style = $isRangeSelection(selection) ? selection.style : "";
-        const paragraph = $createParagraphNode();
-        for (const [index, line] of lines(text)
-          .split(/\r\n|\r|\n/u)
-          .entries()) {
-          if (index > 0) {
-            paragraph.append($createLineBreakNode());
+        const paragraphs = plainParagraphs(lines(text)).map((paragraph) => {
+          const block = $createParagraphNode();
+          for (const [index, line] of paragraph.entries()) {
+            if (index > 0) {
+              block.append($createLineBreakNode());
+            }
+            block.append($createTextNode(line).setFormat(format).setStyle(style));
           }
-          paragraph.append($createTextNode(line).setFormat(format).setStyle(style));
+          return block;
+        });
+        if (!($isRangeSelection(selection) && $insertBesideNestedBlock(selection, paragraphs))) {
+          $insertAtCursor(paragraphs);
         }
-        $insertAtCursor([paragraph]);
       },
       { tag: PASTE_TAG },
     );
@@ -295,13 +298,8 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
       } else if (options.markdown) {
         pasteMarkdown(text);
       } else {
-        // Only the text, as Lexical would read the HTML from VS Code as a code block.
-        const plain = new DataTransfer();
-        plain.setData("text/plain", lines(text));
-        editor.update(
-          () => $insertDataTransferForRichText(plain, $getSelection() as never, editor),
-          { tag: PASTE_TAG },
-        );
+        // As text, as with `markdown` on. Lexical would read VS Code's HTML as a code block.
+        pasteText(text);
       }
       return true;
     }
@@ -455,6 +453,19 @@ function $removeRefusedAttachments(editor: LexicalEditor, nodes: LexicalNode[]) 
     node.remove();
   }
   nodes.splice(0, nodes.length, ...nodes.filter((node) => !refused.has(node)));
+}
+
+/**
+ * Plain text's paragraphs, each as its lines, as Markdown reads plain text. A blank line, or a run of
+ * them, starts a new paragraph, and any other line break stays a line break, where the text broke
+ * its line. Lexical makes a paragraph of each line instead. Text pasted with `markdown` on or off
+ * therefore goes in the same way.
+ */
+function plainParagraphs(text: string) {
+  return text
+    .replace(/\r\n?/gu, "\n")
+    .split(/\n(?:[ \t]*\n)+/u)
+    .map((paragraph) => paragraph.split("\n"));
 }
 
 /**

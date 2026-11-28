@@ -2866,6 +2866,26 @@ test("the editor keeps its toolbar to a row, edits its source, writes Markdown a
   );
 });
 
+test("the editor pastes plain text's line breaks and blank lines alike, with markdown on or off", async ({
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  // A line break stays a line break, and a run of blank lines starts one new paragraph.
+  for (const markdown of [false, true]) {
+    await playground.set("markdown", markdown);
+    await writeSource(frame, "<p>Visit</p>");
+    await caretAtEnd(document, "p");
+    await page.keyboard.type(" ");
+    await paste(document, { "text/plain": "on 4 October\nat 10am\r\n\n\nBring the forms" });
+    await expect(written).toHaveValue("<p>Visit on 4 October<br>at 10am</p><p>Bring the forms</p>");
+  }
+});
+
 test("the editor without multiLine pastes lines, paragraphs and Markdown on one line", async ({
   page,
   frame,

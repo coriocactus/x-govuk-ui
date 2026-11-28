@@ -12,10 +12,12 @@ import {
 import { $getNearestNodeOfType, IS_APPLE, mergeRegister } from "@lexical/utils";
 import {
   $addUpdateTag,
+  $caretFromPoint,
   $createLineBreakNode,
   $createParagraphNode,
   $createRangeSelectionFromDom,
   $findMatchingParent,
+  $getChildCaret,
   $getNearestNodeFromDOMNode,
   $getRoot,
   $getSelection,
@@ -25,8 +27,11 @@ import {
   $isParagraphNode,
   $isRangeSelection,
   $isRootOrShadowRoot,
+  $isSiblingCaret,
   $isTextNode,
+  $normalizeCaret,
   $onUpdate,
+  $setPointFromCaret,
   $setSelection,
   $splitNode,
   CLICK_COMMAND,
@@ -1048,18 +1053,42 @@ export function registerLinkOpener(editor: LexicalEditor, box: () => HTMLElement
  * other attribute. Lexical's own merge also compares `rel`. The Link control sets `rel`, and the
  * value drops it, so Lexical's merge would keep a link read from the value apart from words linked
  * beside it.
+ *
+ * The merge keeps the selection where it was, as Lexical's own merge does. Deleting the words
+ * between two links leaves the caret between them, as an offset in their paragraph. Once the next
+ * link goes, the same offset would put the caret after the joined link.
  */
 export function registerLinkMerging(editor: LexicalEditor) {
   return editor.registerNodeTransform(LinkNode, (link) => {
     const next = link.getNextSibling();
     if (
-      $isLinkNode(next) &&
-      !$isAutoLinkNode(next) &&
-      next.getURL() === link.getURL() &&
-      next.getTitle() === link.getTitle()
+      !$isLinkNode(next) ||
+      $isAutoLinkNode(next) ||
+      next.getURL() !== link.getURL() ||
+      next.getTitle() !== link.getTitle()
     ) {
-      link.append(...next.getChildren());
-      next.remove();
+      return;
+    }
+    const selection = $getSelection();
+    const points = $isRangeSelection(selection) ? [selection.anchor, selection.focus] : [];
+    // A point between the links goes to the start of the next link's words, where the two links'
+    // words meet. Each point is held as a caret, which names the node beside it, and as that caret
+    // turned round, which names the node on its other side. A caret can name the next link itself,
+    // such as before a mention that starts it. When that link goes, the other caret still finds
+    // the point.
+    const meeting = $normalizeCaret($getChildCaret(next, "next"));
+    const held = points.map((point) => {
+      const caret = $caretFromPoint(point, "next");
+      const kept = $isSiblingCaret(caret) && caret.origin.is(link) ? meeting : caret;
+      return [kept, kept.getFlipped()];
+    });
+    link.append(...next.getChildren());
+    next.remove();
+    for (const [index, point] of points.entries()) {
+      const caret = held[index]?.find((each) => each.origin.isAttached());
+      if (caret) {
+        $setPointFromCaret(point, $normalizeCaret(caret));
+      }
     }
   });
 }

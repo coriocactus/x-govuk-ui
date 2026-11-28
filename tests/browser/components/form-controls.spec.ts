@@ -400,6 +400,78 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
   }
 });
 
+test("the editor joins links to one address where they meet, and the caret and selection stay put", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const written = frame.locator('input[name="notes"]');
+  const link = (words: string) => `<a href="https://www.gov.uk/visits">${words}</a>`;
+  const apart = `<p>Say ${link("hello")} ${link("there")} today</p>`;
+  const joined = (words: string) => `<p>Say ${link(words)} today</p>`;
+  // Deleting the space between two links joins them. The second link goes, but the caret stays
+  // between their words, so what is typed next goes there, inside the link.
+  await writeSource(frame, apart);
+  await selectText(document, "a", 0, 0, 1);
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type("-");
+  await expect(written).toHaveValue(joined("hello-there"));
+  await writeSource(frame, apart);
+  await selectText(document, "a", 5, 5);
+  await page.keyboard.press("Delete");
+  await page.keyboard.type("-");
+  await expect(written).toHaveValue(joined("hello-there"));
+  // Undo parts them again, and Redo joins them, with the caret still between their words.
+  await writeSource(frame, apart);
+  await selectText(document, "a", 0, 0, 1);
+  await page.keyboard.press("Backspace");
+  await expect(written).toHaveValue(joined("hellothere"));
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(written).toHaveValue(apart);
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(written).toHaveValue(joined("hellothere"));
+  await page.keyboard.type("-");
+  await expect(written).toHaveValue(joined("hello-there"));
+  // A mention can start the second link, so no word of that link is there to hold the caret. The
+  // caret stays before the mention.
+  const mention = '<span data-mention="person" data-value="law">Bonar Law</span>';
+  await writeSource(frame, `<p>Say ${link("hello")} ${link(mention)} today</p>`);
+  await selectText(document, "a", 5, 5);
+  await page.keyboard.press("Delete");
+  await page.keyboard.type("-");
+  await expect(written).toHaveValue(joined(`hello-${mention}`));
+  // A link pasted before a link to its address joins it, with the caret after the pasted words.
+  await writeSource(frame, `<p>Say ${link("there")} today</p>`);
+  await selectText(document, "a", 0, 0);
+  await paste(document, { "text/html": link("hello"), "text/plain": "hello" });
+  await page.keyboard.type("-");
+  await expect(written).toHaveValue(joined("hello-there"));
+  // A link typed as Markdown at the end of a link to its address joins it, with the caret after
+  // the joined link, where typing goes outside it.
+  await writeSource(frame, `<p>Say ${link("hello")} today</p>`);
+  await selectText(document, "a", 5, 5);
+  await page.keyboard.type("[there](https://www.gov.uk/visits)");
+  await page.keyboard.type("-");
+  await expect(written).toHaveValue(`<p>Say ${link("hellothere")}- today</p>`);
+  // Words in the middle of a link, unlinked and linked again to its address, join both its parts,
+  // and stay selected.
+  await writeSource(frame, joined("hello to all"));
+  await selectText(document, "a", 6, 8);
+  await toolbar.getByRole("button", { name: "Link", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Unlink" }).click();
+  await expect(written).toHaveValue(`<p>Say ${link("hello ")}to${link(" all")} today</p>`);
+  await toolbar.getByRole("button", { name: "Link", exact: true }).click();
+  await page.getByRole("textbox", { name: "Web address" }).fill("www.gov.uk/visits");
+  await page.keyboard.press("Enter");
+  await expect(written).toHaveValue(joined("hello to all"));
+  await expect(document).toBeFocused();
+  await page.keyboard.type("two");
+  await expect(written).toHaveValue(joined("hello two all"));
+});
+
 test("the editor holds tables, code coloured by its syntax and dividers, each with its own keys", async ({
   page,
   frame,

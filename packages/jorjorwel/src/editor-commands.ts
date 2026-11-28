@@ -65,6 +65,8 @@ import {
   $normalizeCaret,
   $normalizeSelection__EXPERIMENTAL as $normalizeSelection,
   $rewindSiblingCaret,
+  $setPointFromCaret,
+  $setSelection,
   $setSelectionFromCaretRange,
   $splitAtPointCaretNext,
   $splitNode,
@@ -686,6 +688,25 @@ function $consecutive(blocks: ElementNode[]) {
   return groups;
 }
 
+/**
+ * Runs a command on the selected lines, then puts back the caret or selection that users had.
+ * `$expandSelectionToLines` selects the whole lines for the command. They would stay selected, and
+ * the next key would replace them. Each end is held as a caret beside a node, so it follows the
+ * node wherever the command moves it. If the command removes the node beside either end, such as a
+ * line break it splits the lines at, the selection stays where the command left it.
+ */
+function $keepSelection(selection: RangeSelection, command: () => void) {
+  const kept = selection.clone();
+  const anchor = $caretFromPoint(kept.anchor, "next");
+  const focus = $caretFromPoint(kept.focus, "next");
+  command();
+  if (anchor.origin.isAttached() && focus.origin.isAttached()) {
+    $setPointFromCaret(kept.anchor, anchor);
+    $setPointFromCaret(kept.focus, focus);
+    $setSelection(kept);
+  }
+}
+
 // The commands.
 
 export function $setParagraph() {
@@ -693,8 +714,10 @@ export function $setParagraph() {
   if (!$isRangeSelection(selection)) {
     return;
   }
-  $expandSelectionToLines(selection, (node) => $getNearestBlockElementAncestorOrThrow(node));
-  $setBlocksType(selection, () => $createParagraphNode());
+  $keepSelection(selection, () => {
+    $expandSelectionToLines(selection, (node) => $getNearestBlockElementAncestorOrThrow(node));
+    $setBlocksType(selection, () => $createParagraphNode());
+  });
 }
 
 export function $setHeading(tag: HeadingTagType) {
@@ -702,8 +725,10 @@ export function $setHeading(tag: HeadingTagType) {
   if (!$isRangeSelection(selection)) {
     return;
   }
-  $expandSelectionToLines(selection);
-  $setBlocksType(selection, () => $createHeadingNode(tag));
+  $keepSelection(selection, () => {
+    $expandSelectionToLines(selection);
+    $setBlocksType(selection, () => $createHeadingNode(tag));
+  });
 }
 
 /** Removes the selection's formatting, including marks, colours, links, quotations and headings. */
@@ -742,15 +767,17 @@ export function $toggleQuote() {
   for (const node of top.filter($isQuoteNode)) {
     $unwrap(node);
   }
-  $splitListsAroundSelection(selection);
-  $expandSelectionToLines(selection);
-  // Each run of blocks between dividers or attachments has a quotation of its own, so a divider
-  // stays where it was.
-  for (const run of $consecutive($topLevelIn(selection))) {
-    const quote = $createQuoteNode();
-    run[0]?.insertBefore(quote);
-    quote.append(...run);
-  }
+  $keepSelection(selection, () => {
+    $splitListsAroundSelection(selection);
+    $expandSelectionToLines(selection);
+    // Each run of blocks between dividers or attachments has a quotation of its own, so a divider
+    // stays where it was.
+    for (const run of $consecutive($topLevelIn(selection))) {
+      const quote = $createQuoteNode();
+      run[0]?.insertBefore(quote);
+      quote.append(...run);
+    }
+  });
 }
 
 /**
@@ -986,14 +1013,16 @@ export function $toggleList(editor: LexicalEditor, type: ListType) {
     }
     return;
   }
-  if (!$getNearestNodeOfType(anchor, ListItemNode)) {
-    $expandSelectionToLines(selection);
-    const current = $getSelection();
-    if ($isRangeSelection(current)) {
-      $splitParagraphsAtLineBreaks(current);
+  $keepSelection(selection, () => {
+    if (!$getNearestNodeOfType(anchor, ListItemNode)) {
+      $expandSelectionToLines(selection);
+      const current = $getSelection();
+      if ($isRangeSelection(current)) {
+        $splitParagraphsAtLineBreaks(current);
+      }
     }
-  }
-  editor.dispatchCommand(listCommands[type], undefined);
+    editor.dispatchCommand(listCommands[type], undefined);
+  });
 }
 
 function $quotedBlocks(selection: RangeSelection) {

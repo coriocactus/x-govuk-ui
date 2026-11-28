@@ -313,7 +313,9 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
     "aria-pressed",
     "true",
   );
-  // Markdown closed around words as it is typed formats them.
+  // Markdown closed around words as it is typed formats them. It is typed after the list, because a
+  // line after the quotation would carry on the bold of its last words.
+  await caretAtEnd(document, "li", 2);
   await page.keyboard.press("Enter");
   await page.keyboard.press("Enter");
   await page.keyboard.type("Say **this** and `that` ");
@@ -901,6 +903,41 @@ test("the editor makes only the new line a block after a trailing Shift Enter, n
   await toolbar.getByRole("button", { name: "Source" }).click();
   await toolbar.getByRole("button", { name: "Source" }).click();
   await expect(written).toHaveValue("<p>Hello<br><br></p>");
+});
+
+test("the editor's block controls leave the caret and the selection where they were", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const written = frame.locator('input[name="notes"]');
+  const numbered = toolbar.getByRole("button", { name: "Numbered list" });
+  // A quotation made with the caret in the middle of a line leaves the caret there. A list made
+  // from selected words leaves them selected, so typing replaces only them.
+  await selectText(document, "p", 9, 9, 1);
+  await toolbar.getByRole("button", { name: "Quotation" }).click();
+  await expect(document).toBeFocused();
+  await page.keyboard.type("now ");
+  await expect(written).toHaveValue(/<blockquote><p>In order now to process/u);
+  await selectText(document, "strong", 0, 9);
+  await numbered.click();
+  await expect(document).toBeFocused();
+  await page.keyboard.type("checked");
+  await expect(written).toHaveValue(/<ol><li>The applicant <strong>checked<\/strong> their/u);
+  // A list turned back into paragraphs, and a heading from the formatting menu, do the same.
+  await numbered.click();
+  await expect(document).toBeFocused();
+  await page.keyboard.type(" and");
+  await expect(written).toHaveValue(/<p>The applicant <strong>checked and<\/strong> their/u);
+  await selectText(document, "h2", 9, 9);
+  await toolbar.getByRole("button", { name: "Text formatting" }).click();
+  await page.getByRole("menuitemradio", { name: "Small heading" }).click();
+  await expect(document).toBeFocused();
+  await page.keyboard.type("the ");
+  await expect(written).toHaveValue(/^<h4>Visit on the 4 October<\/h4>/u);
 });
 
 test("the editor takes images and files: stored as they go in, in a gallery, with captions, descriptions and moves", async ({

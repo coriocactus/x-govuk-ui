@@ -17,7 +17,7 @@ import {
   Spinner,
   Tag,
 } from "x-govuk-ui";
-import { parseHtmlTree, safeAddress } from "../../packages/core/src/html-tree";
+import { parseHtmlTree, safeAddress, safeStyle } from "../../packages/core/src/html-tree";
 
 test("rich text draws the Editor's HTML on the server, with only what a document may hold", () => {
   const html = renderToStaticMarkup(
@@ -92,6 +92,44 @@ test("rich text draws the Editor's HTML on the server, with only what a document
   expect(
     renderToStaticMarkup(<RichText markdown={"## Heading\n\n*italic* and ~~struck~~"} />),
   ).toContain("<h2>Heading</h2>\n<p><em>italic</em> and <del>struck</del></p>");
+});
+
+test("a style keeps colours in any notation that can only be read as one colour", () => {
+  const kept = [
+    "#ca3535",
+    "red",
+    "rgb(202, 53, 53)",
+    "rgb(202 53 53 / 50%)",
+    "hsl(0deg 58% 50%)",
+    "oklch(55% 0.18 25)",
+    "var(--service-brand)",
+    "var(--service-brand, #ca3535)",
+    "color-mix(in oklch, red 40%, white)",
+    "rgb(from red r g b / 50%)",
+  ];
+  for (const colour of kept) {
+    expect(safeStyle(`color: ${colour}; background-color: ${colour}`)).toBe(
+      `color: ${colour}; background-color: ${colour}`,
+    );
+  }
+  // Each of these could end somewhere else to another CSS parser, or load something, or outrank
+  // the page's own rules.
+  const refused = [
+    String.raw`\"`,
+    '"x',
+    "'x'",
+    "red\nblue",
+    "red !important",
+    "rgb(1, 2, 3",
+    "rgb(1, 2, 3))",
+    "var(--x, url(pixel.gif))",
+    "image(red)",
+    "red /* x */",
+  ];
+  for (const colour of refused) {
+    expect(safeStyle(`color: ${colour}`)).toBe("");
+  }
+  expect(safeStyle("color: red; position: fixed; background-image: url(x)")).toBe("color: red");
 });
 
 test("status components carry their roles and are quiet where they should be", () => {

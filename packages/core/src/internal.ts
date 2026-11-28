@@ -10,7 +10,7 @@ export { codeLanguage, codeLanguages, codeTokens } from "./code-tokens";
 export { chain } from "./events";
 export { present } from "./field";
 export { trackHighlight } from "./highlight";
-export { parseHtmlTree, safeAddress, treeText, treeToDom } from "./html-tree";
+export { parseHtmlTree, safeAddress, safeStyle, treeText, treeToDom } from "./html-tree";
 export { useMediaQuery } from "./media-query";
 export { duration } from "./motion";
 export { Orb } from "./orb";

@@ -1537,6 +1537,26 @@ test("the editor reads pasted and written HTML as meant", async ({
       "<table><tbody><tr><td><p>Apples</p></td></tr><tr><td><p>Pears</p></td></tr></tbody></table>",
     ].join(""),
   );
+  // A colour is read only where it can be read as nothing else. Lexical's CSS parser and the
+  // browser end a value in different places after a backslash or a line break, so a value that is
+  // one colour to Lexical can be a background image to the browser. The value applies only colours.
+  const image = "url(https://www.gov.uk/pixel.gif)";
+  await writeSource(
+    frame,
+    `<p><mark style='color: \\"; background-image: ${image}; x: "'>One</mark> <mark style="color: &quot;x&#10;;background-image:${image};&quot;">two</mark> <mark style='color: red"; background-image: ${image}; x: "'>three</mark> <mark style="color: #ca3535; background-color: rgb(244, 215, 215)">four</mark></p>`,
+  );
+  await expect(written).toHaveValue(/four<\/mark><\/p>$/u);
+  const applied = await written.evaluate((input) => {
+    const template = window.document.createElement("template");
+    template.innerHTML = (input as HTMLInputElement).value;
+    return [...template.content.querySelectorAll<HTMLElement>("[style]")].flatMap((element) => [
+      ...element.style,
+    ]);
+  });
+  expect(applied).toEqual(["color", "background-color"]);
+  await expect(written).toHaveValue(
+    '<p>One two three <mark style="color: #ca3535; background-color: rgb(244, 215, 215)">four</mark></p>',
+  );
 });
 
 test("the editor leaves out copied attachments it does not take, and another editor's unfinished uploads", async ({

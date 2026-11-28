@@ -10,7 +10,7 @@ import {
   type TextFormatType,
   TextNode,
 } from "lexical";
-import { codeLanguage } from "x-govuk-ui/internal";
+import { codeLanguage, safeStyle } from "x-govuk-ui/internal";
 
 // Colour, after Lexxy's. Text and its background take the colours the editor offers or permits.
 // They are drawn and written as a mark, and read back from the HTML of this editor and others.
@@ -214,10 +214,13 @@ export const htmlImports: DOMConversionMap = {
 
 /**
  * Reads a mark's colours onto its text, as a highlight with its colours. They are read as the HTML
- * wrote them, because the browser would give a hex back as rgb(). @internal
+ * wrote them, because the browser would give a hex back as rgb(). Only colours that Rich text keeps
+ * are read. Lexical's CSS parser and the browser end a value that has a backslash or a line break
+ * in different places. To the browser, such a colour in the editor's value could be a background
+ * image too. @internal
  */
 export function $applyElementColours(node: TextNode, element: HTMLElement) {
-  const declared = getStyleObjectFromCSS(element.getAttribute("style") ?? "");
+  const declared = getStyleObjectFromCSS(safeStyle(element.getAttribute("style") ?? ""));
   const styles = colourStyle(declared.color, declared["background-color"]);
   if ($hasUpdateTag(PASTE_TAG)) {
     markPasted(node);

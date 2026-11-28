@@ -31,6 +31,7 @@ import {
   TextNode,
 } from "lexical";
 import { Marked, type Token, type TokenizerExtension, type Tokens, type TokensList } from "marked";
+import { safeStyle } from "x-govuk-ui/internal";
 import type { EditorValueFormat } from "./editor-context";
 
 // Reading the value into the document, and writing the document out as the value. The value is
@@ -199,7 +200,8 @@ function cleanHtml(html: string) {
     const style = element.getAttribute("style");
     if (style !== null) {
       // Read as written, so a colour stays the hex it was chosen as, not the browser's rgb() form.
-      const declared = getStyleObjectFromCSS(style);
+      // Only colours that Rich text keeps are kept, as `$applyElementColours` reads them.
+      const declared = getStyleObjectFromCSS(safeStyle(style));
       const kept = keptStyles
         .map((property) => [property, declared[property]] as const)
         .filter(([, value]) => value);

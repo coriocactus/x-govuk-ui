@@ -12,6 +12,10 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 - Changed Form's `onSubmit` to type its event as React's `SubmitEvent<HTMLFormElement>`, the name React's types now give a form's submit event. They mark `FormEvent` as deprecated. A handler that takes a `FormEvent` still type-checks.
 
+### Fixed
+
+- Fixed Rich text dropping colours in notations other than a hex, a name, rgb() and hsl(), such as `var()`, `oklch()`, `color-mix()` or an hsl() with `deg`. A service can give the Editor colours in any of them. Rich text now keeps a colour in any notation that can only be read as one colour: it holds no quote, backslash, `!` or comment, its brackets balance, and it loads nothing.
+
 ## [0.7.0] - 2026-11-13
 
 ### Breaking Changes

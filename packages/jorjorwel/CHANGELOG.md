@@ -43,6 +43,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed a drag across a table's cells in the Editor losing its selection once the button was let go. The click that ends the drag put the caret where the press was. The cells now stay selected.
 - Fixed EditorPrompt's search for a trigger typed in front of a word. The menu offered every suggestion, and Enter replaced the word with the first. It now searches for the word straight away, as it does once the next key is typed.
 - Fixed the Enter that confirms a word typed with an input method in Safari, as in Japanese. It saved and closed an attachment's caption or an image's description, and sent the instruction in EditorAIPrompt. It now only confirms the word.
+- Fixed colours in the HTML an Editor reads that Lexical's CSS parser and the browser read differently, such as a colour with a backslash or a line break in it. The Editor wrote such a colour back into its value unchanged, where the browser could read part of it as another property, such as a `background-image` that loads an address. The Editor now keeps only a colour that can be read as nothing else, as Rich text does. It may be in any notation, such as a hex, `oklch()` or `var()`, but holds no quote, backslash, `!` or comment, and loads nothing.
 
 ## [0.7.0] - 2026-11-13
 

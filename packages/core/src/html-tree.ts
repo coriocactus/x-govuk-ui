@@ -155,21 +155,43 @@ export function safeAddress(value: string, { allow }: { allow?: "image" | "file"
   }
 }
 
-/** Only the colours of a style are kept, and only as plain colour values. */
-function safeStyle(style: string) {
+/** Functions that load a resource or run script, which no colour needs. */
+const resourceFunction =
+  /(?:url|expression|image|image-set|cross-fade|element|paint|src|attr)\s*\(/iu;
+
+/**
+ * A style with only its colours, `color` and `background-color`. A colour may be in any notation,
+ * such as a hex, rgb(), oklch() or var(), so long as it can only be read as one colour. It has no
+ * quote, backslash, line break, `!` or comment, its brackets balance, and it loads nothing. Every
+ * CSS parser therefore ends it where this one does, and none reads another property in it.
+ */
+export function safeStyle(style: string) {
   const kept: string[] = [];
   for (const declaration of style.split(";")) {
     const [property = "", ...rest] = declaration.split(":");
     const name = property.trim().toLowerCase();
     const value = rest.join(":").trim();
-    if (
-      (name === "color" || name === "background-color") &&
-      /^(?:#[0-9a-f]{3,8}|[a-z]+|(?:rgb|hsl)a?\([\d\s.,%/]+\))$/iu.test(value)
-    ) {
+    if ((name === "color" || name === "background-color") && safeColour(value)) {
       kept.push(`${name}: ${value}`);
     }
   }
   return kept.join("; ");
+}
+
+/** Whether a colour's value can only be read as one colour, as `safeStyle` keeps it. */
+function safeColour(value: string) {
+  if (!/^[\w \t#%.,()/+-]+$/u.test(value) || resourceFunction.test(value)) {
+    return false;
+  }
+  let depth = 0;
+  for (const char of value) {
+    if (char === "(") {
+      depth++;
+    } else if (char === ")" && --depth < 0) {
+      return false;
+    }
+  }
+  return depth === 0;
 }
 
 const entities: Record<string, string> = {

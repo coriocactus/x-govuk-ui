@@ -1124,6 +1124,54 @@ test("the editor gives focus back to the document for Escape in a popup that a p
   await expect(written).toHaveValue(/<th><p>Names<\/p><\/th>/u);
 });
 
+test("the editor takes the keys typed straight after a choice in a popup, as the popup closes", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const written = frame.locator('input[name="notes"]');
+  // Each key goes in, though the popup is still fading out as it is typed.
+  await selectText(document, "p", 9, 9, 1);
+  await toolbar.getByRole("button", { name: "Text formatting" }).click();
+  await page.getByRole("menuitemradio", { name: "Medium heading" }).click();
+  await page.keyboard.type("now ");
+  await expect(written).toHaveValue(/<h3>In order now to process/u);
+  await toolbar.getByRole("button", { name: "Text formatting" }).click();
+  await page.keyboard.press("Escape");
+  await page.keyboard.type("and ");
+  await expect(written).toHaveValue(/<h3>In order now and to process/u);
+  await toolbar.getByRole("button", { name: "Colour" }).click();
+  await page
+    .getByRole("group", { name: "Text colour" })
+    .getByRole("button", { name: "Red", exact: true })
+    .click();
+  await page.keyboard.type("so ");
+  await expect(written).toHaveValue(/now and <mark style="color: #ca3535">so <\/mark>to process/u);
+  await selectText(document, "li", 0, 4, 1);
+  await toolbar.getByRole("button", { name: "Link", exact: true }).click();
+  await page.getByRole("textbox", { name: "Web address" }).fill("www.gov.uk/visits");
+  await page.keyboard.press("Enter");
+  // The linked words stay selected, so the caret moves past them first.
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.type("!");
+  await expect(written).toHaveValue(
+    /<li><a href="https:\/\/www\.gov\.uk\/visits">when<\/a>! a decision/u,
+  );
+  await caretAtEnd(document, "li", 1);
+  await toolbar.getByRole("button", { name: "Insert a table" }).click();
+  await page.keyboard.type("Name");
+  await frame
+    .getByRole("toolbar", { name: "Table" })
+    .getByRole("button", { name: "3 rows" })
+    .click();
+  await page.getByRole("menuitem", { name: "Add row after" }).click();
+  await page.keyboard.type("s");
+  await expect(written).toHaveValue(/<th><p>Names<\/p><\/th>/u);
+});
+
 test("the editor gives the caret back where it was after the formatting menu or a colour", async ({
   page,
   frame,

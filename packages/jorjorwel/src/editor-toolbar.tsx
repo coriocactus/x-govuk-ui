@@ -80,7 +80,7 @@ import {
   type EditorControlKind,
   editorToolbarGroups,
 } from "./editor-controls";
-import { finalFocusFor } from "./editor-tools";
+import { escapeFor, finalFocusFor } from "./editor-tools";
 
 /** What a control does, and when it shows pressed or can run. */
 type ControlSpec = {
@@ -739,7 +739,14 @@ function ChoiceButton({
  * The formatting menu, as in Lexxy. It offers normal text and each of the editor's headings, as a
  * single choice, and Clear formatting. Focus goes back to the document once one is chosen.
  */
-function FormatControl({ label, blocked, className, onPointerDown, ...props }: ChoiceControlProps) {
+function FormatControl({
+  label,
+  blocked,
+  className,
+  onPointerDown,
+  onKeyDown,
+  ...props
+}: ChoiceControlProps) {
   const context = useEditorContext("EditorControl");
   const { editor, labels, options } = context;
   const format = useStore(context.format);
@@ -748,9 +755,17 @@ function FormatControl({ label, blocked, className, onPointerDown, ...props }: C
   const run = (command: () => void) => {
     chosen.current = true;
     editor.update(command);
+    focusDocument(editor);
   };
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      onOpenChange={(open) => {
+        if (open) {
+          chosen.current = false;
+        }
+        escapeFor(editor, pressed)(open);
+      }}
+    >
       <Tooltip content={label}>
         <Toolbar.Button
           disabled={blocked}
@@ -767,6 +782,12 @@ function FormatControl({ label, blocked, className, onPointerDown, ...props }: C
                   pressed={format.heading !== null}
                   onPointerDown={chain(onPointerDown, () => {
                     pressed.current = true;
+                  })}
+                  onKeyDown={chain(onKeyDown, (event) => {
+                    // Escape that closes the popup is no way of opening it.
+                    if (event.key !== "Escape") {
+                      pressed.current = false;
+                    }
                   })}
                 />
               }
@@ -809,7 +830,14 @@ function FormatControl({ label, blocked, className, onPointerDown, ...props }: C
  * background, from GOV.UK's palette unless the editor is given others. Choosing a swatch twice
  * removes it again. A last option removes all colour.
  */
-function ColourControl({ label, blocked, className, onPointerDown, ...props }: ChoiceControlProps) {
+function ColourControl({
+  label,
+  blocked,
+  className,
+  onPointerDown,
+  onKeyDown,
+  ...props
+}: ChoiceControlProps) {
   const context = useEditorContext("EditorControl");
   const { editor, labels, options } = context;
   const format = useStore(context.format);
@@ -820,6 +848,7 @@ function ColourControl({ label, blocked, className, onPointerDown, ...props }: C
     editor.update(() => $toggleColours(styles));
     applied.current = true;
     setOpen(false);
+    focusDocument(editor);
   };
   const swatches = (
     legend: string,
@@ -844,7 +873,16 @@ function ColourControl({ label, blocked, className, onPointerDown, ...props }: C
     </fieldset>
   );
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          applied.current = false;
+        }
+        escapeFor(editor, pressed)(next);
+        setOpen(next);
+      }}
+    >
       <Tooltip content={label}>
         <Toolbar.Button
           disabled={blocked}
@@ -860,6 +898,12 @@ function ColourControl({ label, blocked, className, onPointerDown, ...props }: C
                   pressed={format.highlight}
                   onPointerDown={chain(onPointerDown, () => {
                     pressed.current = true;
+                  })}
+                  onKeyDown={chain(onKeyDown, (event) => {
+                    // Escape that closes the popup is no way of opening it.
+                    if (event.key !== "Escape") {
+                      pressed.current = false;
+                    }
                   })}
                   icon={
                     <span
@@ -1000,6 +1044,7 @@ export function LinkPopover() {
     setAddress(context.format.get().href ?? "");
     setInvalid(false);
     fromDocument.current = state.anchor === null || state.pressed;
+    applied.current = false;
   }, [state, context.format]);
   // Mod K opens it from the document.
   useEffect(
@@ -1038,6 +1083,7 @@ export function LinkPopover() {
     editor.update(() => $insertLink(url));
     applied.current = true;
     close();
+    focusDocument(editor);
   };
   // Placed against the control while it is there, or else where the caret was, because a control
   // behind More goes as More closes.
@@ -1049,7 +1095,15 @@ export function LinkPopover() {
     return caret ? { getBoundingClientRect: () => caret } : null;
   };
   return (
-    <Popover.Root open={state.open} onOpenChange={(next) => !next && close()}>
+    <Popover.Root
+      open={state.open}
+      onOpenChange={(next) => {
+        escapeFor(editor, fromDocument)(next);
+        if (!next) {
+          close();
+        }
+      }}
+    >
       <Popover.Portal>
         <Popover.Positioner
           className="x-govuk-ui-floating-positioner"
@@ -1090,6 +1144,7 @@ export function LinkPopover() {
                       editor.update(() => $removeLink());
                       applied.current = true;
                       close();
+                      focusDocument(editor);
                     }}
                   >
                     {labels.linkRemove}

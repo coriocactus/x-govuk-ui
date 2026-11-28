@@ -280,7 +280,13 @@ export function EditorTools({
  * then gives focus back to the document too. The editor restores its own selection, because the
  * browser would put the caret at the document's start. Base UI asks once the popup has finished
  * closing. By then focus is on the page's body, unless the user has moved it elsewhere, such as to
- * another control, where it stays. @internal
+ * another control, where it stays.
+ *
+ * Base UI asks only once the popup has faded out, and the keys typed meanwhile would be lost. A
+ * choice therefore gives focus back to the document at once, and so does Escape, by `escapeFor`.
+ * Focus is given back again here, which changes nothing. The popup's owner sets `done` and
+ * `fromDocument` afresh as the popup opens, because the popup can open again while it fades out,
+ * before Base UI asks. @internal
  */
 export function finalFocusFor(
   editor: LexicalEditor,
@@ -293,12 +299,7 @@ export function finalFocusFor(
     return !active || active === root?.ownerDocument.body || Boolean(root?.contains(active));
   };
   return (closeType: string) => {
-    const back = closeType === "keyboard" && !done.current && !fromDocument?.current;
-    done.current = false;
-    if (fromDocument) {
-      fromDocument.current = false;
-    }
-    if (back) {
+    if (closeType === "keyboard" && !done.current && !fromDocument?.current) {
       return true;
     }
     if (free()) {
@@ -309,6 +310,23 @@ export function finalFocusFor(
       });
     }
     return false;
+  };
+}
+
+/**
+ * Gives focus back to the document as soon as Escape starts to close a popup that the user came to
+ * from the document, as `finalFocusFor` would once the popup has faded out. Call it from the
+ * popup's `onOpenChange`, which Base UI calls inside the key's own event, wherever focus was then.
+ * @internal
+ */
+export function escapeFor(editor: LexicalEditor, fromDocument: { current: boolean }) {
+  return (open: boolean) => {
+    // Base UI passes the core DropdownMenu no event, so the event is read as Lexical reads it.
+    const event = editor.getRootElement()?.ownerDocument.defaultView?.event;
+    const escaped = event?.type === "keydown" && (event as KeyboardEvent).key === "Escape";
+    if (!open && escaped && fromDocument.current) {
+      focusDocument(editor);
+    }
   };
 }
 
@@ -407,6 +425,7 @@ export function EditorTableTools(props: EditorToolPartProps) {
   // Whether the menu closed as an item was chosen, so focus goes back to the document.
   const chosen = useRef(false);
   const pressed = useRef(false);
+  const closing = escapeFor(editor, pressed);
   const shown = Boolean(place && anchor && !anchor.hidden && !disabled && !readOnly);
 
   // The cells the tool under the pointer acts on are tinted, to show what it will do.
@@ -469,6 +488,7 @@ export function EditorTableTools(props: EditorToolPartProps) {
   const choose = (command: () => void) => {
     chosen.current = true;
     act(command);
+    focusDocument(editor);
   };
   const hover = (kind: Target) => ({
     onPointerEnter: () => setTarget(kind),
@@ -493,7 +513,14 @@ export function EditorTableTools(props: EditorToolPartProps) {
           {...hover(kind)}
           onClick={() => run(row ? tableCommands.$removeRow : tableCommands.$removeColumn)}
         />
-        <DropdownMenu>
+        <DropdownMenu
+          onOpenChange={(open) => {
+            if (open) {
+              chosen.current = false;
+            }
+            closing(open);
+          }}
+        >
           <Toolbar.Button
             render={
               <Menu.Trigger
@@ -505,6 +532,12 @@ export function EditorTableTools(props: EditorToolPartProps) {
                     {...hover(kind)}
                     onPointerDown={() => {
                       pressed.current = true;
+                    }}
+                    onKeyDown={(event) => {
+                      // Escape that closes the menu is no way of opening it.
+                      if (event.key !== "Escape") {
+                        pressed.current = false;
+                      }
                     }}
                   >
                     {row ? labels.rows(count) : labels.columns(count)}

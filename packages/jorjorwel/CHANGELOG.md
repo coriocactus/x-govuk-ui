@@ -24,6 +24,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed a comma typed in EditorPrompt before a service's `search` answers. It chose the suggestion highlighted for the earlier search, even one that did not match what was typed. A suggestion found for an earlier search is now chosen only if it matches what was typed.
 - Fixed a comma typed in EditorPrompt with nothing to choose, such as when nothing matches, going missing. The menu now closes, and the comma is typed.
 - Fixed curly apostrophes in EditorPrompt's search. A ’ or ‘, or the modifier letter apostrophe ʼ, now matches a straight apostrophe, and the other way round. A keyboard that makes quotes curly now finds a suggestion spelled with a straight one.
+- Fixed dictation with Dragon NaturallySpeaking in the Editor. A correction by voice changed the wrong words, or none, unless the caret and the words were both in the document's first stretch of text, before any new paragraph, line break or change of formatting. Deleting by voice, such as with "delete that", deleted nothing. The Editor now finds the words Dragon names anywhere in the document, as Dragon counts them, and deletes them when Dragon asks. A new line spoken into an Editor with `multiLine={false}` now goes in as a space. "Bold that" and Dragon's other formats no longer format an Editor with `richText={false}`.
 
 ## [0.7.0] - 2026-11-13
 

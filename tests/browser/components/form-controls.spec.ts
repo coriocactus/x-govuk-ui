@@ -1461,6 +1461,184 @@ test("the editor keeps its toolbar to a row, edits its source, writes Markdown a
   );
 });
 
+/**
+ * Sends the message that Dragon NaturallySpeaking's web extension sends to make a change, and waits
+ * until the page has handled it. Its arguments are where the change starts in the field's text and
+ * how long it is, the text to put there, where the selection then starts and how long it is, and a
+ * format, such as `bold`. A text of -1 changes only the selection.
+ */
+async function dictate(page: Page, args: unknown) {
+  await page.evaluate(
+    (args) =>
+      new Promise<void>((done) => {
+        // A window's messages arrive in the order they were sent, so this one arrives once the
+        // editor has handled Dragon's.
+        const handled = (event: MessageEvent) => {
+          if (event.data === "handled") {
+            window.removeEventListener("message", handled);
+            done();
+          }
+        };
+        window.addEventListener("message", handled);
+        const payload = { functionId: "makeChanges", args };
+        window.postMessage(
+          JSON.stringify({ protocol: "nuanria_messaging", type: "request", payload }),
+          "*",
+        );
+        window.postMessage("handled", "*");
+      }),
+    args,
+  );
+}
+
+/** Says what the browser runs on, in `navigator.appVersion`, which decides Dragon's line feed. */
+async function runOn(page: Page, appVersion: string) {
+  await page.evaluate((appVersion) => {
+    Object.defineProperty(Navigator.prototype, "appVersion", {
+      configurable: true,
+      get: () => appVersion,
+    });
+  }, appVersion);
+}
+
+test("the editor makes Dragon NaturallySpeaking's changes where Dragon addresses them in the field", async ({
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  const selected = () => page.evaluate(() => window.getSelection()?.toString());
+  // Dragon runs on Windows, where its extension counts \r\n between lines.
+  await runOn(page, "5.0 (Windows NT 10.0; Win64; x64)");
+  // A listener added after the editor's counts the messages the editor lets through, which the
+  // extension would then handle itself.
+  await page.evaluate(() => {
+    const counted = window as unknown as { dragonLeft: number };
+    counted.dragonLeft = 0;
+    window.addEventListener(
+      "message",
+      (event) => {
+        if (String(event.data).includes("nuanria_messaging")) {
+          counted.dragonLeft++;
+        }
+      },
+      true,
+    );
+  });
+  const left = () => page.evaluate(() => (window as unknown as { dragonLeft: number }).dragonLeft);
+
+  // Offsets count the whole field's text. "dictating" starts 21 characters into
+  // "First paragraph\r\nI'm dictating here", with the caret anywhere.
+  const paragraphs = "<p>First paragraph</p><p>I'm dictating here</p>";
+  await writeSource(frame, paragraphs);
+  await caretAtEnd(document, "p", 1);
+  await dictate(page, [21, 9, -1, 21, 9]);
+  expect(await selected()).toBe("dictating");
+  expect(await left()).toBe(0);
+  await dictate(page, [21, 9, "speaking", 29, 0]);
+  await settled(document);
+  await page.keyboard.type("!");
+  await expect(written).toHaveValue("<p>First paragraph</p><p>I'm speaking! here</p>");
+  // A final selection outside the field leaves the caret after what was put in.
+  await writeSource(frame, paragraphs);
+  await caretAtEnd(document, "p", 0);
+  await dictate(page, [21, 9, "speaking", -1, 0]);
+  await settled(document);
+  await page.keyboard.type("!");
+  await expect(written).toHaveValue("<p>First paragraph</p><p>I'm speaking! here</p>");
+  // A list item is a line, a line break is a line feed, and what the extension does not read, such
+  // as a divider or coloured text, counts as "[~]".
+  await writeSource(frame, "<ul><li>one apple</li><li>two pears</li></ul>");
+  await caretAtEnd(document, "li", 0);
+  await dictate(page, [15, 5, "plums", 20, 0]);
+  await expect(written).toHaveValue("<ul><li>one apple</li><li>two plums</li></ul>");
+  await writeSource(frame, "<p>line one<br>line two</p>");
+  await caretAtEnd(document, "p", 0);
+  await dictate(page, [15, 3, -1, 15, 3]);
+  expect(await selected()).toBe("two");
+  await writeSource(frame, "<p>Before</p><hr><p>Dictating here</p>");
+  await caretAtEnd(document, "p", 1);
+  await dictate(page, [13, 9, -1, 13, 9]);
+  expect(await selected()).toBe("Dictating");
+  await writeSource(frame, '<p>plain <mark style="color: #ca3535">marked</mark> and after</p>');
+  await caretAtEnd(document, "p", 0);
+  await dictate(page, [14, 5, -1, 14, 5]);
+  expect(await selected()).toBe("after");
+  // An emoji counts as two, as the extension counts it.
+  await writeSource(frame, "<p>😀 I'm dictating here</p>");
+  await caretAtEnd(document, "p", 0);
+  await dictate(page, [7, 9, "speaking", 15, 0]);
+  await expect(written).toHaveValue("<p>😀 I'm speaking here</p>");
+  // Empty text deletes what it addresses, and so does null text.
+  await writeSource(frame, "<p>I'm dictating in the main content section</p>");
+  await caretAtEnd(document, "p", 0);
+  await dictate(page, [4, 10, "", 4, 0]);
+  await dictate(page, [0, 4, null, 0, 0]);
+  await expect(written).toHaveValue("<p>in the main content section</p>");
+  // A change that runs past the end of the field is not made, and the selection stays.
+  const three = "<p>First paragraph</p><p>Second paragraph</p><p>Third paragraph</p>";
+  await writeSource(frame, three);
+  await caretAtEnd(document, "p", 2);
+  await dictate(page, [6, 900, "word", 10, 0]);
+  await dictate(page, [4, 900, -1, -5, 100]);
+  await expect(written).toHaveValue(three);
+  // A format formats the final selection, unless the selection is outside the field or collapsed,
+  // or the format is unknown. A range only on the line feed between paragraphs is collapsed, and
+  // its format would go on the next text typed.
+  await writeSource(frame, paragraphs);
+  await caretAtEnd(document, "p", 1);
+  await dictate(page, [21, 9, -1, 100, 5, "bold"]);
+  await dictate(page, [21, 9, -1, 21, 9, "fontName"]);
+  await dictate(page, [21, 9, -1, 21, 9, "toString"]);
+  await dictate(page, [15, 1, -1, 15, 1, "bold"]);
+  await settled(document);
+  await page.keyboard.type("!");
+  await expect(written).toHaveValue("<p>First paragraph!</p><p>I'm dictating here</p>");
+  await dictate(page, [22, 9, -1, 22, 9, "bold"]);
+  await expect(written).toHaveValue(
+    "<p>First paragraph!</p><p>I'm <strong>dictating</strong> here</p>",
+  );
+  // A message that is not well formed changes nothing.
+  await writeSource(frame, paragraphs);
+  await caretAtEnd(document, "p", 1);
+  for (const args of ["garbage", { blockStart: 4 }, [], ["4", "9", "Hi", 0, 0], [4, 9, 5, 0, 0]]) {
+    await dictate(page, args);
+  }
+  await expect(written).toHaveValue(paragraphs);
+  expect(await left()).toBe(0);
+  // In the editor's own fields, such as the link's address, the extension types as it does anywhere.
+  await selectText(document, "p", 0, 5, 0);
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(page.getByRole("textbox", { name: "Web address" })).toBeFocused();
+  await dictate(page, [0, 0, "hijacked", 8, 0]);
+  expect(await left()).toBe(1);
+  await expect(written).toHaveValue(paragraphs);
+  await page.keyboard.press("Escape");
+  // On macOS, the extension counts \r between lines.
+  await runOn(page, "5.0 (Macintosh; Intel Mac OS X 10_15_7)");
+  await caretAtEnd(document, "p", 1);
+  await dictate(page, [20, 9, -1, 20, 9]);
+  expect(await selected()).toBe("dictating");
+  await runOn(page, "5.0 (Windows NT 10.0; Win64; x64)");
+  // One line takes a new line as a space.
+  await playground.set("multiLine", false);
+  await writeSource(frame, "<p>one</p>");
+  await caretAtEnd(document, "p", 0);
+  await dictate(page, [3, 0, "\r\ntwo", 8, 0]);
+  await expect(written).toHaveValue("<p>one two</p>");
+  // Plain text takes no format.
+  await playground.set("richText", false);
+  await document.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("dictating");
+  await dictate(page, [0, 9, -1, 0, 9, "bold"]);
+  expect(await selected()).toBe("dictating");
+  await expect(document.locator("strong")).toHaveCount(0);
+});
+
 test("the radios' dot shows on the chosen answer, and jumps to follow a new one", async ({
   frame,
   open,

@@ -104,6 +104,7 @@ import {
   editorBackgrounds,
   editorColours,
 } from "./editor-controls";
+import { registerDragon } from "./editor-dragon";
 import { $getValue, $setValue, htmlExports, markdownTransformers } from "./editor-html";
 import { registerLeadingTags } from "./editor-markdown";
 import {
@@ -1003,6 +1004,7 @@ function EditorCore({
   useEffect(() => {
     const registered = [
       registerEnter(editor, multiLine),
+      registerDragon(editor, { multiLine, richText }),
       registerLineSeparators(editor),
       registerTripleClick(editor),
       registerProvisionalParagraphs(editor),

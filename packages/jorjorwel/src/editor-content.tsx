@@ -1,10 +1,9 @@
 "use client";
 
 import { ScrollArea as Primitive } from "@base-ui/react/scroll-area";
+import { registerPlainText } from "@lexical/plain-text";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
-import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
-import { PlainTextPlugin } from "@lexical/react/LexicalPlainTextPlugin";
-import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
+import { registerRichText } from "@lexical/rich-text";
 import {
   $getRoot,
   $isDecoratorNode,
@@ -19,6 +18,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -87,6 +87,7 @@ export type EditorContentProps = Omit<ComponentPropsWithRef<"div">, "children"> 
 export function EditorContent({ className = "", style, ref, tools, ...props }: EditorContentProps) {
   const context = useEditorContext("EditorContent");
   const {
+    editor,
     capped,
     source,
     id,
@@ -98,6 +99,13 @@ export function EditorContent({ className = "", style, ref, tools, ...props }: E
     options,
     setBody,
   } = context;
+  // Lexical's `RichTextPlugin` and `PlainTextPlugin` would add Lexical's own Dragon handler, which
+  // `registerDragon` replaces. The editor adds rich or plain text itself instead. The plugins would
+  // draw only the document, since the editor's Lexical extension draws the decorators.
+  useLayoutEffect(
+    () => (options.richText ? registerRichText(editor) : registerPlainText(editor)),
+    [editor, options.richText],
+  );
   const bodyRef = useMergedRef(setBody, ref);
   // The document's last height, so the source can take exactly its place. The callback is kept,
   // because a new one would observe again at every render.
@@ -131,7 +139,6 @@ export function EditorContent({ className = "", style, ref, tools, ...props }: E
         : { placeholder: null })}
     />
   );
-  const Plugin = options.richText ? RichTextPlugin : PlainTextPlugin;
   return (
     <>
       <Primitive.Root
@@ -151,7 +158,7 @@ export function EditorContent({ className = "", style, ref, tools, ...props }: E
           style={{ ...style, overflowX: "hidden", overflowY: capped ? "auto" : "visible" }}
         >
           <Primitive.Content className="x-govuk-ui-scroll-area-content x-govuk-ui-editor-document">
-            <Plugin contentEditable={content} ErrorBoundary={LexicalErrorBoundary} />
+            {content}
           </Primitive.Content>
         </Primitive.Viewport>
         <ScrollAreaBars vertical horizontal={false} />

@@ -65,8 +65,9 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 Lexical
 https://github.com/facebook/lexical
 
-jorjorwel's Editor is built on Lexical, and the way it colours a code block again as code is typed
-is ported from Lexical's Prism highlighter. Its licence follows.
+jorjorwel's Editor is built on Lexical. The way it colours a code block again as code is typed is
+ported from Lexical's Prism highlighter. The way it reads Dragon NaturallySpeaking's messages is
+adapted from Lexical's handler for them, in @lexical/dragon, as Lexxy's is. Its licence follows.
 
 MIT License
 

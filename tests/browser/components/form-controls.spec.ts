@@ -1354,6 +1354,31 @@ test("the editor reads pasted and written HTML as meant", async ({
       "<blockquote><br><br><ul><li>D</li></ul></blockquote>",
     ].join(""),
   );
+  // Gmail and Apple Mail lay out a message with tables, often nested. Pasted, each layout table
+  // becomes what its cells hold, and a cell that shows nothing goes. A table with headers holds
+  // data, so it stays, even inside the layout. So does a table of one column pasted alone, as from a
+  // spreadsheet.
+  await writeSource(frame, "<p></p>");
+  await caretAtEnd(document, "p");
+  await paste(document, {
+    "text/html": [
+      '<table role="presentation" width="100%"><tr><td align="center"><table width="600">',
+      "<tr><td><p>Hello,</p></td></tr><tr><td>&nbsp;</td></tr>",
+      "<tr><td><table><tr><th>Fee</th><th>Amount</th></tr><tr><td>Passport</td><td>£94.50</td></tr></table></td></tr>",
+      "<tr><td><p>Thanks,<br>the team</p></td></tr>",
+      "</table></td></tr></table>",
+      "<table><tr><td>Apples</td></tr><tr><td>Pears</td></tr></table>",
+    ].join(""),
+    "text/plain": "Hello,\n\nFee\tAmount\nPassport\t£94.50\n\nThanks,\nthe team\n\nApples\nPears",
+  });
+  await expect(written).toHaveValue(
+    [
+      "<p>Hello,</p>",
+      "<table><tbody><tr><th><p>Fee</p></th><th><p>Amount</p></th></tr><tr><td><p>Passport</p></td><td><p>£94.50</p></td></tr></tbody></table>",
+      "<p>Thanks,<br>the team</p>",
+      "<table><tbody><tr><td><p>Apples</p></td></tr><tr><td><p>Pears</p></td></tr></tbody></table>",
+    ].join(""),
+  );
 });
 
 test("the editor leaves out copied attachments it does not take, and another editor's unfinished uploads", async ({

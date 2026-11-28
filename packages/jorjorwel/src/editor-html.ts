@@ -442,6 +442,7 @@ export function $getValue(
  * - The browser's marker of a selection's last line break is removed.
  * - A code block loses the newline that ends it.
  * - Each link's address loses the spaces around it, and placeholder links are unwrapped.
+ * - The tables that email lays out a message with become what their cells hold.
  * - Table cells lose their colours, so they take the theme.
  * - Word's and Outlook's paragraphs of bullets become lists again.
  * - Lists that other sources nest wrongly are put right.
@@ -467,6 +468,7 @@ export function formatPastedHtml(doc: Document) {
       anchor.replaceWith(...anchor.childNodes);
     }
   }
+  unwrapLayoutTables(doc);
   for (const cell of doc.querySelectorAll<HTMLElement>("td, th")) {
     cell.style.removeProperty("background-color");
     cell.style.removeProperty("background");
@@ -527,6 +529,91 @@ function atEndOfBody(doc: Document, node: Node) {
   }
   return true;
 }
+
+/**
+ * Unwraps the tables that email lays out a message with, as Gmail and Apple Mail do. Such a message
+ * is a full-width table around a fixed-width one, with a row for each part, often nested several
+ * deep. Read as tables, they would paste as a table inside a table that the author never wrote.
+ *
+ * A layout table often says so with its role. One that holds another table is layout too, unless
+ * header cells or a table role say it holds data. Inside a layout table, a table of one column is
+ * one more layout row. Pasted alone, it may be a column copied from a spreadsheet, so it stays.
+ * Tables are unwrapped from the outside in. Each table is therefore judged while it still holds the
+ * tables inside it, and those are judged as tables inside a layout.
+ */
+function unwrapLayoutTables(doc: Document) {
+  const inLayout = new Set<HTMLTableElement>();
+  const isLayout = (table: HTMLTableElement) => {
+    const role = table.getAttribute("role");
+    if (role === "presentation" || role === "none") {
+      return true;
+    }
+    if (
+      role === "table" ||
+      role === "grid" ||
+      role === "treegrid" ||
+      ownCells(table).some((cell) => cell.tagName === "TH")
+    ) {
+      return false;
+    }
+    return (
+      table.querySelector("table") !== null ||
+      (inLayout.has(table) && [...table.rows].every((row) => row.cells.length <= 1))
+    );
+  };
+  let table = [...doc.querySelectorAll("table")].find(isLayout);
+  while (table) {
+    for (const nested of table.querySelectorAll("table")) {
+      inLayout.add(nested);
+    }
+    // The caption and each cell become a block of their own, so the text of neighbouring cells
+    // does not run together. A cell that shows nothing is a spacer, and goes.
+    const parts = [
+      ...[...table.children].filter((child) => child.tagName === "CAPTION"),
+      ...ownCells(table),
+    ];
+    table.replaceWith(
+      ...parts.filter(showsSomething).map((part) => {
+        const block = doc.createElement("div");
+        block.append(...part.childNodes);
+        return block;
+      }),
+    );
+    table = [...doc.querySelectorAll("table")].find(isLayout);
+  }
+}
+
+/** A table's own cells, without those of the tables inside them. */
+function ownCells(table: HTMLTableElement) {
+  return [...table.querySelectorAll("td, th")].filter((cell) => cell.closest("table") === table);
+}
+
+/**
+ * Whether a cell shows something. A spacer cell holds only white space, line breaks and empty
+ * wrappers, such as spans and paragraphs. Any other element, such as an image, is content.
+ */
+function showsSomething(cell: Element) {
+  return (
+    Boolean(cell.textContent?.trim()) ||
+    [...cell.querySelectorAll("*")].some((element) => !SPACER_ELEMENTS.has(element.tagName))
+  );
+}
+
+/** Elements that show nothing when they hold no text, as in a spacer cell. */
+const SPACER_ELEMENTS = new Set([
+  "A",
+  "B",
+  "BR",
+  "CENTER",
+  "DIV",
+  "EM",
+  "FONT",
+  "I",
+  "P",
+  "SPAN",
+  "STRONG",
+  "U",
+]);
 
 function wrappedListChild(list: Element) {
   for (const child of list.children) {

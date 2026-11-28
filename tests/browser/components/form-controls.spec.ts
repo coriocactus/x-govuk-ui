@@ -928,6 +928,11 @@ test("the editor's prompt mentions a member of the team, and pasted Markdown and
   await page.keyboard.press("Backspace");
   await page.keyboard.press("Backspace");
   await expect(team.getByRole("option")).toHaveCount(4);
+  // Up from the first option wraps round to the last, and Down from the last to the first.
+  await page.keyboard.press("ArrowUp");
+  await expect(team.getByRole("option").nth(3)).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowDown");
+  await expect(team.getByRole("option").nth(0)).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowDown");
   await expect(team.getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Enter");
@@ -1155,6 +1160,32 @@ test("closing punctuation chooses the prompt's highlighted suggestion, and follo
   await expect(emoji.getByRole("option")).toHaveText(["👍 Thumbs up", "👎 Thumbs down"]);
   await page.keyboard.type(":");
   await expect(emoji.getByRole("option")).toHaveCount(14);
+  // Up and Down wrap round at the ends of the list. As they scroll it, the option beyond the
+  // highlighted one stays in view too, so users see what comes next.
+  const emojiOptions = emoji.getByRole("option");
+  const inView = (index: number) =>
+    emojiOptions.nth(index).evaluate((option) => {
+      const view = option.closest(".x-govuk-ui-scroll-area-viewport")!.getBoundingClientRect();
+      const box = option.getBoundingClientRect();
+      return box.top >= view.top - 0.5 && box.bottom <= view.bottom + 0.5;
+    });
+  const press = async (key: string, times: number) => {
+    for (let time = 0; time < times; time++) {
+      await page.keyboard.press(key);
+    }
+  };
+  await press("ArrowDown", 7);
+  await expect(emojiOptions.nth(7)).toHaveAttribute("aria-selected", "true");
+  await expect.poll(() => inView(8)).toBe(true);
+  await press("ArrowUp", 8);
+  await expect(emojiOptions.nth(13)).toHaveAttribute("aria-selected", "true");
+  await expect.poll(() => inView(13)).toBe(true);
+  await press("ArrowUp", 7);
+  await expect(emojiOptions.nth(6)).toHaveAttribute("aria-selected", "true");
+  await expect.poll(() => inView(5)).toBe(true);
+  await press("ArrowDown", 8);
+  await expect(emojiOptions.nth(0)).toHaveAttribute("aria-selected", "true");
+  await expect.poll(() => inView(0)).toBe(true);
   await page.keyboard.press("Escape");
   // Punctuation straight after the trigger closes the menu and stays as typed, as in the emoticon
   // :). A comma there still chooses.

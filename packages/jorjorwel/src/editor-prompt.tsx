@@ -388,13 +388,13 @@ function $queryAt(trigger: string, spaces: boolean) {
 /**
  * A prompt, such as for mentions or commands, after Lexxy's. Typing its trigger at the start of a
  * line or after a space, or after an opening bracket there, opens a menu of suggestions at the
- * caret, which typing filters. Up and Down move through them. Enter, Tab or Space chooses one.
- * Closing punctuation, such as a comma, a full stop or an apostrophe, also chooses one, and is
- * typed straight after it. It searches on instead where it continues a suggestion, and the prompt's
- * own trigger starts a new search. Straight after the trigger, punctuation other than a comma
- * closes the menu, so an emoticon such as :) stays as typed. Escape closes the menu. Focus stays in
- * the document throughout, and screen readers hear the highlighted suggestion. The suggestions come
- * from `items`, or from a service's `search`.
+ * caret, which typing filters. Up and Down move through them, and wrap round at the ends. Enter,
+ * Tab or Space chooses one. Closing punctuation, such as a comma, a full stop or an apostrophe,
+ * also chooses one, and is typed straight after it. It searches on instead where it continues a
+ * suggestion, and the prompt's own trigger starts a new search. Straight after the trigger,
+ * punctuation other than a comma closes the menu, so an emoticon such as :) stays as typed. Escape
+ * closes the menu. Focus stays in the document throughout, and screen readers hear the highlighted
+ * suggestion. The suggestions come from `items`, or from a service's `search`.
  */
 export function EditorPrompt({
   trigger,
@@ -626,12 +626,13 @@ export function EditorPrompt({
       return true;
     };
     const chosen = () => state.current.results?.[state.current.active];
+    // As in Lexxy, the highlight wraps round from the last suggestion to the first, and back.
     const move = (step: number) => {
       const count = state.current.results?.length ?? 0;
       if (count === 0) {
         return;
       }
-      setActive((index) => Math.min(count - 1, Math.max(0, index + step)));
+      setActive((index) => (index + step + count) % count);
     };
     const registered = [
       editor.registerCommand(
@@ -769,18 +770,22 @@ export function EditorPrompt({
     root.setAttribute("aria-controls", listId);
     root.setAttribute("aria-activedescendant", `${listId}-${active}`);
     root.setAttribute("aria-haspopup", "listbox");
-    // The highlighted suggestion is scrolled into the menu's view, and only the menu scrolls.
+    // The highlighted suggestion is scrolled into the menu's view, and only the menu scrolls. As in
+    // Lexxy, the suggestions on each side of it come into view too, so users see what comes next.
     const option = list.current?.querySelector(`#${CSS.escape(`${listId}-${active}`)}`);
     const scroller = viewport.current;
     if (!option || !scroller) {
       return;
     }
     const view = scroller.getBoundingClientRect();
-    const item = option.getBoundingClientRect();
-    if (item.top < view.top) {
-      scroller.scrollTop -= view.top - item.top;
-    } else if (item.bottom > view.bottom) {
-      scroller.scrollTop += item.bottom - view.bottom;
+    const top = (option.previousElementSibling ?? option).getBoundingClientRect().top;
+    const bottom = (option.nextElementSibling ?? option).getBoundingClientRect().bottom;
+    // WebKit drops a scroll's fraction of a pixel, so each distance is rounded up, to bring the
+    // whole suggestion into view.
+    if (top < view.top) {
+      scroller.scrollTop -= Math.ceil(view.top - top);
+    } else if (bottom > view.bottom) {
+      scroller.scrollTop += Math.ceil(bottom - view.bottom);
     }
   }, [open, results, active, editor, listId]);
 

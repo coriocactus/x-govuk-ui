@@ -80,21 +80,35 @@ import { $isProvisionalParagraphNode, ProvisionalParagraphNode } from "./editor-
 // How the editor behaves as users write, after Lexxy's extensions. Each is registered on the
 // Lexical editor, and each returns its own function to unregister it.
 
-/** Ctrl or Cmd with Enter is left to the page, such as to send a form. One line takes no Enter. */
+/**
+ * Ctrl or Cmd with Enter is left to the page, such as to send a form. One line takes no Enter.
+ *
+ * An Enter can also come without its key. An input method that ends its word with a new line sends
+ * Lexical's Enter command with no event. Android's keyboards send a beforeinput alone, which Lexical
+ * reads as a paragraph or a line break, past its Enter command. Without `multiLine`, those two
+ * commands are refused, which also refuses Control O on a Mac. An empty document still takes the
+ * paragraph Lexical gives it, as after deleting a table that filled it.
+ */
 export function registerEnter(editor: LexicalEditor, multiLine: boolean) {
-  return editor.registerCommand(
+  const enter = editor.registerCommand(
     KEY_ENTER_COMMAND,
     (event) => {
-      if (!event) {
+      if (multiLine && !(event?.ctrlKey || event?.metaKey)) {
         return false;
       }
-      if (event.ctrlKey || event.metaKey || !multiLine) {
-        event.preventDefault();
-        return true;
-      }
-      return false;
+      event?.preventDefault();
+      return true;
     },
     COMMAND_PRIORITY_NORMAL,
+  );
+  if (multiLine) {
+    return enter;
+  }
+  const $refuse = () => !$getRoot().isEmpty();
+  return mergeRegister(
+    enter,
+    editor.registerCommand(INSERT_PARAGRAPH_COMMAND, $refuse, COMMAND_PRIORITY_CRITICAL),
+    editor.registerCommand(INSERT_LINE_BREAK_COMMAND, $refuse, COMMAND_PRIORITY_CRITICAL),
   );
 }
 

@@ -2968,6 +2968,55 @@ test("the editor without multiLine pastes lines, paragraphs and Markdown on one 
   await expect(written).toHaveValue("<p>Visit on 4 October</p>");
 });
 
+test("the editor without multiLine makes no line for an Enter that comes without its key", async ({
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  await playground.set("multiLine", false);
+  // Android's keyboards send Enter as a beforeinput alone, with no key that Lexical reads. Some
+  // send it as a typed new line.
+  const enter = (inputType: string, data: string | null = null) =>
+    document.evaluate(
+      (element, [inputType, data]) => {
+        element.dispatchEvent(
+          new InputEvent("beforeinput", { inputType, data, bubbles: true, cancelable: true }),
+        );
+      },
+      [inputType, data] as const,
+    );
+  await writeSource(frame, "<p>Visit</p>");
+  await caretAtEnd(document, "p");
+  await enter("insertParagraph");
+  await enter("insertLineBreak");
+  await enter("insertText", "\n");
+  // An input method can end its word with a new line. Firefox ends the word at the input event.
+  await document.evaluate((element) => {
+    element.dispatchEvent(new CompositionEvent("compositionstart", { data: "", bubbles: true }));
+  });
+  await document.evaluate((element) => {
+    element.dispatchEvent(new CompositionEvent("compositionend", { data: "\n", bubbles: true }));
+    element.dispatchEvent(
+      new InputEvent("input", { inputType: "insertCompositionText", data: "\n", bubbles: true }),
+    );
+  });
+  await settled(document);
+  await expect(written).toHaveValue("<p>Visit</p>");
+  // Plain text takes no such Enter either.
+  await playground.set("richText", false);
+  await document.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Visit");
+  await enter("insertParagraph");
+  await enter("insertLineBreak");
+  await settled(document);
+  await expect(written).toHaveValue("<p>Visit</p>");
+});
+
 /**
  * Sends the message that Dragon NaturallySpeaking's web extension sends to make a change, and waits
  * until the page has handled it. Its arguments are where the change starts in the field's text and

@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { Button, Stack, Textarea } from "x-govuk-ui";
 
 export default function TextareaExample({
@@ -36,7 +36,7 @@ export default function TextareaExample({
     setProblem(errorMessage);
   }
 
-  const send = (event: FormEvent<HTMLFormElement>) => {
+  const send = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!detail.trim()) {
       setProblem("Enter more detail.");

@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { Button, FileUpload, Stack } from "x-govuk-ui";
 
 type Props = {
@@ -29,7 +29,7 @@ export default function FileUploadExample({
     setPreviousError(errorMessage);
     setProblem(errorMessage);
   }
-  const send = (event: FormEvent<HTMLFormElement>) => {
+  const send = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!files.length) {
       setProblem(multiple ? "Select at least one file." : "Select a file.");

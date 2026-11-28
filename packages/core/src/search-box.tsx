@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentPropsWithRef, FormEvent, ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode, SubmitEvent } from "react";
 import { useControllableState } from "./controllable-state";
 import { chain } from "./events";
 import { Label, useField } from "./field";
@@ -74,7 +74,7 @@ export function SearchBox({
       role="search"
       className={`x-govuk-ui-search-box ${className}`.trim()}
       action={action}
-      onSubmit={chain(onSubmit, (event: FormEvent<HTMLFormElement>) => {
+      onSubmit={chain(onSubmit, (event: SubmitEvent<HTMLFormElement>) => {
         if (!onSearch) {
           return;
         }

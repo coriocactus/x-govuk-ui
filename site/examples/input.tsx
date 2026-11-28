@@ -1,4 +1,4 @@
-import { type FormEvent, useRef, useState } from "react";
+import { type SubmitEvent, useRef, useState } from "react";
 import { Button, Input, Stack } from "x-govuk-ui";
 
 type Props = {
@@ -41,7 +41,7 @@ export default function InputExample({
     setProblem(errorMessage);
   }
 
-  const send = (event: FormEvent<HTMLFormElement>) => {
+  const send = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!field.current?.validity.valid) {
       setProblem(

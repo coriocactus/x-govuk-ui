@@ -1,4 +1,4 @@
-import { type FormEvent, useRef, useState } from "react";
+import { type SubmitEvent, useRef, useState } from "react";
 import {
   Button,
   ButtonGroup,
@@ -51,7 +51,7 @@ export default function SummaryListExample({ noBorder = false, card = true }: Pr
       }}
     />
   );
-  const save = (event: FormEvent) => {
+  const save = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (editing && draft.trim()) {
       setAnswers((previous) => ({ ...previous, [editing]: draft.trim() }));

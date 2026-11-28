@@ -2,8 +2,8 @@
 
 import {
   type ComponentPropsWithRef,
-  type FormEvent,
   type ReactNode,
+  type SubmitEvent,
   useCallback,
   useContext,
   useEffect,
@@ -39,7 +39,7 @@ export type FormProps = Omit<ComponentPropsWithRef<"form">, "onSubmit"> & {
    */
   onSubmit?: (
     data: FormData,
-    event: FormEvent<HTMLFormElement>,
+    event: SubmitEvent<HTMLFormElement>,
     // biome-ignore lint/suspicious/noConfusingVoidType: An onSubmit that only sends returns nothing.
   ) => FormErrors | void | Promise<FormErrors | void>;
   /** The error summary's title. By default, its `error` label, "There is a problem". */
@@ -287,7 +287,7 @@ export function Form({
           if (sending.current) {
             return event.preventDefault();
           }
-          const submitter = (event.nativeEvent as SubmitEvent).submitter;
+          const submitter = event.nativeEvent.submitter;
           const data = new FormData(event.currentTarget, submitter);
           let checked: FormErrors;
           try {

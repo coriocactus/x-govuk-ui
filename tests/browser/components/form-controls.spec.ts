@@ -889,13 +889,14 @@ test("the editor makes only the new line a block after a trailing Shift Enter, n
     await page.keyboard.type("World");
     await expect(written).toHaveValue(expected);
   }
-  // In Chromium and Firefox, the formatting menu gives focus back with the caret where the browser
-  // left it, at the end of the line above. Typing would go there, so only the heading's blocks are
-  // checked.
+  // The formatting menu gives focus back with the caret in the new heading.
   await breakAfterHello();
   await toolbar.getByRole("button", { name: "Text formatting" }).click();
   await page.getByRole("menuitemradio", { name: "Large heading" }).click();
   await expect(written).toHaveValue("<p>Hello</p><h2><br></h2>");
+  await expect(document).toBeFocused();
+  await page.keyboard.type("World");
+  await expect(written).toHaveValue("<p>Hello</p><h2>World</h2>");
   // The value writes a trailing Shift Enter as two line breaks, because Lexical drops a block's last
   // line break as it reads HTML. Read back, as Source does when it closes, the new line stays.
   await breakAfterHello();
@@ -938,6 +939,53 @@ test("the editor's block controls leave the caret and the selection where they w
   await expect(document).toBeFocused();
   await page.keyboard.type("the ");
   await expect(written).toHaveValue(/^<h4>Visit on the 4 October<\/h4>/u);
+});
+
+test("the editor gives the caret back where it was after the formatting menu or a colour", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const written = frame.locator('input[name="notes"]');
+  const formatting = toolbar.getByRole("button", { name: "Text formatting" });
+  // Clear formatting leaves the words it cleared selected, so typing replaces them.
+  await selectText(document, "strong", 0, 9);
+  await formatting.click();
+  await page.getByRole("menuitem", { name: "Clear formatting" }).click();
+  await expect(document).toBeFocused();
+  await page.keyboard.type("checked");
+  await expect(written).toHaveValue(/<p>The applicant checked their/u);
+  // Escape in a menu opened by a press gives focus back to the document, not to the control.
+  await formatting.click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(document).toBeFocused();
+  await page.keyboard.type("!");
+  await expect(written).toHaveValue(/checked! their/u);
+  // A colour leaves the words it coloured selected too, and so does Clear formatting chosen with
+  // the keyboard.
+  await selectText(document, "p", 0, 8, 1);
+  await toolbar.getByRole("button", { name: "Colour" }).click();
+  await page
+    .getByRole("group", { name: "Text colour" })
+    .getByRole("button", { name: "Red", exact: true })
+    .click();
+  await expect(document).toBeFocused();
+  await page.keyboard.type("So");
+  await expect(written).toHaveValue(/<p><mark style="color: #ca3535">So<\/mark> to process/u);
+  await selectText(document, "p", 0, 2, 1);
+  await formatting.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menuitemradio", { name: "Normal" })).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(page.getByRole("menuitem", { name: "Clear formatting" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(document).toBeFocused();
+  await page.keyboard.type("Now");
+  await expect(written).toHaveValue(/<p>Now to process/u);
 });
 
 test("the editor takes images and files: stored as they go in, in a gallery, with captions, descriptions and moves", async ({

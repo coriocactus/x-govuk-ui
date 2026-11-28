@@ -20,6 +20,7 @@ import {
   $findMatchingParent,
   $getChildCaret,
   $getNearestNodeFromDOMNode,
+  $getPreviousSelection,
   $getRoot,
   $getSelection,
   $hasUpdateTag,
@@ -285,6 +286,15 @@ function $selectDecorator(node: LexicalNode | null, move = true) {
  * surprise.
  */
 export function registerDecoratorSelection(editor: LexicalEditor) {
+  // Whether focus is on something other than the document and the page's body, such as the toolbar.
+  const elsewhere = () => {
+    const root = editor.getRootElement();
+    const active = root?.ownerDocument.activeElement;
+    return Boolean(root && active && active !== root.ownerDocument.body && !root.contains(active));
+  };
+  // Whether an update has changed the document without drawing its selection, since the document
+  // last had focus.
+  let undrawn = false;
   // An arrow key, without Shift, moves on from a wholly selected node, or selects the decorator
   // beside the caret. With Shift, it extends the selection, which is left to Lexical.
   const arrow =
@@ -465,22 +475,45 @@ export function registerDecoratorSelection(editor: LexicalEditor) {
     ),
     // After Tab has taken focus to the toolbar, or to another field, a selection change would pull
     // focus back if it were drawn. It is drawn only when the editor is being given focus.
+    //
+    // A command run while focus is elsewhere, such as from a menu, can replace the text that holds
+    // the page's selection. The browser then moves the page's selection, often to the line's start,
+    // and Lexical would take the move for the user's. Until the document has focus again, such a
+    // move is undone. A move that comes before any such command is kept, because the browser can
+    // report the user's own selection after focus has left.
     editor.registerCommand(
       SELECTION_CHANGE_COMMAND,
       () => {
         // Lexical tags the update that gives the editor focus "focus", but does not export the tag.
-        if ($hasUpdateTag("focus")) {
+        if ($hasUpdateTag("focus") || !elsewhere()) {
           return false;
         }
-        const root = editor.getRootElement();
-        const active = root?.ownerDocument.activeElement;
-        if (root && active && active !== root.ownerDocument.body && !root.contains(active)) {
-          $addUpdateTag(SKIP_DOM_SELECTION_TAG);
+        $addUpdateTag(SKIP_DOM_SELECTION_TAG);
+        const previous = $getPreviousSelection();
+        // Lexical reads the event the same way, as the update has no event of its own.
+        const event = editor.getRootElement()?.ownerDocument.defaultView?.event;
+        if (undrawn && previous && event?.type === "selectionchange") {
+          $setSelection(previous.clone());
         }
         return false;
       },
       COMMAND_PRIORITY_CRITICAL,
     ),
+    editor.registerUpdateListener(({ tags, dirtyElements, dirtyLeaves }) => {
+      if (tags.has(SKIP_DOM_SELECTION_TAG) && dirtyElements.size + dirtyLeaves.size > 0) {
+        undrawn ||= elsewhere();
+      }
+    }),
+    editor.registerRootListener((root) => {
+      if (!root) {
+        return;
+      }
+      const focus = () => {
+        undrawn = false;
+      };
+      root.addEventListener("focus", focus);
+      return () => root.removeEventListener("focus", focus);
+    }),
     // Chrome sends the caret out of the editor when Up is pressed on Lexical's own caret beside a
     // decorator at the top. It goes to whatever is above. Down at the bottom sends it below.
     editor.registerRootListener((root) => {

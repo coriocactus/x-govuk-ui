@@ -275,10 +275,12 @@ export function EditorTools({
 /**
  * Where focus goes as a control's menu or popover closes. It goes back to the document, with the
  * caret where it was. If the user came by the keyboard and pressed Escape, it goes back to the
- * control instead, as Lexxy's do. The editor restores its own selection, because the browser would
- * put the caret at the document's start. Base UI asks once the popup has finished closing. By then
- * focus is on the page's body, unless the user has moved it elsewhere, such as to another
- * control, where it stays. @internal
+ * control instead, as Lexxy's do. `fromDocument` says that the user came from the document
+ * instead, such as by Mod K or a press on the control, which both leave the caret there. Escape
+ * then gives focus back to the document too. The editor restores its own selection, because the
+ * browser would put the caret at the document's start. Base UI asks once the popup has finished
+ * closing. By then focus is on the page's body, unless the user has moved it elsewhere, such as to
+ * another control, where it stays. @internal
  */
 export function finalFocusFor(
   editor: LexicalEditor,

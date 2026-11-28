@@ -739,11 +739,12 @@ function ChoiceButton({
  * The formatting menu, as in Lexxy. It offers normal text and each of the editor's headings, as a
  * single choice, and Clear formatting. Focus goes back to the document once one is chosen.
  */
-function FormatControl({ label, blocked, className, ...props }: ChoiceControlProps) {
+function FormatControl({ label, blocked, className, onPointerDown, ...props }: ChoiceControlProps) {
   const context = useEditorContext("EditorControl");
   const { editor, labels, options } = context;
   const format = useStore(context.format);
   const chosen = useRef(false);
+  const pressed = useRef(false);
   const run = (command: () => void) => {
     chosen.current = true;
     editor.update(command);
@@ -764,13 +765,16 @@ function FormatControl({ label, blocked, className, ...props }: ChoiceControlPro
                   label={label}
                   icon={controlIcons.format}
                   pressed={format.heading !== null}
+                  onPointerDown={chain(onPointerDown, () => {
+                    pressed.current = true;
+                  })}
                 />
               }
             />
           }
         />
       </Tooltip>
-      <MenuContent aria-label={label} finalFocus={finalFocusFor(editor, chosen)}>
+      <MenuContent aria-label={label} finalFocus={finalFocusFor(editor, chosen, pressed)}>
         <MenuRadioGroup value={format.heading ?? "paragraph"}>
           <MenuRadioItem value="paragraph" closeOnClick onClick={() => run(() => $setParagraph())}>
             {labels.normal}

@@ -2,7 +2,14 @@
 
 import type { Transformer } from "@lexical/markdown";
 import type { HeadingTagType } from "@lexical/rich-text";
-import type { Klass, LexicalEditor, LexicalNode, LexicalNodeReplacement } from "lexical";
+import {
+  $getSelection,
+  $setSelection,
+  type Klass,
+  type LexicalEditor,
+  type LexicalNode,
+  type LexicalNodeReplacement,
+} from "lexical";
 import {
   createContext,
   type ReactNode,
@@ -214,8 +221,20 @@ export const EditorContext = createContext<EditorShared | null>(null);
  * therefore given focus if it has not taken it. Focus comes after the selection, not before,
  * because a document focused with no selection gets a caret at its start, which the editor would
  * take for the user's caret.
+ *
+ * Lexical's focus takes the page's selection when no event is under way, such as after a menu
+ * closes. The page's selection can be out of date by then. A command run while focus was in a menu
+ * or the toolbar leaves it undrawn, because drawing it would take focus. The command can also
+ * replace the text that held it, so the browser moves it, often to the line's start. The editor's
+ * own selection is therefore set first, in the update that focus joins.
  */
 export function focusDocument(editor: LexicalEditor) {
+  const selection = editor.read("pending", () => $getSelection()?.clone() ?? null);
+  editor.update(() => {
+    if (selection) {
+      $setSelection(selection);
+    }
+  });
   editor.focus(() => {
     const root = editor.getRootElement();
     if (root && !root.contains(root.ownerDocument.activeElement)) {

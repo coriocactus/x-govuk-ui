@@ -92,6 +92,11 @@ function canonicaliser(property: "color" | "background-color", allowed: readonly
  * The highlight format follows whether the text has colours. Pasted colours are kept only where the
  * editor offers or permits them, under the editor's name for each colour. Text copied within the
  * editor keeps its colours.
+ *
+ * Each text's style is written one way, as `colourStyle` writes it, and holds only the colours, as
+ * the value does. Lexical joins text side by side only where the styles are the same string. The
+ * toolbar, the value and the clipboard each write colours their own way, so text of one colour from
+ * two of them would otherwise stay two marks.
  */
 export function registerColours(
   editor: LexicalEditor,
@@ -100,10 +105,13 @@ export function registerColours(
   const colour = canonicaliser("color", allowed.text);
   const background = canonicaliser("background-color", allowed.background);
   const $sync = (node: TextNode) => {
-    if (pastedStyles.has(node)) {
-      pastedStyles.delete(node);
-      const styles = getStyleObjectFromCSS(node.getStyle());
-      node.setStyle(colourStyle(colour(styles.color), background(styles["background-color"])));
+    const styles = getStyleObjectFromCSS(node.getStyle());
+    const pasted = pastedStyles.delete(node);
+    const style = pasted
+      ? colourStyle(colour(styles.color), background(styles["background-color"]))
+      : colourStyle(styles.color, styles["background-color"]);
+    if (style !== node.getStyle()) {
+      node.setStyle(style);
     }
     if (hasColours(node.getStyle()) !== node.hasFormat("highlight")) {
       node.toggleFormat("highlight");

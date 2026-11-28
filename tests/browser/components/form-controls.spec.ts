@@ -1922,6 +1922,65 @@ test("the editor keeps the colours of text copied or dragged within it, and only
   );
 });
 
+test("the editor makes one mark of text in one colour from its toolbar, its value and a paste", async ({
+  browserName,
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const written = frame.locator('input[name="notes"]');
+  // Words given the colours of the mark beside them join it.
+  await writeSource(
+    frame,
+    '<p>Paid <mark style="color: #ca3535; background-color: #ffee80">in full</mark></p>',
+  );
+  await selectText(document, "p", 0, 5);
+  await toolbar.getByRole("button", { name: "Colour" }).click();
+  await page
+    .getByRole("group", { name: "Background colour" })
+    .getByRole("button", { name: "Yellow", exact: true })
+    .click();
+  await toolbar.getByRole("button", { name: "Colour" }).click();
+  await page
+    .getByRole("group", { name: "Text colour" })
+    .getByRole("button", { name: "Red", exact: true })
+    .click();
+  await expect(document.locator("mark")).toHaveCount(1);
+  // Pasted HTML in those colours joins the mark too.
+  await caretAtEnd(document, "mark");
+  await paste(document, {
+    "text/html": '<span style="color: rgb(202, 53, 53); background-color: #ffee80">!</span>',
+    "text/plain": "!",
+  });
+  await expect(written).toHaveValue(
+    '<p><mark style="color: #ca3535; background-color: #ffee80">Paid in full!</mark></p>',
+  );
+  // So does text copied from the editor itself. Firefox gives a copy event made by a script no
+  // clipboard to write to.
+  if (browserName !== "firefox") {
+    await writeSource(
+      frame,
+      '<p><mark style="color: #ca3535">Paid</mark></p><p>Owed<mark style="color: #ca3535"> in full</mark></p>',
+    );
+    await selectText(document, "mark", 0, 8, 1);
+    const copied = await document.evaluate((element) => {
+      const transfer = new DataTransfer();
+      element.dispatchEvent(
+        new ClipboardEvent("copy", { clipboardData: transfer, bubbles: true, cancelable: true }),
+      );
+      return Object.fromEntries(transfer.types.map((type) => [type, transfer.getData(type)]));
+    });
+    await caretAtEnd(document, "mark");
+    await paste(document, copied);
+    await expect(written).toHaveValue(
+      '<p><mark style="color: #ca3535">Paid in full</mark></p><p>Owed<mark style="color: #ca3535"> in full</mark></p>',
+    );
+  }
+});
+
 test("the editor pastes an HTML snippet in Markdown as code, and still reads the Markdown around it", async ({
   page,
   frame,

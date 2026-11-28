@@ -5,6 +5,7 @@ import { mergeRegister } from "@lexical/utils";
 import {
   $getChildCaret,
   $getNearestNodeFromDOMNode,
+  // biome-ignore lint/suspicious/noDeprecatedImports: Lexical deprecates only the generic overload, which this file does not call.
   $getNodeByKey,
   $getSelection,
   $getSiblingCaret,

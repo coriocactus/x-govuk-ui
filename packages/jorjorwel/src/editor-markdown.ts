@@ -2,6 +2,7 @@ import { $isCodeNode } from "@lexical/code-core";
 import type { TextFormatTransformer, Transformer } from "@lexical/markdown";
 import {
   $createRangeSelection,
+  // biome-ignore lint/suspicious/noDeprecatedImports: Lexical deprecates only the generic overload, which this file does not call.
   $getNodeByKey,
   $getSelection,
   $isRangeSelection,

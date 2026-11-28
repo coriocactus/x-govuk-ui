@@ -6,6 +6,7 @@ import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext
 import { $getNearestNodeOfType, mergeRegister } from "@lexical/utils";
 import {
   $createTextNode,
+  // biome-ignore lint/suspicious/noDeprecatedImports: Lexical deprecates only the generic overload, which this file does not call.
   $getNodeByKey,
   $getSelection,
   $isElementNode,

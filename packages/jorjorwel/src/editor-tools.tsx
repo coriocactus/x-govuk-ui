@@ -15,6 +15,7 @@ import {
 import { $findMatchingParent, $getNearestNodeOfType } from "@lexical/utils";
 import {
   $getNearestNodeFromDOMNode,
+  // biome-ignore lint/suspicious/noDeprecatedImports: Lexical deprecates only the generic overload, which this file does not call.
   $getNodeByKey,
   $getSelection,
   $isElementNode,

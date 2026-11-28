@@ -39,6 +39,7 @@
       "suspicious": {
         "noAlert": "error",
         "noConstantBinaryExpressions": "error",
+        "noDeprecatedImports": "error",
         "noDuplicatedSpreadProps": "error",
         "noDuplicateSelectors": "error",
         "noDuplicateTestHooks": "error",

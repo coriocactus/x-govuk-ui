@@ -1728,6 +1728,20 @@ test("the editor reads pasted and written HTML as meant", async ({
   await expect(written).toHaveValue(
     '<p>Paid:<code style="background-color: #ffee80">fee</code></p>',
   );
+  // A colour the browser cannot read is dropped. The browser draws such text in the colour around
+  // it, which here is the page's blue, a colour the editor offers.
+  await page.evaluate(() => window.document.body.style.setProperty("color", "#1d70b8"));
+  await writeSource(frame, "<p>Paid:</p>");
+  await caretAtEnd(document, "p");
+  await paste(document, {
+    "text/html":
+      '<span style="color: foo; background-color: #ffee80">in</span> <mark style="background-color: foo">full</mark>',
+    "text/plain": "in full",
+  });
+  await expect(written).toHaveValue(
+    '<p>Paid:<mark style="background-color: #ffee80">in</mark> full</p>',
+  );
+  await page.evaluate(() => window.document.body.style.removeProperty("color"));
   // Coloured code of several lines is a code block, which is coloured only by its syntax.
   await writeSource(frame, '<code style="color: #ca3535">one<br>two</code>');
   await expect(written).toHaveValue("<pre>one\ntwo</pre>");

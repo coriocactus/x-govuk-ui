@@ -43,11 +43,11 @@ function colourStyle(colour: string | null | undefined, background: string | nul
 /**
  * Turns a colour a page wrote another way, such as rgb() for a hex, into the colour as the editor
  * offers it, by how the browser reads each. Colours the editor neither offers nor permits are
- * dropped.
+ * dropped, and so is a value the browser cannot read as a colour.
  */
 function canonicaliser(property: "color" | "background-color", allowed: readonly string[]) {
   const known = new Map<string, string | null>(allowed.map((value) => [value, value]));
-  let computed: string[] | null = null;
+  let computed: (string | null)[] | null = null;
   const compute = (values: readonly string[]) => {
     const holder = document.createElement("div");
     holder.style.display = "none";
@@ -58,7 +58,13 @@ function canonicaliser(property: "color" | "background-color", allowed: readonly
       return element;
     });
     document.body.append(holder);
-    const result = elements.map((element) => getComputedStyle(element).getPropertyValue(property));
+    // The browser ignores a value it cannot read, such as `foo`. The span then takes the colour
+    // around it, or no background, and either can match a colour the editor offers or permits.
+    const result = elements.map((element) =>
+      element.style.getPropertyValue(property)
+        ? getComputedStyle(element).getPropertyValue(property)
+        : null,
+    );
     holder.remove();
     return result;
   };
@@ -72,7 +78,8 @@ function canonicaliser(property: "color" | "background-color", allowed: readonly
     computed ??= compute(allowed);
     let index = computed.indexOf(value);
     if (index === -1) {
-      index = computed.indexOf(compute([value])[0] ?? "");
+      const read = compute([value])[0];
+      index = read ? computed.indexOf(read) : -1;
     }
     const canonical = index === -1 ? null : (allowed[index] ?? null);
     known.set(value, canonical);

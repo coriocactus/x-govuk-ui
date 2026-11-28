@@ -88,11 +88,16 @@ function $attachmentFrom(given: Partial<AttachmentData>): DOMConversionOutput {
     return { node: null };
   }
   // An image pasted as data, as Google Docs gives one, is stored, instead of being written into the
-  // document whole.
+  // document whole. It keeps the description and caption that the HTML gives it.
   if ($hasUpdateTag(PASTE_TAG) && /^data:image\/[^,]*;base64,/iu.test(data.src ?? "")) {
     const file = fileFromData(data.src ?? "");
     if (file && state.accept(file)) {
-      return { node: $createUploadNode(file) };
+      return {
+        node: $createUploadNode(file).patch({
+          altText: data.altText ?? "",
+          caption: data.caption ?? "",
+        }),
+      };
     }
     return { node: null };
   }

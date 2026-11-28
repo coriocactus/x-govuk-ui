@@ -2111,6 +2111,38 @@ test("the editor keeps a table's caption as a paragraph before the table, pasted
   await expect(written).toHaveValue(kept("Fees from May"));
 });
 
+test("the editor keeps the description and caption of an image pasted as a data address", async ({
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  const square =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAIAQMAAAD+wSzIAAAABlBMVEX///+/v7+jQ3Y5AAAADklEQVQI12P4AIX8EAgALgAD/aNpbtEAAAAASUVORK5CYII=";
+  const pasteImage = async (html: string) => {
+    await writeSource(frame, "<p></p>");
+    await caretAtEnd(document, "p");
+    await paste(document, { "text/html": html, "text/plain": "" });
+    await expect(document.locator("figure")).toHaveCount(1);
+    await expect(document.locator("figure progress")).toHaveCount(0, { timeout: 5000 });
+  };
+  // An image at a web address goes in as it is. One pasted as data, as Google Docs gives one, is
+  // stored as a file. Each keeps the description and caption that the HTML gives it.
+  await pasteImage('<img src="/assets/photos/admiralty-arch.jpg" alt="Chancellor\'s office">');
+  await expect(written).toHaveValue(/alt="Chancellor's office"><\/figure>$/u);
+  await pasteImage(`<img src="${square}" alt="Chancellor's office">`);
+  await expect(written).toHaveValue(
+    /data-content-type="image\/png"[^>]*><img src="data:[^"]+" alt="Chancellor's office" width="8" height="8"><\/figure>$/u,
+  );
+  await pasteImage(
+    `<figure><img src="${square}" alt="The Cabinet Room"><figcaption>10 Downing Street</figcaption></figure>`,
+  );
+  await expect(written).toHaveValue(
+    /alt="The Cabinet Room" width="8" height="8"><figcaption>10 Downing Street<\/figcaption><\/figure>$/u,
+  );
+});
+
 test("the editor takes a colour from HTML only where it can be read as nothing but a colour", async ({
   page,
   frame,

@@ -288,7 +288,9 @@ const richNodes: readonly (Klass<LexicalNode> | LexicalNodeReplacement)[] = [
   EscapingListItemNode,
   {
     replace: ListItemNode,
-    with: (node: ListItemNode) => new EscapingListItemNode(node.getValue(), node.getChecked()),
+    // The item is replaced as it is made, before it is in a list. `getChecked` reads the tick only
+    // in a checklist, so it would drop the tick that HTML or Markdown gave the item.
+    with: (node: ListItemNode) => new EscapingListItemNode(node.getValue(), node.__checked),
     withKlass: EscapingListItemNode,
   },
   CodeHighlightNode,

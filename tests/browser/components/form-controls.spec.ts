@@ -2025,6 +2025,33 @@ test("the editor trims the spaces around a link's address, read from the source 
   );
 });
 
+test("the editor reads a ticked checklist item from its source as ticked, in each form it and Lexxy write", async ({
+  frame,
+  open,
+  playground,
+}) => {
+  await open("editor");
+  await playground.set("checkLists", true);
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  const value =
+    '<ul data-checklist=""><li aria-checked="true">Call back</li><li aria-checked="false">Write up</li></ul>';
+  // The editor's value, the HTML it copies, which is Lexical's, and Lexxy's value, which keeps no
+  // role.
+  for (const list of [
+    value,
+    '<ul __lexicallisttype="check" class="x-govuk-ui-editor-checklist"><li role="checkbox" tabindex="-1" aria-checked="true" value="1" class="x-govuk-ui-editor-checked">Call back</li><li role="checkbox" tabindex="-1" aria-checked="false" value="2" class="x-govuk-ui-editor-unchecked">Write up</li></ul>',
+    '<ul><li aria-checked="true" value="1">Call back</li><li aria-checked="false" value="2">Write up</li></ul>',
+  ]) {
+    await writeSource(frame, list);
+    await expect(written).toHaveValue(value);
+    await expect(document.getByRole("checkbox", { name: "Call back" })).toBeChecked();
+  }
+  await playground.set("format", "Markdown");
+  await writeSource(frame, "- [x] Call back\n- [ ] Write up");
+  await expect(written).toHaveValue("- [x] Call back\n- [ ] Write up");
+});
+
 test("the editor reads Trix's and Outlook's blank lines as those apps show them", async ({
   frame,
   open,

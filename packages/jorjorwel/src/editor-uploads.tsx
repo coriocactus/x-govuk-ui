@@ -226,11 +226,12 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
   }, []);
 
   // A file that is already stored, such as one from the service's own library, goes in at the caret
-  // as any attachment does. Its address is made safe first.
+  // as any attachment does. Its address is made safe first. A file with no type counts as
+  // `application/octet-stream`, as a stored one does.
   const insertAttachment = useCallback(
     (data: EditorAttachment) => {
       const safe = safeData(data);
-      if (!safe?.src || !state.enabled) {
+      if (!safe?.src || !permits(state, safe.contentType || "application/octet-stream")) {
         return;
       }
       editor.update(() => $insertAttachments([new AttachmentNode(safe)]));

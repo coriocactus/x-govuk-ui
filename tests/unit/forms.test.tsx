@@ -10,6 +10,7 @@ import {
   EditorRoot,
   EditorToolbar,
   editorToolbarGroups,
+  useEditor,
 } from "@x-govuk-ui/jorjorwel";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -1522,6 +1523,33 @@ test("inline code leaves alone the text that a selection ends at the start of", 
   // Code is removed when all the selected text is code, though the text after it is not.
   toggle();
   expect(html()).toBe("<p>ab <mention><strong>cd</strong></p>");
+});
+
+test("the editor's insertAttachment leaves out a type that permittedAttachmentTypes leaves out", async () => {
+  const lexical: typeof Lexical = await lexicalPackage("lexical");
+  let shared: ReturnType<typeof useEditor> | undefined;
+  function Probe() {
+    shared = useEditor();
+    return null;
+  }
+  renderToStaticMarkup(
+    <Editor label="Notes" permittedAttachmentTypes={["image/*"]} onUpload={async () => ""}>
+      <Probe />
+    </Editor>,
+  );
+  // A file from the service's own library is refused as one from the toolbar, a paste or a drop.
+  shared?.insertAttachment({
+    src: "https://www.gov.uk/report.pdf",
+    contentType: "application/pdf",
+  });
+  shared?.insertAttachment({ src: "https://www.gov.uk/office.png", contentType: "image/png" });
+  const $types = (node: Lexical.LexicalNode): string[] => {
+    if (node instanceof AttachmentNode) {
+      return [node.__data.contentType];
+    }
+    return lexical.$isElementNode(node) ? node.getChildren().flatMap($types) : [];
+  };
+  expect(shared?.editor.read(() => $types(lexical.$getRoot()))).toEqual(["image/png"]);
 });
 
 test("a labels provider gives every component inside it a service's words, and a component's own come first", () => {

@@ -182,7 +182,11 @@ export type EditorShared = {
   pickFiles: ((kind: "image" | "file") => void) | null;
   /** Stores the files and puts them in the document at the caret. */
   uploadFiles: (files: readonly File[], options?: { altText?: string }) => void;
-  /** Puts a file already stored in the document at the caret, as an attachment. */
+  /**
+   * Puts a file already stored in the document at the caret, as an attachment. As with a file from
+   * the toolbar, a paste or a drop, nothing goes in, and nothing says so, when the editor does not
+   * take the file's type, as `permittedAttachmentTypes` says, or takes no attachments.
+   */
   insertAttachment: (attachment: EditorAttachment) => void;
   /** Each upload in progress, by its key, for its attachment to draw. */
   uploads: Store<ReadonlyMap<string, UploadProgress>>;

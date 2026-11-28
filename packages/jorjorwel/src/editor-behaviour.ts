@@ -328,9 +328,13 @@ export function registerDecoratorSelection(editor: LexicalEditor) {
       COMMAND_PRIORITY_LOW,
     ),
     // Lexical's list plugin takes Backspace at the start of an item before it becomes
-    // DELETE_CHARACTER_COMMAND, and makes the item a paragraph between two lists. An empty item
-    // among others is therefore removed here first. An empty item in a nested list is left to
-    // Lexical, which lifts it out of the nested list.
+    // DELETE_CHARACTER_COMMAND, and makes the item a paragraph between two lists. Backspace in a
+    // list is therefore handled here first, as Lexxy handles it. An empty item among others is
+    // removed. An item after another joins the end of the item before, as a paragraph joins the
+    // paragraph before it. The join uses DELETE_CHARACTER_COMMAND, which Lexical's rich text turns
+    // Backspace into, so the editor's other rules for Backspace still apply. The first item, and
+    // any item in a nested list, are left to Lexical. Lexical makes the first item a paragraph,
+    // and lifts a nested item out of its list.
     editor.registerCommand(
       KEY_BACKSPACE_COMMAND,
       (event) => {
@@ -339,11 +343,18 @@ export function registerDecoratorSelection(editor: LexicalEditor) {
           return false;
         }
         const item = $getNearestNodeOfType(selection.anchor.getNode(), ListItemNode);
-        if (!item || item.getIndent() > 0 || !$removeEmptyListItem()) {
+        if (!item || item.getIndent() > 0) {
+          return false;
+        }
+        if ($removeEmptyListItem()) {
+          event.preventDefault();
+          return true;
+        }
+        if (!item.getPreviousSibling() || !$isCaretAtStartOf(item)) {
           return false;
         }
         event.preventDefault();
-        return true;
+        return editor.dispatchCommand(DELETE_CHARACTER_COMMAND, true);
       },
       COMMAND_PRIORITY_LOW,
     ),
@@ -608,6 +619,25 @@ function $removeEmptyListItem() {
     paragraph.selectStart();
   }
   item.remove();
+  return true;
+}
+
+/**
+ * Whether the caret is before everything in the block it is in. Lexical's list plugin asks the same
+ * of a list item before it takes Backspace.
+ */
+function $isCaretAtStartOf(block: ElementNode) {
+  const at = $collapsedAnchor();
+  if (at?.offset !== 0) {
+    return false;
+  }
+  let node = at.node;
+  while (!node.is(block)) {
+    if (node.getPreviousSibling()) {
+      return false;
+    }
+    node = node.getParentOrThrow();
+  }
   return true;
 }
 

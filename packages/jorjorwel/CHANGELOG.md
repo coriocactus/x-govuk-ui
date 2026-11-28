@@ -12,6 +12,10 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 - Changed the Editor to build its Lexical editor from Lexical's extensions, as Lexical 0.52 deprecates `LexicalComposer`. The component that a node of yours from `nodes` draws now renders inside the Editor, where `useEditor` works, but outside its bound Field, whose hooks no longer reach it. Through `editorRef`, `INSERT_HORIZONTAL_RULE_COMMAND` now inserts a divider, and Undo turns off once `CLEAR_EDITOR_COMMAND` empties the history.
 
+### Fixed
+
+- Fixed Backspace at the start of a list item that follows another in the Editor. It made the item a paragraph between two lists. It now joins the item to the end of the item before, as Lexxy does. An empty last item, which became a paragraph after the list, is now removed, and the caret goes to the end of the item before. Enter in an empty last item still leaves the list. Backspace at the start of the first item still makes it a paragraph, and an item of a nested list is still lifted out of it.
+
 ## [0.7.0] - 2026-11-13
 
 ### Visual

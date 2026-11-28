@@ -438,6 +438,37 @@ test("the editor keeps dividers, tables and lists whole as blocks change around 
   }
   await page.keyboard.type("!");
   await expect(written).toHaveValue("<ul><li>One!</li><li>Three</li></ul>");
+  // Backspace at the start of an item after another joins it to the end of the item before, as
+  // Lexxy's does. Lexical would make the item a paragraph between two lists.
+  await writeSource(frame, "<ul><li>One</li><li>Two</li><li>Three</li></ul>");
+  await selectText(document, "li", 0, 0, 1);
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type("!");
+  await expect(written).toHaveValue("<ul><li>One!Two</li><li>Three</li></ul>");
+  // Backspace in an empty last item removes it, and the caret goes to the end of the item before.
+  await caretAtEnd(document, "li", 1);
+  for (let press = 0; press < 6; press++) {
+    await page.keyboard.press("Backspace");
+  }
+  await page.keyboard.type("?");
+  await expect(written).toHaveValue("<ul><li>One!Two?</li></ul>");
+  // An item after a nested list joins the nested list's last item, the line above it. An item of a
+  // nested list is lifted out of it instead.
+  await writeSource(
+    frame,
+    "<ul><li>One<ul><li>Nested</li><li>Lifted</li></ul></li><li>Two</li></ul>",
+  );
+  await selectText(document, ":scope > ul > li:last-child", 0, 0);
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type("!");
+  await expect(written).toHaveValue(
+    "<ul><li>One<ul><li>Nested</li><li>Lifted!Two</li></ul></li></ul>",
+  );
+  await selectText(document, "li li", 0, 0, 1);
+  await page.keyboard.press("Backspace");
+  await expect(written).toHaveValue(
+    "<ul><li>One<ul><li>Nested</li></ul></li><li>Lifted!Two</li></ul>",
+  );
   // An item of a nested list made a paragraph is drawn flush with the text, as the value writes it.
   await writeSource(frame, "<ul><li>One<ul><li>Nested</li></ul></li></ul>");
   await caretAtEnd(document, "li li");

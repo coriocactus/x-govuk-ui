@@ -47,7 +47,7 @@ import {
   EmbedNode,
 } from "./editor-attachments";
 import { $checkPastedColours } from "./editor-colours";
-import { $insertAtCursor, $insertBesideNestedBlock } from "./editor-commands";
+import { $insertAtCursor, $insertBesideNestedBlock, $replaceInLink } from "./editor-commands";
 import type { EditorLinkPaste, EditorMarkdownPaste } from "./editor-context";
 import {
   $decodeSpaces,
@@ -239,6 +239,9 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
   const pasteText = (text: string) =>
     editor.update(
       () => {
+        if ($pastedInLink($getSelection(), lines(text))) {
+          return;
+        }
         const paragraphs = plainParagraphs(lines(text)).map((paragraph) => {
           const block = $createParagraphNode();
           for (const [index, line] of paragraph.entries()) {
@@ -447,6 +450,19 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
       },
       COMMAND_PRIORITY_NORMAL,
     ),
+  );
+}
+
+/**
+ * Puts plain text pasted over words of a link in the link, as typed text goes. Text of several
+ * lines makes lines of its own, which a link does not hold, so it goes in as before.
+ */
+function $pastedInLink(selection: BaseSelection | null, text: string) {
+  return (
+    $isRangeSelection(selection) &&
+    !selection.isCollapsed() &&
+    !/[\r\n]/u.test(text) &&
+    $replaceInLink(selection, text) !== null
   );
 }
 

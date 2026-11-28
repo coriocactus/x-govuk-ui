@@ -77,7 +77,7 @@ import {
   $isCursorOnLastLine,
   $isListItemEmpty,
   $normalizeBlockContainerSelection,
-  $selectedRuns,
+  $replaceInLink,
   $singleSelectedNode,
   $trimTrailingBlankNodes,
 } from "./editor-commands";
@@ -1241,21 +1241,12 @@ export function registerLinkTyping(editor: LexicalEditor) {
           last.spliceText(last.getTextContentSize(), 0, input, true);
           return true;
         }
-        const link = $linkHolding(selection);
-        if (!link) {
+        const replaced = $replaceInLink(selection, input);
+        if (!replaced) {
           return false;
         }
-        selection.insertText(input);
-        const typed = $getSelection();
-        const node = $isRangeSelection(typed) ? typed.anchor.getNode() : null;
-        if (!node || !link.isAttached()) {
-          return true;
-        }
-        if (link.getNextSibling()?.is(node)) {
-          link.append(node);
-          typing = link.getKey();
-        } else if (link.getPreviousSibling()?.is(node)) {
-          link.splice(0, 0, [node]);
+        if (replaced.atEnd) {
+          typing = replaced.link.getKey();
         }
         return true;
       },
@@ -1284,30 +1275,6 @@ export function registerLinkTyping(editor: LexicalEditor) {
       COMMAND_PRIORITY_CRITICAL,
     ),
   );
-}
-
-/**
- * The link that holds every selected character, if one link does, and the selection stays in its
- * line. An end may sit just outside the link, as Lexical puts a caret at a link's end.
- */
-function $linkHolding(selection: RangeSelection) {
-  const runs = $selectedRuns(selection);
-  const link = runs[0] && $findMatchingParent(runs[0].node, $isLinkNode);
-  if (!$isLinkNode(link)) {
-    return null;
-  }
-  const line = $findMatchingParent(link, (node) => $isElementNode(node) && !node.isInline());
-  const selected = new Set(runs.map(({ node }) => node.getKey()));
-  const inLine = (node: LexicalNode) => Boolean(line?.is(node) || line?.isParentOf(node));
-  const held = (node: LexicalNode) =>
-    $isElementNode(node) ||
-    link.isParentOf(node) ||
-    ($isTextNode(node) && !selected.has(node.getKey()));
-  return inLine(selection.anchor.getNode()) &&
-    inLine(selection.focus.getNode()) &&
-    selection.getNodes().every(held)
-    ? link
-    : null;
 }
 
 /**

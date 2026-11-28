@@ -216,7 +216,12 @@ async function drop(
   }, data);
 }
 
-/** Replaces the editor's document with HTML, written in its source as a user would write it. */
+/**
+ * Replaces the editor's document with HTML, written in its source as a user would write it. Closing
+ * the source gives focus back to the document a frame later, with the editor's own selection. On
+ * Linux, WebKit leaves focus on the Source button when a script sets a selection, so a selection
+ * set before then would give way to the editor's.
+ */
 async function writeSource(frame: Locator, html: string) {
   const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
   await toolbar.getByRole("button", { name: "Source" }).click();
@@ -224,6 +229,7 @@ async function writeSource(frame: Locator, html: string) {
     .getByRole("textbox", { name: "Notes for the caseworker The document's source" })
     .fill(html);
   await toolbar.getByRole("button", { name: "Source" }).click();
+  await expect(frame.getByRole("textbox", { name: "Notes for the caseworker" })).toBeFocused();
 }
 
 test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writes HTML", async ({
@@ -483,6 +489,40 @@ test("the editor keeps words typed over a link's first or last words in the link
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.type("!");
   await expect(written).toHaveValue(`<p>Say ${link("greetings to everyone")}!, today</p>`);
+});
+
+test("the editor keeps plain text pasted over a link's first or last words in the link", async ({
+  frame,
+  open,
+  playground,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  const link = (words: string) => `<a href="https://www.gov.uk/visits">${words}</a>`;
+  await writeSource(frame, `<p>Say ${link("hello to all")} today</p>`);
+  // Pasted over the first or last word, plain text goes in the link, as typed text does.
+  await selectText(document, "a", 9, 12);
+  await paste(document, { "text/plain": "everyone" });
+  await expect(written).toHaveValue(`<p>Say ${link("hello to everyone")} today</p>`);
+  await selectText(document, "a", 0, 5);
+  await paste(document, { "text/plain": "greetings" });
+  await expect(written).toHaveValue(`<p>Say ${link("greetings to everyone")} today</p>`);
+  // A pasted link is a link of its own, beside the words it replaced, as a link cannot hold one.
+  await selectText(document, "a", 13, 21);
+  await paste(document, {
+    "text/html": '<a href="https://www.gov.uk/notes">you</a>',
+    "text/plain": "you",
+  });
+  await expect(written).toHaveValue(
+    `<p>Say ${link("greetings to ")}<a href="https://www.gov.uk/notes">you</a> today</p>`,
+  );
+  // With markdown off, plain text goes in the link too.
+  await playground.set("markdown", false);
+  await writeSource(frame, `<p>Say ${link("hello to all")} today</p>`);
+  await selectText(document, "a", 9, 12);
+  await paste(document, { "text/plain": "everyone" });
+  await expect(written).toHaveValue(`<p>Say ${link("hello to everyone")} today</p>`);
 });
 
 test("the editor joins links to one address where they meet, and the caret and selection stay put", async ({

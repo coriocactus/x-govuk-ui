@@ -863,6 +863,54 @@ export function $toggleInlineCode(editor: LexicalEditor, selection: RangeSelecti
   editor.dispatchCommand(FORMAT_TEXT_COMMAND, "code");
 }
 
+/**
+ * Puts text in place of the selected words of a link, in the link. Lexical puts text at either end
+ * of a link outside it, so that a caret placed at a link's end types after the link. Text in place
+ * of the link's first or last words therefore went beside the link, which lost the words. Returns
+ * null, and changes nothing, unless one link holds every selected character. Text in place of the
+ * whole link still replaces the link, as in Lexical, because Lexical removes the emptied link.
+ */
+export function $replaceInLink(selection: RangeSelection, text: string) {
+  const link = $linkHolding(selection);
+  if (!link) {
+    return null;
+  }
+  selection.insertText(text);
+  const typed = $getSelection();
+  const node = $isRangeSelection(typed) ? typed.anchor.getNode() : null;
+  const atEnd = Boolean(node && link.isAttached() && link.getNextSibling()?.is(node));
+  if (node && atEnd) {
+    link.append(node);
+  } else if (node && link.isAttached() && link.getPreviousSibling()?.is(node)) {
+    link.splice(0, 0, [node]);
+  }
+  return { link, atEnd };
+}
+
+/**
+ * The link that holds every selected character, if one link does, and the selection stays in its
+ * line. An end may sit just outside the link, as Lexical puts a caret at a link's end.
+ */
+function $linkHolding(selection: RangeSelection) {
+  const runs = $selectedRuns(selection);
+  const link = runs[0] && $findMatchingParent(runs[0].node, $isLinkNode);
+  if (!$isLinkNode(link)) {
+    return null;
+  }
+  const line = $findMatchingParent(link, (node) => $isElementNode(node) && !node.isInline());
+  const selected = new Set(runs.map(({ node }) => node.getKey()));
+  const inLine = (node: LexicalNode) => Boolean(line?.is(node) || line?.isParentOf(node));
+  const held = (node: LexicalNode) =>
+    $isElementNode(node) ||
+    link.isParentOf(node) ||
+    ($isTextNode(node) && !selected.has(node.getKey()));
+  return inLine(selection.anchor.getNode()) &&
+    inLine(selection.focus.getNode()) &&
+    selection.getNodes().every(held)
+    ? link
+    : null;
+}
+
 type SelectedRun = { node: TextNode; from: number; to: number };
 
 /**

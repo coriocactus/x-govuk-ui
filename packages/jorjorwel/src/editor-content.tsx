@@ -98,6 +98,8 @@ export function EditorContent({ className = "", style, ref, tools, ...props }: E
     placeholder,
     options,
     setBody,
+    disabled,
+    readOnly,
   } = context;
   // Lexical's `RichTextPlugin` and `PlainTextPlugin` would add Lexical's own Dragon handler, which
   // `registerDragon` replaces. The editor adds rich or plain text itself instead. The plugins would
@@ -150,9 +152,12 @@ export function EditorContent({ className = "", style, ref, tools, ...props }: E
         {/* biome-ignore lint/a11y/useValidAriaRole: Undefined removes Base UI's role rather than setting one. */}
         <Primitive.Viewport
           ref={bodyRef}
-          // The document inside is the Tab stop, so the body is not.
+          // The document is the Tab stop while it can be edited, and it scrolls the body to the
+          // caret. The body is then no Tab stop. Firefox would otherwise stop at it whenever it
+          // scrolls. A read-only or disabled document is no Tab stop, so the browser decides about
+          // the body. Chromium and Firefox stop at it, so the keys can scroll it.
           role={undefined}
-          tabIndex={undefined}
+          tabIndex={disabled || readOnly ? undefined : -1}
           {...props}
           className={`x-govuk-ui-editor-body ${className}`.trim()}
           style={{ ...style, overflowX: "hidden", overflowY: capped ? "auto" : "visible" }}

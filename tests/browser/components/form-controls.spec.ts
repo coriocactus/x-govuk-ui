@@ -473,9 +473,11 @@ test("the editor joins links to one address where they meet, and the caret and s
 });
 
 test("the editor holds tables, code coloured by its syntax and dividers, each with its own keys", async ({
+  browserName,
   page,
   frame,
   open,
+  playground,
 }) => {
   await open("editor");
   const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
@@ -594,6 +596,33 @@ test("the editor holds tables, code coloured by its syntax and dividers, each wi
   await insertByKey("Insert a divider");
   await page.keyboard.type("Next");
   await expect(written).toHaveValue("<p>Before the divider</p><hr><p>Next</p><p>After</p>");
+  // A document taller than its box scrolls to the caret, so Tab goes from the toolbar straight to
+  // the document, and Shift Tab straight back. Firefox would stop at the box's scrolling body too.
+  const body = frame.locator(".x-govuk-ui-editor-body");
+  const lines = Array.from({ length: 30 }, (_, line) => `<p>Line ${line + 1}</p>`);
+  await writeSource(frame, lines.join(""));
+  expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await toolbar.getByRole("button", { name: "Bold" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(document).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(toolbar.getByRole("button", { name: "Bold" })).toBeFocused();
+  // A read-only or disabled document is no Tab stop, so the body stays one where the browser makes
+  // it one, as Chromium and Firefox do, and the keys scroll it.
+  for (const setting of ["readOnly", "disabled"]) {
+    await playground.set(setting, true);
+    await expect(document).toHaveAttribute("contenteditable", "false");
+    await expect(body).not.toHaveAttribute("tabindex");
+    if (browserName !== "webkit") {
+      await body.evaluate((element) => element.scrollTo(0, 0));
+      await toolbar.getByRole("button", { name: "Bold" }).focus();
+      await page.keyboard.press("Tab");
+      await expect(body).toBeFocused();
+      await page.keyboard.press("PageDown");
+      await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    }
+    await playground.set(setting, false);
+  }
 });
 
 test("the editor keeps dividers, tables and lists whole as blocks change around them", async ({

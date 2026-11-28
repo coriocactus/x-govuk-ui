@@ -1189,7 +1189,7 @@ test("closing punctuation chooses the prompt's highlighted suggestion, and follo
   );
 });
 
-test("the editor reads pasted and written HTML as meant, in quotations and code blocks", async ({
+test("the editor reads pasted and written HTML as meant", async ({
   browserName,
   page,
   frame,
@@ -1320,6 +1320,18 @@ test("the editor reads pasted and written HTML as meant, in quotations and code 
   });
   await expect(written).toHaveValue(
     '<p>Read <a href="https://www.gov.uk/browse">the guidance</a></p><p>See <a href="https://www.gov.uk/">GOV.UK</a> or the top</p>',
+  );
+  // Trix writes a blank line as a div that holds only a line break, which Lexical would drop. Read
+  // from the source, or pasted, each is an empty paragraph, as the editor writes a blank line.
+  await writeSource(frame, "<div>One</div><div><br></div><div><br></div><div>Two</div>");
+  await expect(written).toHaveValue("<p>One</p><p><br></p><p><br></p><p>Two</p>");
+  await caretAtEnd(document, "p", 3);
+  await paste(document, {
+    "text/html": "<div>Three</div><div><br></div><div>Four<br>Five</div>",
+    "text/plain": "Three\n\nFour\nFive",
+  });
+  await expect(written).toHaveValue(
+    "<p>One</p><p><br></p><p><br></p><p>TwoThree</p><p><br></p><p>Four<br>Five</p>",
   );
 });
 

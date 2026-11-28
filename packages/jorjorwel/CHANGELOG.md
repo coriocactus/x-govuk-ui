@@ -29,6 +29,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed a web address pasted straight after a Markdown link's `[text](` in the Editor, as in `[the guidance](`. It went in as a link of its own, so typing `)` made no link, and the Markdown stayed as text. It now goes in as text, and typing `)` makes the link. A link copied alone from an Editor does the same. With `markdown` off, the address still goes in as a link.
 - Fixed links with spaces around their address, as in `<a href=" https://www.gov.uk/">`, pasted into the Editor or read from its value. The Editor wrote the address as `https:// https://www.gov.uk/`, which goes nowhere. It now removes the spaces, as a browser ignores them. A pasted placeholder link with spaces around its `#` is now unwrapped, as one without them is.
 - Fixed Markdown copied from VS Code, or an editor built on it such as Cursor, going into the Editor as a code block. VS Code puts the code's HTML beside the text. The text of a Markdown or plain text file is now read as Markdown, or goes in as text with `markdown` off. Code copied from a file in another language still goes in as a code block. Only Chromium's browsers, such as Chrome and Edge, tell the page which kind of file the text came from.
+- Fixed blank lines from Trix going missing in the Editor, so the paragraphs around them ran together. Trix writes a blank line as `<div><br></div>`. Pasted, or read from the value, each is now an empty paragraph, as the Editor writes a blank line.
 
 ## [0.7.0] - 2026-11-13
 

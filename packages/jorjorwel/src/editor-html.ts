@@ -321,12 +321,13 @@ export function parseHtml(html: string) {
 
 /**
  * The document's nodes from HTML, without the white space between its blocks, and with loose text
- * put in paragraphs, because the root takes only blocks.
+ * put in paragraphs, because the root takes only blocks. Trix's blank lines become empty paragraphs.
  */
 export function $nodesFromHtml(editor: LexicalEditor, html: string) {
   const doc = parseHtml(html || "<p></p>");
   trimCodeBlockEnds(doc);
   trimLinkAddresses(doc);
+  keepTrixBlankLines(doc);
   const nodes = $generateNodesFromDOM(editor, doc);
   $decodeSpaces(nodes);
   return nodes
@@ -367,6 +368,31 @@ function trimLinkAddresses(doc: Document) {
   for (const anchor of doc.querySelectorAll("a[href]")) {
     anchor.setAttribute("href", anchor.getAttribute("href")!.trim());
   }
+}
+
+/**
+ * Makes each blank line that Trix writes, a div that holds only a line break, an empty paragraph, as
+ * the editor writes a blank line. Lexical reads no div, and drops a line break that is the only
+ * thing in its block, so the blank line would go. A div in a quotation stays as it is. Lexical reads
+ * the quotation's other divs as lines of text, and a paragraph cannot go between them.
+ */
+function keepTrixBlankLines(doc: Document) {
+  for (const div of doc.querySelectorAll("div")) {
+    const children = [...div.childNodes].filter((node) => !ignorable(node));
+    if (children.length === 1 && children[0]?.nodeName === "BR" && !div.closest("blockquote")) {
+      const paragraph = doc.createElement("p");
+      paragraph.append(doc.createElement("br"));
+      div.replaceWith(paragraph);
+    }
+  }
+}
+
+/** Whether a node shows nothing, as a comment or white space between elements does. */
+function ignorable(node: Node) {
+  return (
+    node.nodeType === Node.COMMENT_NODE ||
+    (node.nodeType === Node.TEXT_NODE && !node.textContent?.trim())
+  );
 }
 
 /** Replaces the document with the value, in its format. */
@@ -419,6 +445,7 @@ export function $getValue(
  * - Table cells lose their colours, so they take the theme.
  * - Word's and Outlook's paragraphs of bullets become lists again.
  * - Lists that other sources nest wrongly are put right.
+ * - Trix's blank lines become empty paragraphs.
  * - Gmail's emoji images become emoji.
  */
 export function formatPastedHtml(doc: Document) {
@@ -474,6 +501,7 @@ export function formatPastedHtml(doc: Document) {
       stray = strayListChild(list);
     }
   }
+  keepTrixBlankLines(doc);
   for (const image of doc.querySelectorAll<HTMLImageElement>("img[data-emoji]")) {
     const emoji = image.dataset.emoji;
     if (emoji && emoji === image.alt) {
@@ -490,12 +518,7 @@ function atEndOfBody(doc: Document, node: Node) {
     current = current.parentNode
   ) {
     for (let sibling = current.nextSibling; sibling; sibling = sibling.nextSibling) {
-      if (
-        !(
-          sibling.nodeType === Node.COMMENT_NODE ||
-          (sibling.nodeType === Node.TEXT_NODE && !sibling.textContent?.trim())
-        )
-      ) {
+      if (!ignorable(sibling)) {
         return false;
       }
     }
@@ -582,9 +605,6 @@ function rebuildOfficeLists(doc: Document) {
     const match = /mso-list:[^;"']*\blevel(?<level>\d+)/u.exec(element.getAttribute("style") ?? "");
     return match ? Number.parseInt(match.groups!.level ?? "", 10) : null;
   };
-  const ignorable = (node: Node) =>
-    node.nodeType === Node.COMMENT_NODE ||
-    (node.nodeType === Node.TEXT_NODE && !node.textContent?.trim());
   const claimed = new Set<Element>();
   const runs: Element[][] = [];
   for (const paragraph of doc.querySelectorAll("p[style*='mso-list']")) {

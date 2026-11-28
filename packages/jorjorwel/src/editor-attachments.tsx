@@ -119,6 +119,7 @@ function fileFromData(uri: string) {
  * It stands as a block of its own, or inline in a gallery. @internal
  */
 export class AttachmentNode extends DecoratorNode<ReactNode> {
+  // biome-ignore lint/style/useReadonlyClassProperties: Lexical writes it on the copy that getWritable returns, in patch.
   __data: AttachmentData;
 
   static getType() {

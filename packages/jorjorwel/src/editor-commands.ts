@@ -741,6 +741,7 @@ export function $toggleQuote() {
   for (const node of top.filter($isQuoteNode)) {
     $unwrap(node);
   }
+  $splitListsAroundSelection(selection);
   $expandSelectionToLines(selection);
   // Each run of blocks between dividers or attachments has a quotation of its own, so a divider
   // stays where it was.
@@ -749,6 +750,63 @@ export function $toggleQuote() {
     run[0]?.insertBefore(quote);
     quote.append(...run);
   }
+}
+
+/**
+ * Splits each selected list, so a quotation takes only the selected items. The items before and
+ * after the selection move into lists of their own. An end of the selection at the edge of an item
+ * takes nothing of that item, as when a drag starts at the end of the line above.
+ */
+function $splitListsAroundSelection(selection: RangeSelection) {
+  const [start, end] = selection.isBackward()
+    ? [selection.focus, selection.anchor]
+    : [selection.anchor, selection.focus];
+  for (const list of $topLevelIn(selection).filter($isListNode)) {
+    const items = list.getChildren<ListItemNode>();
+    let first = $itemIndexAt(list, start) ?? 0;
+    let last = $itemIndexAt(list, end) ?? items.length - 1;
+    if (first < last && $atBlockBoundary($caretFromPoint(start, "next"), items[first]!)) {
+      first++;
+    }
+    if (first < last && $atBlockBoundary($caretFromPoint(end, "previous"), items[last]!)) {
+      last--;
+    }
+    $moveItemsToNewList(list, last + 1);
+    $moveItemsToNewList(list, first);
+  }
+}
+
+/** The index of the list's own item that holds the point, if one does. */
+function $itemIndexAt(list: ListNode, point: PointType) {
+  return $findMatchingParent(point.getNode(), (node) =>
+    list.is(node.getParent()),
+  )?.getIndexWithinParent();
+}
+
+/** Moves a list's items from an index on into a list of their own after it. */
+function $moveItemsToNewList(list: ListNode, index: number) {
+  const items = list.getChildren().slice(index);
+  if (index === 0 || items.length === 0) {
+    return;
+  }
+  const rest = $createListNode(list.getListType(), $startAt(list, index));
+  list.insertAfter(rest);
+  rest.append(...items);
+}
+
+/**
+ * The number of a list's item at an index, where a list split there starts again. An item that only
+ * holds a nested list takes no number. A list that is not numbered starts at 1.
+ */
+function $startAt(list: ListNode, index: number) {
+  if (list.getListType() !== "number") {
+    return 1;
+  }
+  const numbered = list
+    .getChildren<ListItemNode>()
+    .slice(0, index)
+    .filter((item) => !$isListNode(item.getFirstChild()));
+  return list.getStart() + numbered.length;
 }
 
 /**

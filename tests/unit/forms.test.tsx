@@ -110,6 +110,10 @@ import {
   searchTree,
   visibleValues,
 } from "../../packages/core/src/tree-data";
+import type * as LexicalList from "../../packages/jorjorwel/node_modules/@lexical/list/dist/index.js";
+import type * as LexicalRichText from "../../packages/jorjorwel/node_modules/@lexical/rich-text/dist/index.js";
+import type * as Lexical from "../../packages/jorjorwel/node_modules/lexical/dist/index.js";
+import { $toggleQuote } from "../../packages/jorjorwel/src/editor-commands";
 import { controlIcons } from "../../packages/jorjorwel/src/editor-controls";
 import { matchPosition, punctuationChooses } from "../../packages/jorjorwel/src/editor-prompt";
 
@@ -1285,6 +1289,118 @@ test("the editor sets its source HTML out a block to a line, its inline markup k
       "<pre>  kept\n  as is</pre>",
       "<p>Line<br>break</p>",
     ].join("\n"),
+  );
+});
+
+/**
+ * Lexical's packages as the Editor's source finds them. Lexical keeps the editor that is updating in
+ * its module, so the Editor's commands see only an editor made from the same copy.
+ */
+const lexicalPackage = (name: string) =>
+  import(Bun.resolveSync(name, `${import.meta.dir}/../../packages/jorjorwel`));
+
+/**
+ * An editor with no DOM, to run the Editor's commands on. Each `update` is one of the editor's
+ * updates, after which Lexical's transforms run, such as the one that numbers a list's items.
+ * `html` writes the document as tags for a test to read, with a list's start.
+ */
+async function headlessEditor() {
+  const lexical: typeof Lexical = await lexicalPackage("lexical");
+  const list: typeof LexicalList = await lexicalPackage("@lexical/list");
+  const richText: typeof LexicalRichText = await lexicalPackage("@lexical/rich-text");
+  const editor = lexical.createEditor({
+    nodes: [richText.QuoteNode, list.ListNode, list.ListItemNode],
+    onError: (error) => {
+      throw error;
+    },
+  });
+  const tags: Record<string, string> = { paragraph: "p", quote: "blockquote", listitem: "li" };
+  const $html = (node: Lexical.LexicalNode): string => {
+    if (!lexical.$isElementNode(node)) {
+      return node.getTextContent();
+    }
+    const content = node.getChildren().map($html).join("");
+    if (lexical.$isRootNode(node)) {
+      return content;
+    }
+    if (list.$isListNode(node)) {
+      const start = node.getStart() === 1 ? "" : ` start="${node.getStart()}"`;
+      return `<${node.getTag()}${start}>${content}</${node.getTag()}>`;
+    }
+    const tag = tags[node.getType()];
+    return `<${tag}>${content}</${tag}>`;
+  };
+  const $text = (words: string) =>
+    lexical
+      .$getRoot()
+      .getAllTextNodes()
+      .find((node) => node.getTextContent() === words)!;
+  return {
+    update: (change: () => void) => editor.update(change, { discrete: true }),
+    html: () => editor.read(() => $html(lexical.$getRoot())),
+    /** Replaces the document with the blocks. */
+    $write: (...blocks: Lexical.LexicalNode[]) =>
+      lexical
+        .$getRoot()
+        .clear()
+        .append(...blocks),
+    $paragraph: (words: string) =>
+      lexical.$createParagraphNode().append(lexical.$createTextNode(words)),
+    /** A list with an item of each item's words, or an item that holds a nested list. */
+    $list: (type: LexicalList.ListType, ...items: (string | LexicalList.ListNode)[]) =>
+      list
+        .$createListNode(type)
+        .append(
+          ...items.map((item) =>
+            list
+              .$createListItemNode()
+              .append(typeof item === "string" ? lexical.$createTextNode(item) : item),
+          ),
+        ),
+    /** Selects from an offset in one run of text to an offset in another, each found by its words. */
+    $select: (anchor: string, anchorOffset: number, focus: string, focusOffset: number) => {
+      const selection = lexical.$createRangeSelection();
+      selection.anchor.set($text(anchor).getKey(), anchorOffset, "text");
+      selection.focus.set($text(focus).getKey(), focusOffset, "text");
+      lexical.$setSelection(selection);
+    },
+  };
+}
+
+test("a quotation made across part of a list takes only the selected items, numbered as they were", async () => {
+  const { update, html, $write, $paragraph, $list, $select } = await headlessEditor();
+  type Selection = Parameters<typeof $select>;
+  const quote = (...selection: Selection) => {
+    update(() => {
+      $select(...selection);
+      $toggleQuote();
+    });
+    return html();
+  };
+  update(() =>
+    $write($paragraph("Intro:"), $list("bullet", "one", "two", "three"), $paragraph("After")),
+  );
+  expect(quote("Intro:", 0, "two", 3)).toBe(
+    "<blockquote><p>Intro:</p><ul><li>one</li><li>two</li></ul></blockquote><ul><li>three</li></ul><p>After</p>",
+  );
+  // The items after the selection carry on from its number. The caret alone quotes its item. A
+  // selection that starts at the end of the item above, as a drag from that line leaves it, takes
+  // nothing of that item.
+  const selections: Selection[] = [
+    ["two", 0, "two", 3],
+    ["two", 1, "two", 1],
+    ["one", 3, "two", 3],
+  ];
+  for (const selection of selections) {
+    update(() => $write($list("number", "one", "two", "three")));
+    expect(quote(...selection)).toBe(
+      '<ol><li>one</li></ol><blockquote><ol start="2"><li>two</li></ol></blockquote><ol start="3"><li>three</li></ol>',
+    );
+  }
+  // An item that only holds a nested list takes no number.
+  update(() => $write($list("number", "First", $list("number", "Nested"), "Second")));
+  expect(quote("Second", 0, "Second", 6)).toBe(
+    '<ol><li>First</li><li><ol><li>Nested</li></ol></li></ol><blockquote><ol start="2"><li>Second</li></ol></blockquote>',
   );
 });
 

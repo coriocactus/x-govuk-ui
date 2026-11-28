@@ -234,7 +234,7 @@ function SankeyDrawing({
                     {
                       key: "value",
                       name: valueLabel,
-                      value: format(Number(what.value ?? 0)),
+                      value: format(what.value ?? 0),
                       colour: colourOf(flow ? what.source?.name : what.name),
                     },
                   ]}
@@ -273,7 +273,7 @@ function SankeyStage({
   measure: ((text: string, weight?: number) => number) | null;
 }) {
   const name = payload?.name ?? "";
-  const figure = format(Number(payload?.value ?? 0));
+  const figure = format(payload?.value ?? 0);
   const first = x < width;
   const before = last || (!first && x + width / 2 > plotWidth / 2);
   const room = (before ? x : plotWidth - x - width) - 12;

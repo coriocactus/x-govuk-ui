@@ -95,13 +95,13 @@ type Mode =
 
 /** @internal The mosaic an Image generation draws on its canvas while an image is made. */
 export class Mosaic {
-  private context: CanvasRenderingContext2D | null;
+  private readonly context: CanvasRenderingContext2D | null;
   private mode: Mode;
   private frame = 0;
   private timer = 0;
   private drawn = -Infinity;
   private visible = true;
-  private observers: (ResizeObserver | IntersectionObserver)[] = [];
+  private readonly observers: (ResizeObserver | IntersectionObserver)[] = [];
   private width = 0;
   private height = 0;
   private columns = 0;
@@ -120,11 +120,11 @@ export class Mosaic {
   private tintSource: HTMLImageElement | null = null;
 
   constructor(
-    private canvas: HTMLCanvasElement,
+    private readonly canvas: HTMLCanvasElement,
     /** Elements whose colours are the tones, so the theme sets them in CSS. */
-    private toneElements: HTMLElement,
+    private readonly toneElements: HTMLElement,
     /** With reduced motion, the flow stays still and an image arrives without sweeping. */
-    private still: boolean,
+    private readonly still: boolean,
     resting: boolean,
   ) {
     this.context = canvas.getContext("2d", { alpha: true });
@@ -196,7 +196,7 @@ export class Mosaic {
     this.clear();
   }
 
-  private retone = () => {
+  private readonly retone = () => {
     this.readTones();
     this.wake(true);
   };
@@ -285,7 +285,7 @@ export class Mosaic {
     this.frame = requestAnimationFrame(this.tick);
   }
 
-  private tick = (time: number) => {
+  private readonly tick = (time: number) => {
     const mode = this.mode;
     const moving = mode.name === "form" || mode.name === "break";
     if (moving || time - this.drawn >= FLOW_EVERY) {

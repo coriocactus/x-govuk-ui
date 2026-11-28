@@ -443,8 +443,8 @@ export function Tour({
   const keys = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
       return;
-    if (event.key === "ArrowRight" && !last) go(step + 1);
-    else if (event.key === "ArrowLeft") go(step - 1);
+    if (event.key === "ArrowRight" && !last) void go(step + 1);
+    else if (event.key === "ArrowLeft") void go(step - 1);
     else return;
     event.preventDefault();
   };

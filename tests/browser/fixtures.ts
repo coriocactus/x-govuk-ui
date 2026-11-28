@@ -72,7 +72,7 @@ export const test = base.extend<Fixtures>({
       const counted = window as unknown as { voices: number };
       counted.voices = 0;
       class SilentAudio extends Audio {
-        private silence: GainNode;
+        private readonly silence: GainNode;
         constructor(options?: AudioContextOptions) {
           super(options);
           this.silence = super.createGain();

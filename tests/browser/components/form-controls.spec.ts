@@ -321,6 +321,15 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
   await expect(written).toHaveValue(
     '<p>Plain</p><p><mark style="color: #ca3535">Formatted</mark></p>',
   );
+  // Strikethrough and underline are written inside a colour's mark, so their lines take its colour,
+  // as they do in the editor. A line is drawn in the colour of the element that declares it.
+  await writeSource(
+    frame,
+    '<p><u><s><i><mark style="color: #ca3535"><strong>Done</strong></mark></i></s></u> <u><s>Plain</s></u></p>',
+  );
+  await expect(written).toHaveValue(
+    '<p><i><mark style="color: #ca3535"><u><s><strong>Done</strong></s></u></mark></i> <u><s>Plain</s></u></p>',
+  );
 });
 
 test("the editor holds tables, code coloured by its syntax and dividers, each with its own keys", async ({

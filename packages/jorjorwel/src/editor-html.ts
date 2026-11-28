@@ -40,7 +40,9 @@ import type { EditorValueFormat } from "./editor-context";
 /**
  * A text node's HTML. Lexical draws bold as strong and italic as em, then wraps them again in b and
  * i. It draws strikethrough and underline as spans with only the editor's classes. Here each is
- * written once, as the element that means it, and the spans are removed.
+ * written once, as the element that means it, and the spans are removed. A line is drawn in the
+ * colour of the element that declares it, so strikethrough and underline go inside a colour's mark,
+ * where their lines take its colour, as in the editor.
  */
 function exportText(editor: LexicalEditor, node: LexicalNode): DOMExportOutput {
   const text = node as TextNode;
@@ -58,6 +60,15 @@ function exportText(editor: LexicalEditor, node: LexicalNode): DOMExportOutput {
     wrapper.append(result);
     result = wrapper;
   };
+  const wrapLine = (tag: string) => {
+    if (element.tagName !== "MARK") {
+      wrap(tag);
+      return;
+    }
+    const wrapper = document.createElement(tag);
+    wrapper.append(...element.childNodes);
+    element.append(wrapper);
+  };
   if (text.hasFormat("bold") && !contains(element, "strong")) {
     wrap("b");
   }
@@ -65,10 +76,10 @@ function exportText(editor: LexicalEditor, node: LexicalNode): DOMExportOutput {
     wrap("i");
   }
   if (text.hasFormat("strikethrough")) {
-    wrap("s");
+    wrapLine("s");
   }
   if (text.hasFormat("underline")) {
-    wrap("u");
+    wrapLine("u");
   }
   return { element: unwrapSpans(result) as HTMLElement };
 }

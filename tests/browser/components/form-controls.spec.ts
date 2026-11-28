@@ -330,6 +330,31 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
   await expect(written).toHaveValue(
     '<p><i><mark style="color: #ca3535"><u><s><strong>Done</strong></s></u></mark></i> <u><s>Plain</s></u></p>',
   );
+  // Words linked from inside a link to the link's own address join it, as one link. Linked to
+  // another address, they leave the rest of the link at its own.
+  for (const [address, expected] of [
+    [
+      "www.gov.uk/visits",
+      '<p>Say <a href="https://www.gov.uk/visits">hello to all of you</a> today</p>',
+    ],
+    [
+      "www.gov.uk/notes",
+      '<p>Say <a href="https://www.gov.uk/visits">hello </a><a href="https://www.gov.uk/notes">to all of you</a> today</p>',
+    ],
+  ]) {
+    await writeSource(
+      frame,
+      '<p>Say <a href="https://www.gov.uk/visits">hello to all</a> of you today</p>',
+    );
+    await selectText(document, "a", 6, 6);
+    for (const _ of "to all of you") {
+      await page.keyboard.press("Shift+ArrowRight");
+    }
+    await toolbar.getByRole("button", { name: "Link", exact: true }).click();
+    await page.getByRole("textbox", { name: "Web address" }).fill(address!);
+    await page.keyboard.press("Enter");
+    await expect(written).toHaveValue(expected!);
+  }
 });
 
 test("the editor holds tables, code coloured by its syntax and dividers, each with its own keys", async ({

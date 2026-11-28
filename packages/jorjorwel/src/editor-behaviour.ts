@@ -1,5 +1,5 @@
 import { $isCodeHighlightNode, CodeNode } from "@lexical/code-core";
-import { $isLinkNode } from "@lexical/link";
+import { $isAutoLinkNode, $isLinkNode, LinkNode } from "@lexical/link";
 import { $isListItemNode, ListItemNode, ListNode } from "@lexical/list";
 import { $isHeadingNode, $isQuoteNode, HeadingNode, QuoteNode } from "@lexical/rich-text";
 import {
@@ -1044,6 +1044,28 @@ export function registerLinkOpener(editor: LexicalEditor, box: () => HTMLElement
       window.removeEventListener("keyup", mark);
     },
   );
+}
+
+/**
+ * A link takes in the link after it when both go to the same address, so words linked beside a link
+ * to its own address make one link with it. The value keeps a link's address and title, and no
+ * other attribute. Lexical's own merge also compares `rel`. The Link control sets `rel`, and the
+ * value drops it, so Lexical's merge would keep a link read from the value apart from words linked
+ * beside it.
+ */
+export function registerLinkMerging(editor: LexicalEditor) {
+  return editor.registerNodeTransform(LinkNode, (link) => {
+    const next = link.getNextSibling();
+    if (
+      $isLinkNode(next) &&
+      !$isAutoLinkNode(next) &&
+      next.getURL() === link.getURL() &&
+      next.getTitle() === link.getTitle()
+    ) {
+      link.append(...next.getChildren());
+      next.remove();
+    }
+  });
 }
 
 /**

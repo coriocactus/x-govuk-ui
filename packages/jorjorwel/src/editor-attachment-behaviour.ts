@@ -226,8 +226,14 @@ function $collapseIntoGallery(backwards: boolean) {
   const anchor = selection.anchor;
   const node = anchor.getNode();
   if ($isGallery(node) && $isAtNodeEdge(anchor, backwards)) {
-    const sibling = backwards ? node.getPreviousSibling() : node.getNextSibling();
+    // The caret's provisional paragraph between the gallery and an image is hidden, so the image is
+    // reached across it, and the paragraph goes with the merge. A paragraph the user left there
+    // stops the merge, because it is content.
+    const beside = backwards ? node.getPreviousSibling() : node.getNextSibling();
+    const slot = $isProvisionalParagraphNode(beside) ? beside : null;
+    const sibling = slot ? (backwards ? slot.getPreviousSibling() : slot.getNextSibling()) : beside;
     if (node.collapseWith(sibling, backwards)) {
+      slot?.remove();
       const offset = backwards ? 1 : node.getChildrenSize() - 1;
       node.select(offset, offset);
       return true;

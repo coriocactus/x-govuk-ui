@@ -708,6 +708,44 @@ test("the editor takes images and files: stored as they go in, in a gallery, wit
   await caretAtEnd(document, "li", 0);
   await page.keyboard.type("!");
   await expect(written).toHaveValue(/^<h2>Visit on 4 October<\/h2>[\s\S]*<\/figure><p>!<\/p>/u);
+  // Delete at a gallery's end, or Backspace at its start, takes in the image beyond the caret's
+  // hidden provisional paragraph between them. A paragraph the user left there stops it.
+  const image = (name: string) =>
+    `<figure data-attachment data-content-type="image/png" data-filename="${name}"><img src="data:image/png;base64,${square.toString("base64")}" alt=""></figure>`;
+  const gallery = document.locator(".x-govuk-ui-editor-gallery");
+  await writeSource(
+    frame,
+    `<div data-gallery>${image("front.png")}${image("back.png")}</div>${image("side.png")}<p>After</p>`,
+  );
+  await gallery.locator("figure img").last().click();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Delete");
+  await expect(gallery.locator("figure")).toHaveCount(3);
+  await expect(written).toHaveValue(
+    /^<div data-gallery="">(?:<figure[^>]*><img[^>]*><\/figure>){3}<\/div><p>After<\/p>$/u,
+  );
+  await writeSource(
+    frame,
+    `<p>Before</p>${image("side.png")}<div data-gallery>${image("front.png")}${image("back.png")}</div>`,
+  );
+  await gallery.locator("figure img").first().click();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Backspace");
+  await expect(gallery.locator("figure")).toHaveCount(3);
+  await expect(written).toHaveValue(
+    /^<p>Before<\/p><div data-gallery=""><figure[^>]*data-filename="side\.png"/u,
+  );
+  await writeSource(
+    frame,
+    `<div data-gallery>${image("front.png")}${image("back.png")}</div><p><br></p>${image("side.png")}`,
+  );
+  await gallery.locator("figure img").last().click();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Delete");
+  await expect(written).toHaveValue(
+    /^<div data-gallery="">[\s\S]*<\/div>(?:<p><br><\/p>)?<figure/u,
+  );
+  await expect(gallery.locator("figure")).toHaveCount(2);
 });
 
 test("the editor's tip follows Source behind More as the window narrows, and back, with no resize loop", async ({

@@ -44,6 +44,7 @@ export function Avatar({
   ...props
 }: AvatarProps) {
   const tint =
+    // biome-ignore lint/nursery/noMisusedSpread: The tint needs only a stable number from the name, which code points give.
     tints[[...name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % tints.length];
   return (
     <Primitive.Root

@@ -1,4 +1,8 @@
-import { $insertDataTransferForRichText, type ExportMimeTypeConfig } from "@lexical/clipboard";
+import {
+  $insertDataTransferForRichText,
+  type ExportMimeTypeConfig,
+  type ImportMimeTypeConfig,
+} from "@lexical/clipboard";
 import { $generateNodesFromDOM } from "@lexical/html";
 import { $createLinkNode, $isLinkNode, $toggleLink } from "@lexical/link";
 import { $descendantsMatching, $findMatchingParent, mergeRegister } from "@lexical/utils";
@@ -54,9 +58,13 @@ const LEXICAL_TYPE = "application/x-lexical-editor";
 /** The Lexical JSON each editor last copied, cut or dragged out, whose colours are its own. */
 const copiedJson = new WeakMap<LexicalEditor, string>();
 
+/** Whether Lexical is reading JSON that the editor itself wrote, from a paste or a drop. */
+let readingOwnJson = false;
+
 /**
  * How the editor writes its text for the clipboard and for a drag. It writes Lexical's JSON as
- * Lexical does, and remembers it, so it can tell a paste of its own text from another Editor's.
+ * Lexical does, and remembers it, so it can tell its own text from another Editor's when that text
+ * is pasted or dropped.
  * @internal
  */
 export const clipboardExports: ExportMimeTypeConfig = {
@@ -67,6 +75,23 @@ export const clipboardExports: ExportMimeTypeConfig = {
         copiedJson.set($getEditor(), json);
       }
       return json;
+    },
+  ],
+};
+
+/**
+ * How the editor reads Lexical's JSON from a paste or a drop. Lexical's own importer reads it.
+ * While that JSON is what the editor itself last wrote, its text keeps its colours. @internal
+ */
+export const clipboardImports: ImportMimeTypeConfig = {
+  [LEXICAL_TYPE]: [
+    (data, _selection, $next) => {
+      readingOwnJson = data === copiedJson.get($getEditor());
+      try {
+        return $next();
+      } finally {
+        readingOwnJson = false;
+      }
     },
   ],
 };
@@ -182,11 +207,6 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
     pasteDocument(doc);
   };
 
-  // Whether the paste under way is Lexical JSON that this editor did not copy, whose colours are
-  // checked. The paste handler sets it as it leaves the paste to Lexical. Lexical then inserts the
-  // JSON's nodes through SELECTION_INSERT_CLIPBOARD_NODES_COMMAND, whose handler reads it.
-  let foreignJson = false;
-
   /** Keeps the page where it is, as Safari scrolls to the top after a pasted attachment. */
   const uploadKeepingScroll = (files: File[], altText?: string) => {
     const { scrollX, scrollY } = window;
@@ -270,20 +290,19 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
           uploadKeepingScroll(files);
           return true;
         }
-        foreignJson = lexical && data.getData(LEXICAL_TYPE) !== copiedJson.get(editor);
         return false;
       },
       COMMAND_PRIORITY_NORMAL,
     ),
     // A link copied alone, such as from a page, goes in as a link to its address, with the address
     // as its text. It tells the page, as a link typed as text does. Blocks copied from an editor
-    // go in beside a paragraph in a quotation, as pasted HTML does.
+    // go in beside a paragraph in a quotation, as pasted HTML does. Lexical inserts dropped text
+    // here too.
     editor.registerCommand(
       SELECTION_INSERT_CLIPBOARD_NODES_COMMAND,
       ({ nodes, selection }) => {
         $removeRefusedAttachments(editor, nodes);
-        $keepOnlyColours(nodes, foreignJson);
-        foreignJson = false;
+        $keepOnlyColours(nodes, !readingOwnJson);
         if (!$isRangeSelection(selection)) {
           return false;
         }
@@ -323,18 +342,20 @@ function $removeRefusedAttachments(editor: LexicalEditor, nodes: LexicalNode[]) 
 }
 
 /**
- * Leaves pasted text only its colours, as Rich text keeps them. Lexical's JSON keeps a text's whole
- * style, and Lexical draws every property in it. Any page can put JSON in the Editor's namespace on
- * the clipboard, in its own copy event, with a style that loads an image or covers the page.
+ * Leaves pasted or dropped text only its colours, as Rich text keeps them. Lexical's JSON keeps a
+ * text's whole style, and Lexical draws every property in it. Any page can put JSON in the Editor's
+ * namespace on the clipboard, in its own copy event, with a style that loads an image or covers the
+ * page.
  *
- * With `foreign`, the colours are checked against the ones the editor offers or permits, as pasted
- * HTML's are. JSON from another Editor can hold colours this editor does not offer. Text that the
- * editor copied itself keeps its colours, because its value can give it colours it does not offer.
+ * With `check`, the colours are also checked against the ones the editor offers or permits. Text is
+ * checked unless it comes as JSON that the editor itself wrote as it copied, cut or dragged. JSON
+ * from another Editor can hold colours this editor does not offer. The editor's own text keeps its
+ * colours, because its value can give it colours it does not offer.
  */
-function $keepOnlyColours(nodes: LexicalNode[], foreign: boolean) {
+function $keepOnlyColours(nodes: LexicalNode[], check: boolean) {
   for (const node of $descendantsMatching(nodes, $isTextNode)) {
     node.setStyle(safeStyle(node.getStyle()));
-    if (foreign) {
+    if (check) {
       markPasted(node);
     }
   }

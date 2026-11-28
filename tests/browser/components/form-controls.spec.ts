@@ -147,6 +147,61 @@ async function paste(document: Locator, data: Record<string, string>) {
   }, data);
 }
 
+/**
+ * Drops data at the end of an element of the document. Lexical takes a drag from an editor as it is
+ * dropped. The browser puts anything else in, such as HTML from another page, with an
+ * `insertFromDrop` at the drop point. It sends none after a drop made by a script, so here the caret
+ * goes to the drop point, and the `insertFromDrop` is sent as the browser would send it.
+ */
+async function drop(document: Locator, data: Record<string, string>, selector: string, nth = 0) {
+  const taken = await document.evaluate(
+    (element, [data, selector, nth]) => {
+      const host = element.querySelectorAll(selector as string)[nth as number]!;
+      const walker = window.document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+      let text = walker.nextNode() as Text;
+      for (let next = walker.nextNode(); next; next = walker.nextNode()) {
+        text = next as Text;
+      }
+      const range = window.document.createRange();
+      range.setStart(text, text.length - 1);
+      range.setEnd(text, text.length);
+      const { right, top, height } = range.getBoundingClientRect();
+      const transfer = new DataTransfer();
+      for (const [type, value] of Object.entries(data as Record<string, string>)) {
+        transfer.setData(type, value);
+      }
+      const event = new DragEvent("drop", {
+        dataTransfer: transfer,
+        clientX: right - 1,
+        clientY: top + height / 2,
+        bubbles: true,
+        cancelable: true,
+      });
+      text.parentElement!.dispatchEvent(event);
+      return event.defaultPrevented;
+    },
+    [data, selector, nth] as const,
+  );
+  if (taken) {
+    return;
+  }
+  await caretAtEnd(document, selector, nth);
+  await document.evaluate((element, data) => {
+    const transfer = new DataTransfer();
+    for (const [type, value] of Object.entries(data)) {
+      transfer.setData(type, value);
+    }
+    const event = new InputEvent("beforeinput", {
+      inputType: "insertFromDrop",
+      bubbles: true,
+      cancelable: true,
+    });
+    // WebKit leaves out a dataTransfer given to the InputEvent, so it is set on the event.
+    Object.defineProperty(event, "dataTransfer", { value: transfer });
+    element.dispatchEvent(event);
+  }, data);
+}
+
 /** Replaces the editor's document with HTML, written in its source as a user would write it. */
 async function writeSource(frame: Locator, html: string) {
   const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
@@ -1518,6 +1573,49 @@ test("the editor reads pasted and written HTML as meant", async ({
       `${kept}<mark style="background-color: #ffee80"> today</mark></p>`,
     );
   }
+  // Dropped text has its colours checked as pasted text does. Text dragged within the editor keeps
+  // its colours, even one the editor does not offer.
+  await writeSource(frame, '<p>Paid <mark style="color: #00703c">in full</mark></p><p>Owed:</p>');
+  await selectText(document, "mark", 0, 7);
+  const dragged = await document.evaluate((element) => {
+    const transfer = new DataTransfer();
+    element
+      .querySelector("mark")!
+      .dispatchEvent(
+        new DragEvent("dragstart", { dataTransfer: transfer, bubbles: true, cancelable: true }),
+      );
+    return Object.fromEntries(transfer.types.map((type) => [type, transfer.getData(type)]));
+  });
+  expect(Object.keys(dragged)).toContain("application/x-lexical-drag");
+  await drop(document, dragged, "p", 1);
+  const moved = '<p>Paid </p><p>Owed:<mark style="color: #00703c">in full</mark>';
+  await expect(written).toHaveValue(`${moved}</p>`);
+  // Text dragged from another editor, which Lexical drops as its JSON, and HTML dragged from another
+  // page keep only the colours this editor offers or permits, in this editor's notation.
+  const style = "color: #00703c; background-color: rgb(255, 238, 128)";
+  await drop(
+    document,
+    {
+      "application/x-lexical-editor": JSON.stringify({
+        namespace: "x-govuk-ui-editor",
+        nodes: [
+          { type: "text", version: 1, text: " today", format: 0, detail: 0, mode: "normal", style },
+        ],
+      }),
+      "application/x-lexical-drag": JSON.stringify({ editorKey: "another" }),
+      "text/plain": " today",
+    },
+    "p",
+    1,
+  );
+  await expect(written).toHaveValue(
+    `${moved}<mark style="background-color: #ffee80"> today</mark></p>`,
+  );
+  await writeSource(frame, "<p>Paid:</p>");
+  await drop(document, { "text/html": `<span style="${style}">by card</span>` }, "p");
+  await expect(written).toHaveValue(
+    '<p>Paid:<mark style="background-color: #ffee80">by card</mark></p>',
+  );
   // A code block's HTML often ends with a newline, as Markdown renderers write it, which is no line
   // of its own. Read from the source, or pasted as Markdown, it adds no blank last line. A blank
   // last line of the code's own reads back as it was written.

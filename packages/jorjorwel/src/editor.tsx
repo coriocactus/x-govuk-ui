@@ -1,6 +1,6 @@
 "use client";
 
-import { GetClipboardDataExtension } from "@lexical/clipboard";
+import { ClipboardImportExtension, GetClipboardDataExtension } from "@lexical/clipboard";
 import { CodeHighlightNode, CodeNode, registerCodeIndentation } from "@lexical/code-core";
 import {
   effect,
@@ -79,7 +79,7 @@ import {
   registerSelectionLabel,
   registerTripleClick,
 } from "./editor-behaviour";
-import { clipboardExports, registerClipboard } from "./editor-clipboard";
+import { clipboardExports, clipboardImports, registerClipboard } from "./editor-clipboard";
 import { registerCodeColours } from "./editor-code";
 import { htmlImports, registerColours } from "./editor-colours";
 import { $readFormat, type EditorFormat, noFormat } from "./editor-commands";
@@ -504,6 +504,8 @@ function editorSetup(
         // A press selects a divider, which has the theme's `hrSelected` class while it is selected.
         ...(richText ? [HorizontalRuleExtension] : []),
         configExtension(GetClipboardDataExtension, { $exportMimeType: clipboardExports }),
+        // Lexical 0.52, which the package pins, marks ClipboardImportExtension experimental.
+        configExtension(ClipboardImportExtension, { $importMimeType: clipboardImports }),
       ],
     }),
   };

@@ -2,8 +2,6 @@
 .x-govuk-ui-accordion {
   box-sizing: border-box;
   font-family: var(--x-govuk-ui-font);
-}
-.x-govuk-ui-accordion {
   width: 100%;
   color: var(--x-govuk-ui-text);
 }

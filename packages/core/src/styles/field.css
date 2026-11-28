@@ -2,8 +2,6 @@
 .x-govuk-ui-field {
   box-sizing: border-box;
   font-family: var(--x-govuk-ui-font);
-}
-.x-govuk-ui-field {
   position: relative;
   width: 100%;
 }

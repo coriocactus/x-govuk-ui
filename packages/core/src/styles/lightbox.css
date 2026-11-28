@@ -18,8 +18,6 @@
   flex: var(--x-govuk-ui-lightbox-ratio) 1
     calc(var(--x-govuk-ui-lightbox-ratio) * var(--x-govuk-ui-lightbox-row));
   min-width: 0;
-}
-.x-govuk-ui-lightbox-item {
   transition:
     translate 420ms var(--x-govuk-ui-ease-out),
     scale 420ms var(--x-govuk-ui-ease-out),

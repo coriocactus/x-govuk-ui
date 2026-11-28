@@ -318,10 +318,6 @@
   width: min(440px, calc(100vw - 32px));
   padding-bottom: 0;
 }
-.x-govuk-ui-sidebar-customise-groups {
-  display: grid;
-  gap: 24px;
-}
 .x-govuk-ui-sidebar-customise-group-head {
   display: flex;
   align-items: center;
@@ -363,6 +359,8 @@
   --x-govuk-ui-pin-leave: var(--x-govuk-ui-duration-glide);
   --x-govuk-ui-pin-delay: 60ms;
   --x-govuk-ui-pin-ease: var(--x-govuk-ui-ease-glide);
+  display: grid;
+  gap: 24px;
 }
 .x-govuk-ui-sidebar-customise-lead {
   position: relative;
@@ -524,6 +522,8 @@
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  /* When focus scrolls an item into view, the dark edge beneath it comes into view too. */
+  scroll-margin-block: 4px;
 }
 .x-govuk-ui-sidebar-item {
   color: var(--x-govuk-ui-link);
@@ -535,12 +535,7 @@
   color: var(--x-govuk-ui-text);
 }
 /* The dark edge sits beneath the item, as GOV.UK's does, not over its foot, so the item's name and
-   badge stay in the middle of the yellow. When focus scrolls an item into view, its edge comes into
-   view too. */
-.x-govuk-ui-sidebar-item,
-.x-govuk-ui-sidebar-group-trigger {
-  scroll-margin-block: 4px;
-}
+   badge stay in the middle of the yellow. */
 .x-govuk-ui-sidebar-item:focus-visible,
 .x-govuk-ui-sidebar-group-trigger:focus-visible {
   outline: 3px solid transparent;

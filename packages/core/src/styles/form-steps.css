@@ -15,6 +15,8 @@
 }
 .x-govuk-ui-form-steps-buttons {
   justify-self: start;
+  margin-top: 30px;
+  margin-bottom: 0;
 }
 .x-govuk-ui-form-step {
   min-width: 0;
@@ -88,10 +90,6 @@
   margin-bottom: 12px;
   font-size: 24px;
   line-height: 1.25;
-}
-.x-govuk-ui-form-steps-buttons {
-  margin-top: 30px;
-  margin-bottom: 0;
 }
 /* A Back link outside the form, such as in a ServicePage's place for one, takes that place's
    spacing. */

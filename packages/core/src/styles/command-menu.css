@@ -1,8 +1,4 @@
 /* Command menu. */
-.x-govuk-ui-command-menu-popup {
-  color: var(--x-govuk-ui-text);
-  font-family: var(--x-govuk-ui-font);
-}
 .x-govuk-ui-command-menu-backdrop {
   position: fixed;
   inset: 0;
@@ -24,6 +20,8 @@
   border-radius: var(--x-govuk-ui-radius-surface);
   background: var(--x-govuk-ui-paper);
   box-shadow: var(--x-govuk-ui-shadow-dialog);
+  color: var(--x-govuk-ui-text);
+  font-family: var(--x-govuk-ui-font);
   transition:
     opacity var(--x-govuk-ui-duration-medium) var(--x-govuk-ui-ease-out),
     transform var(--x-govuk-ui-duration-medium) var(--x-govuk-ui-ease-out);

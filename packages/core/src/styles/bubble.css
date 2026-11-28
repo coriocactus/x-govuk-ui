@@ -9,15 +9,13 @@
   width: 100%;
   color: var(--x-govuk-ui-text);
   font-family: var(--x-govuk-ui-font);
+  transition: padding var(--x-govuk-ui-duration-medium) var(--x-govuk-ui-ease-out);
 }
 .x-govuk-ui-bubble[data-align="end"] {
   justify-content: flex-end;
 }
 /* A bubble with reactions makes space for them beneath it, or above it, so they never cover the
    next bubble. The space opens as the first reaction pops in, and closes once the last has gone. */
-.x-govuk-ui-bubble {
-  transition: padding var(--x-govuk-ui-duration-medium) var(--x-govuk-ui-ease-out);
-}
 .x-govuk-ui-bubble:has(
   .x-govuk-ui-bubble-reactions[data-side="bottom"] > .x-govuk-ui-bubble-reaction
 ) {

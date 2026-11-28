@@ -163,8 +163,6 @@
 /* Headings and paragraphs, for examples that divide or reveal text. */
 .preview-prose h2 {
   margin: 0 0 10px;
-}
-.preview-prose h2 {
   font-size: 24px;
   line-height: 1.25;
 }
@@ -565,8 +563,6 @@
 .preview-hidden {
   margin: 0;
   font-size: 19px;
-}
-.preview-hidden {
   container-type: inline-size;
 }
 .preview-hidden > div {
@@ -1416,6 +1412,11 @@
   text-decoration: none;
 }
 .landing-art {
+  /* The charts' first colours, as memetics' palette sets them. */
+  --landing-chart-1: #12436d;
+  --landing-chart-2: #28a197;
+  --landing-chart-3: #801650;
+  --landing-chart-4: #f46a25;
   box-sizing: content-box;
   display: grid;
   place-items: center;
@@ -1583,13 +1584,7 @@
 .landing-art .fixed-dark-line {
   color: #3d444a;
 }
-/* The charts' first colours, as memetics' palette sets them, and its heat map's shades. */
-.landing-art {
-  --landing-chart-1: #12436d;
-  --landing-chart-2: #28a197;
-  --landing-chart-3: #801650;
-  --landing-chart-4: #f46a25;
-}
+/* Marks in the charts' colours, and in the heat map's shades. */
 .landing-art .c1 {
   color: var(--landing-chart-1);
 }

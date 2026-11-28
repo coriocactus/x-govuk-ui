@@ -2,6 +2,9 @@
    over the document in a box with the Input's edge. The document is prose, set as GOV.UK sets a
    page's text. The box knows the prose's line height, so it can be sized in rows of it. */
 .x-govuk-ui-editor {
+  /* The document's size and leading are set on the whole Editor, so its box can count its lines. */
+  --x-govuk-ui-prose-size: 19px;
+  --x-govuk-ui-prose-leading: 1.32;
   --x-govuk-ui-editor-line: calc(var(--x-govuk-ui-prose-size) * var(--x-govuk-ui-prose-leading));
   position: relative;
   box-sizing: border-box;
@@ -438,12 +441,7 @@
 }
 
 /* The Editor's document is Prose, from core's stylesheet, as a Rich text's is. Lexical draws some
-   of its nodes with classes instead of plain elements, so they take the same look here. Its size
-   and leading are set on the whole Editor, so its box can count its lines. */
-.x-govuk-ui-editor {
-  --x-govuk-ui-prose-size: 19px;
-  --x-govuk-ui-prose-leading: 1.32;
-}
+   of its nodes with classes instead of plain elements, so they take the same look here. */
 /* Lexical puts a nested list in an item of its own, which shows no bullet. */
 .x-govuk-ui-editor-nested {
   list-style: none;
@@ -761,8 +759,6 @@ span.x-govuk-ui-editor-attachment-slot {
   color: var(--x-govuk-ui-link);
   font-weight: 700;
   line-height: 1.3;
-}
-.x-govuk-ui-editor-mention {
   cursor: default;
   user-select: none;
 }

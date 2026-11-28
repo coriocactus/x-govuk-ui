@@ -1,7 +1,4 @@
 /* Toast. */
-.x-govuk-ui-toast {
-  font-family: var(--x-govuk-ui-font);
-}
 .x-govuk-ui-toast:focus-visible,
 .x-govuk-ui-toast-close:focus-visible,
 .x-govuk-ui-toast-action:focus-visible {

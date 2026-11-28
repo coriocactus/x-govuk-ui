@@ -1,5 +1,5 @@
 import { $isCodeHighlightNode, CodeNode } from "@lexical/code-core";
-import { $isAutoLinkNode, $isLinkNode, LinkNode } from "@lexical/link";
+import { $isAutoLinkNode, $isLinkNode, AutoLinkNode, LinkNode } from "@lexical/link";
 import { $isListItemNode, $isListNode, ListItemNode, ListNode } from "@lexical/list";
 import { $isHeadingNode, $isQuoteNode, HeadingNode, QuoteNode } from "@lexical/rich-text";
 import {
@@ -82,6 +82,7 @@ import {
   $trimTrailingBlankNodes,
 } from "./editor-commands";
 import type { EditorLabels } from "./editor-controls";
+import { isAutolinkableUrl } from "./editor-html";
 import { $isProvisionalParagraphNode, ProvisionalParagraphNode } from "./editor-nodes";
 
 // How the editor behaves as users write, after Lexxy's extensions. Each is registered on the
@@ -1143,6 +1144,12 @@ export function registerLinkOpener(editor: LexicalEditor, box: () => HTMLElement
  * between two links leaves the caret between them, as an offset in their paragraph. Once the next
  * link goes, the same offset would put the caret after the joined link.
  */
+/**
+ * The links that have taken in a link after them, by editor, until the update ends. A join is no
+ * change to a link's words, so `registerLinkAddresses` leaves the address of such a link alone.
+ */
+const joinedLinks = new WeakMap<LexicalEditor, Set<NodeKey>>();
+
 export function registerLinkMerging(editor: LexicalEditor) {
   return editor.registerNodeTransform(LinkNode, (link) => {
     const next = link.getNextSibling();
@@ -1169,6 +1176,10 @@ export function registerLinkMerging(editor: LexicalEditor) {
     });
     link.append(...next.getChildren());
     next.remove();
+    const joined = joinedLinks.get(editor) ?? new Set();
+    joinedLinks.set(editor, joined);
+    joined.add(link.getKey());
+    $onUpdate(() => joined.clear());
     for (const [index, point] of points.entries()) {
       const caret = held[index]?.find((each) => each.origin.isAttached());
       if (caret) {
@@ -1207,6 +1218,61 @@ export function registerPlainChecklists(editor: LexicalEditor) {
     }
     list.setListType("bullet");
   });
+}
+
+/**
+ * Keeps a link whose words are its address going to the address its words show. As its words
+ * change, such as when words are typed over part of them, its address changes with them, as
+ * Lexical's auto-links do. Words that no longer read as an address leave the link at the address it
+ * had, where Lexical would unlink them. Such words show no address, so they mislead no one, and
+ * users keep the link they made.
+ *
+ * Only a link whose words were its address before the change follows them. A link whose words
+ * read as an address but go elsewhere, as a service may write one, keeps its address. A change to
+ * the address alone, from the link popover, leaves the words as they are. A link that takes in the
+ * link after it, by `registerLinkMerging`, keeps its address, because the two go to one address.
+ */
+export function registerLinkAddresses(editor: LexicalEditor) {
+  const $follow = (link: LinkNode) => {
+    const key = link.getKey();
+    const before = editor.getEditorState().read(() => {
+      const node = $getNodeByKey(key);
+      return $isLinkNode(node) ? { words: node.getTextContent(), url: node.getURL() } : null;
+    });
+    const words = link.getTextContent();
+    if (
+      !before ||
+      words === before.words ||
+      addressOf(before.words) !== before.url ||
+      joinedLinks.get(editor)?.has(key)
+    ) {
+      return;
+    }
+    const url = addressOf(words);
+    if (url && url !== link.getURL()) {
+      link.setURL(url);
+    }
+  };
+  const $text = (node: TextNode) => {
+    const parent = node.getParent();
+    if ($isLinkNode(parent)) {
+      $follow(parent);
+    }
+  };
+  return mergeRegister(
+    editor.registerNodeTransform(LinkNode, $follow),
+    editor.registerNodeTransform(AutoLinkNode, $follow),
+    editor.registerNodeTransform(TextNode, $text),
+  );
+}
+
+/** The address that words read as, as a pasted address is read, or null when they read as none. */
+function addressOf(words: string) {
+  const text = words.trim();
+  if (!isAutolinkableUrl(text)) {
+    return null;
+  }
+  return /^www\./iu.test(text) ? `https://${text}` : text;
 }
 
 /**

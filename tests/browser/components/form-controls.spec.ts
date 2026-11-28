@@ -491,6 +491,69 @@ test("the editor keeps words typed over a link's first or last words in the link
   await expect(written).toHaveValue(`<p>Say ${link("greetings to everyone")}!, today</p>`);
 });
 
+test("the editor keeps a link whose words are its address going to the address its words show", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  await writeSource(
+    frame,
+    '<p>See <a href="https://www.gov.uk/visits">www.gov.uk/visits</a> or <a href="https://www.gov.uk/visits">the visits</a></p>',
+  );
+  // Words typed over an address in a link's words, at its end or in its middle, change the address.
+  await selectText(document, "a", 11, 17);
+  await page.keyboard.type("notes");
+  await expect(written).toHaveValue(
+    /<a href="https:\/\/www\.gov\.uk\/notes">www\.gov\.uk\/notes<\/a>/u,
+  );
+  await selectText(document, "a", 8, 10);
+  await page.keyboard.type("co.uk");
+  await expect(written).toHaveValue(
+    /<a href="https:\/\/www\.gov\.co\.uk\/notes">www\.gov\.co\.uk\/notes<\/a>/u,
+  );
+  // Words that no longer read as an address leave the link at the address it had. A link whose
+  // words were never its address keeps its address.
+  await selectText(document, "a", 19, 19);
+  await page.keyboard.press("Shift+ArrowLeft");
+  await page.keyboard.type("s page");
+  await expect(written).toHaveValue(
+    /<a href="https:\/\/www\.gov\.co\.uk\/notes">www\.gov\.co\.uk\/notes page<\/a>/u,
+  );
+  await selectText(document, "a", 4, 10, 1);
+  await page.keyboard.type("notes");
+  await expect(written).toHaveValue(
+    /<a href="https:\/\/www\.gov\.uk\/visits">the notes<\/a><\/p>$/u,
+  );
+});
+
+test("the editor keeps the address of links that join, though their words are that address", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  const link = (words: string) => `<a href="https://www.gov.uk/visits">${words}</a>`;
+  const address = "www.gov.uk/visits";
+  const joined = `<p>See ${link(address + address)} today</p>`;
+  // A join is no change to the words, so links whose words are their address keep the address
+  // as they join. They join as they are read, as what is between them goes, and as one is pasted.
+  await writeSource(frame, `<p>See ${link(address)}${link(address)} today</p>`);
+  await expect(written).toHaveValue(joined);
+  await writeSource(frame, `<p>See ${link(address)} ${link(address)} today</p>`);
+  await selectText(document, "a", 0, 0, 1);
+  await page.keyboard.press("Backspace");
+  await expect(written).toHaveValue(joined);
+  await writeSource(frame, `<p>See ${link(address)} today</p>`);
+  await selectText(document, "a", address.length, address.length);
+  await paste(document, { "text/html": link(address), "text/plain": address });
+  await expect(written).toHaveValue(joined);
+});
+
 test("the editor keeps plain text pasted over a link's first or last words in the link", async ({
   frame,
   open,

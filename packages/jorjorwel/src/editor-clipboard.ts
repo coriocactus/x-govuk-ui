@@ -46,7 +46,9 @@ type ClipboardOptions = {
 /**
  * Pasting, after Lexxy's. Into code, anything goes in as plain text. A web address alone goes in as
  * a link, or as the link of the selected words. Plain text is read as Markdown, unless it is only a
- * paragraph. HTML from another page or from Word is cleaned up first. Files go in as attachments.
+ * paragraph. Plain text that goes in as text takes the formatting and colours at the caret, as
+ * typed text does. Markdown and HTML keep only their own formatting. HTML from another page or from
+ * Word is cleaned up first. Files go in as attachments.
  */
 export function registerClipboard(editor: LexicalEditor, options: ClipboardOptions) {
   const linkPasted = (key: string, url: string) =>
@@ -100,12 +102,15 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
   const pasteText = (text: string) =>
     editor.update(
       () => {
+        const selection = $getSelection();
+        const format = $isRangeSelection(selection) ? selection.format : 0;
+        const style = $isRangeSelection(selection) ? selection.style : "";
         const paragraph = $createParagraphNode();
         for (const [index, line] of text.split(/\r\n|\r|\n/u).entries()) {
           if (index > 0) {
             paragraph.append($createLineBreakNode());
           }
-          paragraph.append($createTextNode(line));
+          paragraph.append($createTextNode(line).setFormat(format).setStyle(style));
         }
         $insertAtCursor([paragraph]);
       },

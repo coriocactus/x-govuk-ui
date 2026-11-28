@@ -956,6 +956,34 @@ test("the editor's prompt mentions a member of the team, and pasted Markdown and
   await page.keyboard.press("Enter");
   await paste(document, word);
   await expect(written).toHaveValue(/<ul><li>First<\/li><li>Second<\/li><\/ul>$/u);
+  // Pasted plain text takes the formatting and colours at the caret, or of the selected words, on
+  // every line, as typed text would. Markdown with formatting of its own keeps only its own.
+  await writeSource(
+    frame,
+    '<p>plain <strong>bold</strong> plain</p><p><strong>bold text</strong></p><p><mark style="color: #ca3535"><strong>red text</strong></mark></p><p><em>italic text</em></p>',
+  );
+  await selectText(document, "p", 4, 4, 1);
+  await paste(document, { "text/plain": "XYZ" });
+  await expect(written).toHaveValue(/<p><strong>boldXYZ text<\/strong><\/p>/u);
+  await selectText(document, "strong", 0, 4, 0);
+  await paste(document, { "text/plain": "XYZ" });
+  await expect(written).toHaveValue(/^<p>plain <strong>XYZ<\/strong> plain<\/p>/u);
+  await selectText(document, "p", 5, 5, 0);
+  await paste(document, { "text/plain": "XYZ" });
+  await expect(written).toHaveValue(/^<p>plainXYZ <strong>XYZ<\/strong> plain<\/p>/u);
+  await selectText(document, "p", 3, 3, 2);
+  await paste(document, { "text/plain": "XYZ" });
+  await expect(written).toHaveValue(
+    /<p><mark style="color: #ca3535"><strong>redXYZ text<\/strong><\/mark><\/p>/u,
+  );
+  await selectText(document, "p", 6, 6, 3);
+  await paste(document, { "text/plain": "one\ntwo" });
+  await expect(written).toHaveValue(/<p><em>italicone<\/em><br><em>two text<\/em><\/p>$/u);
+  await selectText(document, "p", 7, 7, 1);
+  await paste(document, { "text/plain": "*one*" });
+  await expect(written).toHaveValue(
+    /<p><strong>boldXYZ<\/strong><em>one<\/em><strong> text<\/strong><\/p>/u,
+  );
 });
 
 test("the editor reads pasted and written HTML as meant, in quotations and code blocks", async ({

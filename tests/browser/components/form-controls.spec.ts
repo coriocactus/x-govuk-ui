@@ -2087,6 +2087,30 @@ test("the editor unwraps the layout tables of a pasted email, and keeps tables o
   );
 });
 
+test("the editor keeps a table's caption as a paragraph before the table, pasted or read", async ({
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  const table = (caption: string) =>
+    `<table><caption>${caption}</caption><tr><th>Fee</th><th>Amount</th></tr><tr><td>Passport</td><td>£94.50</td></tr></table>`;
+  const kept = (caption: string) =>
+    `<p>${caption}</p><table><tbody><tr><th><p>Fee</p></th><th><p>Amount</p></th></tr><tr><td><p>Passport</p></td><td><p>£94.50</p></td></tr></tbody></table>`;
+  // The editor's tables have no caption, as Lexxy's have none. Its words, with their formatting, go
+  // in a paragraph before the table.
+  await writeSource(frame, "<p></p>");
+  await caretAtEnd(document, "p");
+  await paste(document, {
+    "text/html": table("Fees from <strong>April</strong>"),
+    "text/plain": "Fees from April\nFee\tAmount\nPassport\t£94.50",
+  });
+  await expect(written).toHaveValue(kept("Fees from <strong>April</strong>"));
+  await writeSource(frame, table("Fees from May"));
+  await expect(written).toHaveValue(kept("Fees from May"));
+});
+
 test("the editor takes a colour from HTML only where it can be read as nothing but a colour", async ({
   page,
   frame,

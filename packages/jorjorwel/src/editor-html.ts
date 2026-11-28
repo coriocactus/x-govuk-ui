@@ -335,12 +335,14 @@ export function parseHtml(html: string) {
 
 /**
  * The document's nodes from HTML, without the white space between its blocks, and with loose text
- * put in paragraphs, because the root takes only blocks. Trix's blank lines become empty paragraphs.
+ * put in paragraphs, because the root takes only blocks. Trix's blank lines become empty
+ * paragraphs, and a table's caption becomes a paragraph before the table.
  */
 export function $nodesFromHtml(editor: LexicalEditor, html: string) {
   const doc = parseHtml(html || "<p></p>");
   trimCodeBlockEnds(doc);
   trimLinkAddresses(doc);
+  keepTableCaptions(doc);
   keepTrixBlankLines(doc);
   const nodes = $generateNodesFromDOM(editor, doc);
   $decodeSpaces(nodes);
@@ -401,6 +403,20 @@ function keepTrixBlankLines(doc: Document) {
   }
 }
 
+/**
+ * Puts each table's caption before the table, in a block of its own, which Lexical reads as a
+ * paragraph. The editor's tables have no caption, as Lexxy's have none. Lexical drops anything in a
+ * table outside its rows, so the caption's words would go.
+ */
+function keepTableCaptions(doc: Document) {
+  for (const caption of doc.querySelectorAll("table > caption")) {
+    const block = doc.createElement("div");
+    block.append(...caption.childNodes);
+    caption.parentElement?.before(block);
+    caption.remove();
+  }
+}
+
 /** Whether a node shows nothing, as a comment or white space between elements does. */
 function ignorable(node: Node) {
   return (
@@ -457,6 +473,7 @@ export function $getValue(
  * - A code block loses the newline that ends it.
  * - Each link's address loses the spaces around it, and placeholder links are unwrapped.
  * - The tables that email lays out a message with become what their cells hold.
+ * - Each other table's caption becomes a paragraph before the table.
  * - Table cells lose their colours, so they take the theme.
  * - Word's and Outlook's paragraphs of bullets become lists again.
  * - Lists that other sources nest wrongly are put right.
@@ -483,6 +500,7 @@ export function formatPastedHtml(doc: Document) {
     }
   }
   unwrapLayoutTables(doc);
+  keepTableCaptions(doc);
   for (const cell of doc.querySelectorAll<HTMLElement>("td, th")) {
     cell.style.removeProperty("background-color");
     cell.style.removeProperty("background");

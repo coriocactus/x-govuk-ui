@@ -59,6 +59,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed a space typed in EditorPrompt with nothing to choose, such as when nothing matches. The menu closed, but the space went missing, so the next word joined the search, as in "@Edentoo". The menu now closes, and the space is typed. Enter and Tab still only close the menu.
 - Fixed an extra Tab stop in Firefox in an Editor with `maxRows`. Once the document was taller than its box, Tab from the toolbar went first to the box's scrolling body, `.x-govuk-ui-editor-body`, and only then to the document. Shift Tab stopped there on the way back too. Tab now goes straight to the document, which scrolls to the caret. In a read-only or disabled Editor, the body is still a Tab stop where the browser makes it one, as Chrome and Firefox do, so the keys can scroll it.
 - Fixed EditorPrompt's menu staying open once focus left the document, such as for a press on the page around the Editor or in another field. The menu floated over the page, and the document still named its highlighted suggestion to screen readers. The menu now closes, as it does for Escape. A press on the menu still keeps it open.
+- Fixed the caption of a table pasted into the Editor, or read from its value, going missing, as in `<table><caption>Fees</caption>`. The Editor's tables have no caption, as Lexxy's have none. The caption's words now go in a paragraph before the table, with their formatting.
 
 ## [0.7.0] - 2026-11-13
 

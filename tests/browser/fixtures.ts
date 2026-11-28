@@ -145,3 +145,15 @@ export async function middleOf(locator: Locator) {
   const box = (await locator.boundingBox())!;
   return box.y + box.height / 2;
 }
+
+/**
+ * Presses the Enter that confirms an input method's word, as Safari reports it. Safari ends the
+ * composition before this keydown, so `isComposing` is false, and only keyCode 229 marks the key.
+ */
+export async function confirmComposition(field: Locator) {
+  await field.evaluate((element) => {
+    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    Object.defineProperty(event, "keyCode", { value: 229 });
+    element.dispatchEvent(event);
+  });
+}

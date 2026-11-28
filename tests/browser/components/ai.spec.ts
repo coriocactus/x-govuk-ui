@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { expect, middleOf, test } from "../fixtures";
+import { confirmComposition, expect, middleOf, test } from "../fixtures";
 
 test("a conversation reply works through its steps, streams, cites and can be stopped", async ({
   page,
@@ -543,6 +543,23 @@ test("a chat input dictates through a service's own recogniser, as well as the b
     "Can I renew my licence online?",
   );
   await expect(dictate).toHaveAttribute("aria-pressed", "false");
+});
+
+test("a chat input sends nothing on the Enter that confirms an input method's word", async ({
+  frame,
+  open,
+}) => {
+  await open("chat-input");
+  const message = frame.getByRole("textbox", { name: "Message" });
+  const status = frame.getByRole("status");
+  await message.fill("Can I renew");
+  await confirmComposition(message);
+  await message.pressSequentially(" my licence?");
+  await expect(message).toHaveValue("Can I renew my licence?");
+  await expect(status).toHaveText("");
+  // The Enter that follows sends the message.
+  await message.press("Enter");
+  await expect(status).toHaveText("Sent “Can I renew my licence?”. The assistant is replying.");
 });
 
 /**

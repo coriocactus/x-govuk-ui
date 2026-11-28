@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "../fixtures";
+import { confirmComposition, expect, test } from "../fixtures";
 
 test("an input shows its error, keeps focus with the keyboard and sends", async ({
   page,
@@ -145,18 +145,6 @@ async function paste(document: Locator, data: Record<string, string>) {
       new ClipboardEvent("paste", { clipboardData: transfer, bubbles: true, cancelable: true }),
     );
   }, data);
-}
-
-/**
- * Presses the Enter that confirms an input method's word, as Safari reports it. Safari ends the
- * composition before this keydown, so `isComposing` is false, and only keyCode 229 marks the key.
- */
-async function confirmComposition(field: Locator) {
-  await field.evaluate((element) => {
-    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
-    Object.defineProperty(event, "keyCode", { value: 229 });
-    element.dispatchEvent(event);
-  });
 }
 
 /** Replaces the editor's document with HTML, written in its source as a user would write it. */

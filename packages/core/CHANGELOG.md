@@ -20,6 +20,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 - Fixed Rich text dropping colours in notations other than a hex, a name, rgb() and hsl(), such as `var()`, `oklch()`, `color-mix()` or an hsl() with `deg`. A service can give the Editor colours in any of them. Rich text now keeps a colour in any notation that can only be read as one colour: it holds no quote, backslash, `!` or comment, its brackets balance, and it loads nothing.
 - Fixed Rich text dropping the colours of inline code. The Editor writes them on the code, as in `<code style="background-color: #ffee80">`. Rich text now keeps a colour and a background colour on `<code>`, as it does on `<mark>` and `<span>`. A code block is still coloured only by its syntax.
+- Fixed Chat input sending the message on the Enter that confirms a word typed with an input method in Safari, as in Japanese. That Enter now only confirms the word.
 
 ## [0.7.0] - 2026-11-13
 

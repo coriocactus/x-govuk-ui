@@ -13,7 +13,7 @@ import {
 } from "react";
 import { Button } from "./button";
 import { useControllableState } from "./controllable-state";
-import { chain } from "./events";
+import { chain, composing } from "./events";
 import { useField } from "./field";
 import { FileChip, type FileChipProps, FileChips, type FileChipsProps } from "./file-chips";
 import { useLabels } from "./labels";
@@ -310,8 +310,9 @@ export function ChatInput({
                   event.currentTarget.dispatchEvent(new Event("scroll"));
                 }}
                 onKeyDown={(event) => {
-                  // Enter sends, unless Shift is held or a character is still being composed.
-                  if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) {
+                  // Enter sends, unless Shift is held or the key is an input method's, such as
+                  // the Enter that confirms a word.
+                  if (event.key !== "Enter" || event.shiftKey || composing(event.nativeEvent)) {
                     return;
                   }
                   event.preventDefault();

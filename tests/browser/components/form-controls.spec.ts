@@ -1167,6 +1167,19 @@ test("closing punctuation chooses the prompt's highlighted suggestion, and follo
   await expect(team.getByRole("option")).toHaveCount(4);
   await page.keyboard.type(",");
   await expect(team).toHaveCount(0);
+  // The search runs on from the caret to the end of its word, but stops before a possessive. The
+  // caret in "@B|aldwin's" searches for "Baldwin", and the 's stays after the mention.
+  await page.keyboard.type(" Baldwin's turn");
+  for (const _ of "Baldwin's turn") {
+    await page.keyboard.press("ArrowLeft");
+  }
+  await page.keyboard.type("@");
+  await expect(team).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(team.getByRole("option")).toHaveText(["Stanley Baldwin team leader"]);
+  await page.keyboard.press("Enter");
+  await expect(team).toHaveCount(0);
+  await caretAtEnd(document, "p");
   // Punctuation pressed with Control is a shortcut, which chooses nothing. AltGr, which Windows
   // reports as Control and Alt, types punctuation, which chooses. WebKit drops AltGr from an event
   // made by a script.
@@ -1213,7 +1226,7 @@ test("closing punctuation chooses the prompt's highlighted suggestion, and follo
   await typeAndComma("Nev");
   await expect(team).toHaveCount(0);
   await expect(written).toHaveValue(
-    `<p>Ask ${mention("law", "Bonar Law")}. ${mention("baldwin", "Stanley Baldwin")}'s turn ${mention("chamberlain", "Neville Chamberlain")}’s ${mention("macdonald", "Ramsay MacDonald")}: :thu: :) ${mention("chamberlain", "Neville Chamberlain")}, ${mention("law", "Bonar Law")}; @Pitt, ${mention("macdonald", "Ramsay MacDonald")}, ${mention("chamberlain", "Neville Chamberlain")},</p>`,
+    `<p>Ask ${mention("law", "Bonar Law")}. ${mention("baldwin", "Stanley Baldwin")}'s turn ${mention("chamberlain", "Neville Chamberlain")}’s ${mention("macdonald", "Ramsay MacDonald")}: :thu: :) ${mention("chamberlain", "Neville Chamberlain")}, ${mention("baldwin", "Stanley Baldwin")}'s turn ${mention("law", "Bonar Law")}; @Pitt, ${mention("macdonald", "Ramsay MacDonald")}, ${mention("chamberlain", "Neville Chamberlain")},</p>`,
   );
 });
 

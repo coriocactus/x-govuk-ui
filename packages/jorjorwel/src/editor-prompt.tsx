@@ -363,7 +363,9 @@ function $queryAt(trigger: string, spaces: boolean) {
     return null;
   }
   // The search continues past the caret to the end of the word, so a trigger typed before a name
-  // finds the name. Punctuation between letters, as in O'Connor, is part of the word.
+  // finds the name. Punctuation between letters, as in O'Connor, is part of the word. As in Lexxy,
+  // an apostrophe that starts a possessive, as in Baldwin's, ends the word. A trigger typed before
+  // McDonald's therefore searches for McDonald, and the 's stays after the suggestion chosen.
   let end = offset;
   while (end < text.length) {
     const char = text[end] ?? "";
@@ -372,7 +374,8 @@ function $queryAt(trigger: string, spaces: boolean) {
     }
     if (
       /\p{P}/u.test(char) &&
-      !(/[\p{L}\p{N}]/u.test(text[end - 1] ?? "") && /[\p{L}\p{N}]/u.test(text[end + 1] ?? ""))
+      (/^['’]s(?![\p{L}\p{N}])/u.test(text.slice(end)) ||
+        !(/[\p{L}\p{N}]/u.test(text[end - 1] ?? "") && /[\p{L}\p{N}]/u.test(text[end + 1] ?? "")))
     ) {
       break;
     }

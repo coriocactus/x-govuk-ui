@@ -45,7 +45,7 @@ function colours(next: () => number, page: string) {
     `#${Math.floor(next() * 0x1_00_00_00)
       .toString(16)
       .padStart(6, "0")}`;
-  for (;;) {
+  while (true) {
     const fill = colour();
     if (contrast(fill, page) < 3) {
       continue;

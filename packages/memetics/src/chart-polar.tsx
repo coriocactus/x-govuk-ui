@@ -142,10 +142,7 @@ export function RadialPlot({ chart }: { chart: ChartContext }) {
           <LabelList
             dataKey={each?.key ?? ""}
             content={
-              <RingLabel
-                figure={chart.labelFigure}
-                names={rings.map((ring) => String(ring[CENTRE]))}
-              />
+              <RingLabel figure={chart.labelFigure} names={rings.map((ring) => ring[CENTRE])} />
             }
           />
         )}

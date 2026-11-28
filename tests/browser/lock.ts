@@ -37,7 +37,7 @@ async function abandoned(held: Owner | null) {
 /** Playwright's global setup. It takes the lock, and returns its teardown, which releases it. */
 export default async function takeTheLock() {
   let waiting = false;
-  for (;;) {
+  while (true) {
     try {
       await mkdir(lock);
       await writeFile(owner, JSON.stringify({ pid: process.pid, checkout } satisfies Owner));

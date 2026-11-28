@@ -20,6 +20,7 @@ import { useLatest } from "x-govuk-ui/internal";
 import {
   type AttachmentData,
   attachmentState,
+  keepsPasted,
   permits,
   type Uploaded,
 } from "./editor-attachment-state";
@@ -226,12 +227,12 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
   }, []);
 
   // A file that is already stored, such as one from the service's own library, goes in at the caret
-  // as any attachment does. Its address is made safe first. A file with no type counts as
-  // `application/octet-stream`, as a stored one does.
+  // as any attachment does. Its address is made safe first. The editor keeps it only where it would
+  // keep it pasted.
   const insertAttachment = useCallback(
     (data: EditorAttachment) => {
       const safe = safeData(data);
-      if (!safe?.src || !permits(state, safe.contentType || "application/octet-stream")) {
+      if (!safe?.src || !keepsPasted(state, { ...safe, upload: safe.upload ?? null })) {
         return;
       }
       editor.update(() => $insertAttachments([new AttachmentNode(safe)]));

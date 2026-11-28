@@ -165,11 +165,11 @@ export function permits(state: AttachmentState, type: string) {
 }
 
 /**
- * Whether the editor keeps a pasted attachment. Its type must be permitted. A file with no type
- * counts as `application/octet-stream`, as it did when it was stored. Any upload the attachment
- * waits on must be this editor's own, because no other editor's upload can give it an address. An
- * attachment copied while it was uploading in another editor would otherwise wait for ever, and
- * never be in the value. @internal
+ * Whether the editor keeps a pasted attachment, or one given to `insertAttachment`. Its type must be
+ * permitted. A file with no type counts as `application/octet-stream`, as it did when it was
+ * stored. Any upload the attachment waits on must be this editor's own, because no other editor's
+ * upload can give it an address. An attachment copied while it was uploading in another editor
+ * would otherwise wait for ever, and never be in the value. @internal
  */
 export function keepsPasted(
   state: AttachmentState,

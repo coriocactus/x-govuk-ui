@@ -7,6 +7,7 @@ import {
   EditorContent,
   EditorControl,
   EditorLabel,
+  type EditorProps,
   EditorRoot,
   EditorToolbar,
   editorToolbarGroups,
@@ -1525,7 +1526,11 @@ test("inline code leaves alone the text that a selection ends at the start of", 
   expect(html()).toBe("<p>ab <mention><strong>cd</strong></p>");
 });
 
-test("the editor's insertAttachment leaves out a type that permittedAttachmentTypes leaves out", async () => {
+/**
+ * An Editor rendered on the server, with the `insertAttachment` that `useEditor` gives its parts.
+ * `attachments` lists each attachment in its document, by its file's address.
+ */
+async function editorForParts(props: Partial<EditorProps>) {
   const lexical: typeof Lexical = await lexicalPackage("lexical");
   let shared: ReturnType<typeof useEditor> | undefined;
   function Probe() {
@@ -1533,23 +1538,44 @@ test("the editor's insertAttachment leaves out a type that permittedAttachmentTy
     return null;
   }
   renderToStaticMarkup(
-    <Editor label="Notes" permittedAttachmentTypes={["image/*"]} onUpload={async () => ""}>
+    <Editor label="Notes" onUpload={async () => ""} {...props}>
       <Probe />
     </Editor>,
   );
-  // A file from the service's own library is refused as one from the toolbar, a paste or a drop.
-  shared?.insertAttachment({
-    src: "https://www.gov.uk/report.pdf",
-    contentType: "application/pdf",
-  });
-  shared?.insertAttachment({ src: "https://www.gov.uk/office.png", contentType: "image/png" });
-  const $types = (node: Lexical.LexicalNode): string[] => {
+  const $addresses = (node: Lexical.LexicalNode): string[] => {
     if (node instanceof AttachmentNode) {
-      return [node.__data.contentType];
+      return [node.__data.src];
     }
-    return lexical.$isElementNode(node) ? node.getChildren().flatMap($types) : [];
+    return lexical.$isElementNode(node) ? node.getChildren().flatMap($addresses) : [];
   };
-  expect(shared?.editor.read(() => $types(lexical.$getRoot()))).toEqual(["image/png"]);
+  return {
+    insertAttachment: (
+      attachment: Parameters<ReturnType<typeof useEditor>["insertAttachment"]>[0],
+    ) => shared?.insertAttachment(attachment),
+    attachments: () => shared?.editor.read(() => $addresses(lexical.$getRoot())),
+  };
+}
+
+test("the editor's insertAttachment leaves out a type that permittedAttachmentTypes leaves out", async () => {
+  const { insertAttachment, attachments } = await editorForParts({
+    permittedAttachmentTypes: ["image/*"],
+  });
+  // A file from the service's own library is refused as one from the toolbar, a paste or a drop.
+  insertAttachment({ src: "https://www.gov.uk/report.pdf", contentType: "application/pdf" });
+  insertAttachment({ src: "https://www.gov.uk/office.png", contentType: "image/png" });
+  expect(attachments()).toEqual(["https://www.gov.uk/office.png"]);
+});
+
+test("the editor's insertAttachment leaves out an attachment waiting on another editor's upload", async () => {
+  const { insertAttachment, attachments } = await editorForParts({});
+  // Nothing would give it an address, so it would wait for ever, and never be in the value.
+  insertAttachment({
+    src: "https://www.gov.uk/office.png",
+    contentType: "image/png",
+    upload: "upload-elsewhere",
+  });
+  insertAttachment({ src: "https://www.gov.uk/hall.png", contentType: "image/png", upload: null });
+  expect(attachments()).toEqual(["https://www.gov.uk/hall.png"]);
 });
 
 test("a labels provider gives every component inside it a service's words, and a component's own come first", () => {

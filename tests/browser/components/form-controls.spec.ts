@@ -147,15 +147,25 @@ async function paste(document: Locator, data: Record<string, string>) {
   }, data);
 }
 
+/** A file to drop, with its content as base64. */
+type DroppedFile = { name: string; type: string; base64: string };
+
 /**
- * Drops data at the end of an element of the document. Lexical takes a drag from an editor as it is
- * dropped. The browser puts anything else in, such as HTML from another page, with an
- * `insertFromDrop` at the drop point. It sends none after a drop made by a script, so here the caret
- * goes to the drop point, and the `insertFromDrop` is sent as the browser would send it.
+ * Drops data, and any files, at the end of an element of the document. The editor takes files, and
+ * Lexical takes a drag from an editor, as they are dropped. The browser puts anything else in, such
+ * as HTML from another page, with an `insertFromDrop` at the drop point. It sends none after a drop
+ * made by a script, so here the caret goes to the drop point, and the `insertFromDrop` is sent as
+ * the browser would send it.
  */
-async function drop(document: Locator, data: Record<string, string>, selector: string, nth = 0) {
+async function drop(
+  document: Locator,
+  data: Record<string, string>,
+  selector: string,
+  nth = 0,
+  files: DroppedFile[] = [],
+) {
   const taken = await document.evaluate(
-    (element, [data, selector, nth]) => {
+    (element, [data, selector, nth, files]) => {
       const host = element.querySelectorAll(selector as string)[nth as number]!;
       const walker = window.document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
       let text = walker.nextNode() as Text;
@@ -170,6 +180,10 @@ async function drop(document: Locator, data: Record<string, string>, selector: s
       for (const [type, value] of Object.entries(data as Record<string, string>)) {
         transfer.setData(type, value);
       }
+      for (const { name, type, base64 } of files as DroppedFile[]) {
+        const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+        transfer.items.add(new File([bytes], name, { type }));
+      }
       const event = new DragEvent("drop", {
         dataTransfer: transfer,
         clientX: right - 1,
@@ -180,7 +194,7 @@ async function drop(document: Locator, data: Record<string, string>, selector: s
       text.parentElement!.dispatchEvent(event);
       return event.defaultPrevented;
     },
-    [data, selector, nth] as const,
+    [data, selector, nth, files] as const,
   );
   if (taken) {
     return;
@@ -2181,6 +2195,71 @@ test("the editor cleans up HTML dropped from another page as it cleans up pasted
   await expect(document.locator("figure progress")).toHaveCount(0, { timeout: 5000 });
   await expect(written).toHaveValue(
     /^<p>Notes:<\/p><figure [^>]*data-filename="pasted-image-\d+\.png"[^>]*><img src="data:[^"]+" alt="Office" width="8" height="8"><\/figure>$/u,
+  );
+});
+
+test("the editor reads text dropped from another app as it reads pasted text", async ({
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  // Plain text is read as Markdown, a web address alone becomes a link, and Markdown copied from VS
+  // Code is read as Markdown, not as VS Code's HTML of its code.
+  const dropped: [Record<string, string>, string][] = [
+    [
+      { "text/plain": "- Passport\n- **Visa**" },
+      "<p>Notes:</p><ul><li>Passport</li><li><strong>Visa</strong></li></ul>",
+    ],
+    [
+      { "text/uri-list": "https://www.gov.uk/", "text/plain": "https://www.gov.uk/" },
+      '<p>Notes:<a href="https://www.gov.uk/">https://www.gov.uk/</a></p>',
+    ],
+    [
+      {
+        "text/plain": "**Due** by Friday",
+        "text/html":
+          '<div style="font-family: Menlo, monospace; white-space: pre;"><div><span>**Due** by Friday</span></div></div>',
+        "vscode-editor-data": JSON.stringify({ mode: "markdown" }),
+      },
+      "<p>Notes:<strong>Due</strong> by Friday</p>",
+    ],
+  ];
+  for (const [data, value] of dropped) {
+    await writeSource(frame, "<p>Notes:</p>");
+    await drop(document, data, "p");
+    await expect(written).toHaveValue(value);
+  }
+});
+
+test("the editor stores an image dropped with its file, with the description its HTML gives", async ({
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  // An image dragged from a page comes as its file and its HTML, as one copied from a page does.
+  await writeSource(frame, "<p>Notes:</p>");
+  await drop(
+    document,
+    { "text/html": '<img src="https://www.gov.uk/office.png" alt="Chancellor\'s office">' },
+    "p",
+    0,
+    [
+      {
+        name: "office.png",
+        type: "image/png",
+        base64:
+          "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAIAQMAAAD+wSzIAAAABlBMVEX///+/v7+jQ3Y5AAAADklEQVQI12P4AIX8EAgALgAD/aNpbtEAAAAASUVORK5CYII=",
+      },
+    ],
+  );
+  await expect(document.locator("figure")).toHaveCount(1);
+  await expect(document.locator("figure progress")).toHaveCount(0, { timeout: 5000 });
+  await expect(written).toHaveValue(
+    /data-filename="office\.png"[^>]*><img src="data:image\/png;base64,[^"]+" alt="Chancellor's office" width="8" height="8"><\/figure>/u,
   );
 });
 

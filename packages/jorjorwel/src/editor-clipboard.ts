@@ -1,5 +1,6 @@
 import {
   $insertDataTransferForRichText,
+  caretFromPoint,
   type ExportMimeTypeConfig,
   type ImportMimeTypeConfig,
 } from "@lexical/clipboard";
@@ -10,18 +11,23 @@ import {
   $addUpdateTag,
   $createLineBreakNode,
   $createParagraphNode,
+  $createRangeSelection,
   $createTextNode,
   $getEditor,
+  $getNearestNodeFromDOMNode,
   // biome-ignore lint/suspicious/noDeprecatedImports: Lexical deprecates only the generic overload, which this file does not call.
   $getNodeByKey,
   $getSelection,
   $isParagraphNode,
   $isRangeSelection,
   $isTextNode,
+  $normalizeSelection__EXPERIMENTAL,
   $onUpdate,
   $setSelection,
   type BaseSelection,
   COMMAND_PRIORITY_NORMAL,
+  CONTROLLED_TEXT_INSERTION_COMMAND,
+  DROP_COMMAND,
   type LexicalEditor,
   type LexicalNode,
   PASTE_COMMAND,
@@ -56,6 +62,8 @@ type ClipboardOptions = {
 };
 
 const LEXICAL_TYPE = "application/x-lexical-editor";
+/** The marker Lexical puts on a drag from one of its editors. */
+const LEXICAL_DRAG_TYPE = "application/x-lexical-drag";
 
 /** The Lexical JSON each editor last copied, cut or dragged out, whose colours are its own. */
 const copiedJson = new WeakMap<LexicalEditor, string>();
@@ -82,10 +90,11 @@ export const clipboardExports: ExportMimeTypeConfig = {
 };
 
 /**
- * How the editor reads a paste or a drop that Lexical inserts. Lexical's own importer reads
- * Lexical's JSON. While that JSON is what the editor itself last wrote, its text keeps its colours.
- * HTML goes in through `$insertHtml`, as the HTML that the paste handler takes does. HTML dropped
- * from another page is therefore cleaned up as pasted HTML is. @internal
+ * How the editor reads what Lexical inserts from a paste or a drop. That is a drag from a Lexical
+ * editor, and whatever the paste handler leaves, such as Lexical's JSON. Lexical's own importer
+ * reads the JSON. While that JSON is what the editor itself last wrote, its text keeps its colours.
+ * HTML goes in through `$insertHtml`, as HTML that the paste handler takes does. Such HTML comes
+ * beside JSON from a Lexical editor of another namespace, which Lexical cannot read. @internal
  */
 export const clipboardImports: ImportMimeTypeConfig = {
   [LEXICAL_TYPE]: [
@@ -134,7 +143,8 @@ function $insertHtml(doc: Document, selection: BaseSelection | null) {
  * a link, or as the link of the selected words. Plain text is read as Markdown, unless it is only a
  * paragraph. Plain text that goes in as text takes the formatting and colours at the caret, as
  * typed text does. Markdown and HTML keep only their own formatting. HTML from another page or from
- * Word is cleaned up first. Files go in as attachments.
+ * Word is cleaned up first. Files go in as attachments. A drop from outside the editor goes in as a
+ * paste of the same data does.
  */
 export function registerClipboard(editor: LexicalEditor, options: ClipboardOptions) {
   const linkPasted = (key: string, url: string) =>
@@ -233,80 +243,121 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
     });
   };
 
+  /**
+   * Puts in what a paste, or a drop from outside the editor, carries, as the whole of it decides.
+   * Returns whether it took the data. Lexical inserts what it leaves, such as Lexical's JSON. It
+   * runs inside the paste's or the drop's update, so it reads the selection there, which a drop has
+   * already moved to the drop point. The insertions it starts are nested updates, which Lexical
+   * runs straight after, in the same update.
+   */
+  const $insertTransfer = (data: DataTransfer) => {
+    const types = [...data.types];
+    const lexical = types.includes(LEXICAL_TYPE);
+    const selection = $getSelection();
+    if ($isRangeSelection(selection) && $inCodeBlock(selection.anchor.getNode())) {
+      const text = data.getData("text/plain");
+      if (text) {
+        editor.update(
+          () => {
+            const selection = $getSelection();
+            if ($isRangeSelection(selection)) {
+              selection.insertRawText(text);
+            }
+          },
+          { tag: PASTE_TAG },
+        );
+      }
+      return true;
+    }
+    const plainOnly = types.length === 1 && types[0] === "text/plain";
+    if (plainOnly || isUrlOnly(data, lexical) || isProseFromVsCode(data)) {
+      const text = data.getData("text/plain") || data.getData("text/uri-list");
+      const url = text.trim();
+      if (isAutolinkableUrl(url)) {
+        pasteUrl(url);
+      } else if (options.markdown) {
+        pasteMarkdown(text);
+      } else {
+        // Only the text, as Lexical would read the HTML from VS Code as a code block.
+        const plain = new DataTransfer();
+        plain.setData("text/plain", text);
+        editor.update(
+          () => $insertDataTransferForRichText(plain, $getSelection() as never, editor),
+          { tag: PASTE_TAG },
+        );
+      }
+      return true;
+    }
+    const html = data.getData("text/html");
+    const files = [...data.files];
+    // An image copied from a page comes as its file and its HTML, and the file is stored.
+    const image = options.attachments && files.length ? copiedImage(html) : null;
+    if (image) {
+      uploadKeepingScroll(files, image.getAttribute("alt") ?? undefined);
+      return true;
+    }
+    // HTML is cleaned up whether or not the editor takes attachments, because most HTML pasted
+    // from Word, Outlook and Gmail has no attachments.
+    if (html && !lexical) {
+      pasteDocument(parseHtml(html));
+      return true;
+    }
+    if (options.attachments && files.length) {
+      uploadKeepingScroll(files);
+      return true;
+    }
+    return false;
+  };
+
   return mergeRegister(
     editor.registerCommand(
       PASTE_COMMAND,
       (event) => {
         const data = (event as ClipboardEvent).clipboardData;
-        if (!data) {
+        if (!data || !$insertTransfer(data)) {
           return false;
         }
-        const types = [...data.types];
-        const lexical = types.includes(LEXICAL_TYPE);
-        const inCode = editor.read(() => {
-          const selection = $getSelection();
-          return $isRangeSelection(selection) && $inCodeBlock(selection.anchor.getNode());
-        });
-        if (inCode) {
-          event.preventDefault();
-          const text = data.getData("text/plain");
-          if (text) {
-            editor.update(
-              () => {
-                const selection = $getSelection();
-                if ($isRangeSelection(selection)) {
-                  selection.insertRawText(text);
-                }
-              },
-              { tag: PASTE_TAG },
-            );
-          }
-          return true;
+        event.preventDefault();
+        return true;
+      },
+      COMMAND_PRIORITY_NORMAL,
+    ),
+    // A drop from outside the editor goes in as a paste of the same data would. The browser puts
+    // in text and HTML from another app or page with an `insertFromDrop`, at the drop point. Files
+    // are dropped without one, so the editor puts the caret at the drop point itself, as Lexical
+    // does for files. A drag from a Lexical editor, such as text moved within this one, is left to
+    // Lexical, which moves it.
+    editor.registerCommand(
+      CONTROLLED_TEXT_INSERTION_COMMAND,
+      (input) => {
+        const data = typeof input === "string" ? null : input.dataTransfer;
+        if (
+          typeof input === "string" ||
+          input.inputType !== "insertFromDrop" ||
+          !data ||
+          fromLexical(data) ||
+          !$insertTransfer(data)
+        ) {
+          return false;
         }
-        const plainOnly = types.length === 1 && types[0] === "text/plain";
-        if (plainOnly || isUrlOnly(data, lexical) || isProseFromVsCode(data)) {
-          event.preventDefault();
-          const text = data.getData("text/plain") || data.getData("text/uri-list");
-          const url = text.trim();
-          if (isAutolinkableUrl(url)) {
-            pasteUrl(url);
-          } else if (options.markdown) {
-            pasteMarkdown(text);
-          } else {
-            // Only the text, as Lexical would read the HTML from VS Code as a code block.
-            const plain = new DataTransfer();
-            plain.setData("text/plain", text);
-            editor.update(
-              () => $insertDataTransferForRichText(plain, $getSelection() as never, editor),
-              {
-                tag: PASTE_TAG,
-              },
-            );
-          }
-          return true;
+        input.preventDefault();
+        return true;
+      },
+      COMMAND_PRIORITY_NORMAL,
+    ),
+    editor.registerCommand(
+      DROP_COMMAND,
+      (event) => {
+        const data = event.dataTransfer;
+        if (!data?.files.length || fromLexical(data)) {
+          return false;
         }
-        const html = data.getData("text/html");
-        const files = [...data.files];
-        // An image copied from a page comes as its file and its HTML, and the file is stored.
-        const image = options.attachments && files.length ? copiedImage(html) : null;
-        if (image) {
-          event.preventDefault();
-          uploadKeepingScroll(files, image.getAttribute("alt") ?? undefined);
-          return true;
+        $selectDropPoint(editor, event);
+        if (!$insertTransfer(data)) {
+          return false;
         }
-        // HTML is cleaned up whether or not the editor takes attachments, because most HTML pasted
-        // from Word, Outlook and Gmail has no attachments.
-        if (html && !lexical) {
-          event.preventDefault();
-          pasteDocument(parseHtml(html));
-          return true;
-        }
-        if (options.attachments && files.length) {
-          event.preventDefault();
-          uploadKeepingScroll(files);
-          return true;
-        }
-        return false;
+        event.preventDefault();
+        return true;
       },
       COMMAND_PRIORITY_NORMAL,
     ),
@@ -335,6 +386,34 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
       COMMAND_PRIORITY_NORMAL,
     ),
   );
+}
+
+/** Whether a drag comes from a Lexical editor, which marks its drags. */
+function fromLexical(data: DataTransfer) {
+  return data.types.includes(LEXICAL_DRAG_TYPE);
+}
+
+/**
+ * Puts the caret where a drop lands, as Lexical does for dropped files. Where the point finds no
+ * caret, such as in the editor's padding, the caret stays where it was.
+ */
+function $selectDropPoint(editor: LexicalEditor, event: DragEvent) {
+  const point = caretFromPoint(event.clientX, event.clientY, editor.getRootElement());
+  const node = point && $getNearestNodeFromDOMNode(point.node);
+  if (!point || !node) {
+    return;
+  }
+  const selection = $createRangeSelection();
+  if ($isTextNode(node)) {
+    selection.anchor.set(node.getKey(), point.offset, "text");
+    selection.focus.set(node.getKey(), point.offset, "text");
+  } else {
+    const parent = node.getParentOrThrow().getKey();
+    const offset = node.getIndexWithinParent() + 1;
+    selection.anchor.set(parent, offset, "element");
+    selection.focus.set(parent, offset, "element");
+  }
+  $setSelection($normalizeSelection__EXPERIMENTAL(selection));
 }
 
 /**

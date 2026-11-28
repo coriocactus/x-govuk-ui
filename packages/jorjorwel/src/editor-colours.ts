@@ -40,33 +40,51 @@ function colourStyle(colour: string | null | undefined, background: string | nul
     .join(" ");
 }
 
+/** The text colours of two holders, under which a colour taken from around it reads apart. */
+const holderColours = ["rgb(1, 2, 3)", "rgb(4, 5, 6)"];
+
+/**
+ * A CSS-wide keyword, which gives text no colour of its own. The browser reads `initial` as its own
+ * text colour, the same in any holder, so the keywords are dropped by name.
+ */
+const cssWideKeyword = /^\s*(?:inherit|initial|unset|revert|revert-layer)\s*$/iu;
+
 /**
  * Turns a colour a page wrote another way, such as rgb() for a hex, into the colour as the editor
  * offers it, by how the browser reads each. Colours the editor neither offers nor permits are
- * dropped, and so is a value the browser cannot read as a colour.
+ * dropped. A value with no colour of its own is dropped too. The browser works it out from the text
+ * around it, which may be in the page's text colour, a colour the editor may offer. Such a value is
+ * one the browser cannot read, such as `foo`, a CSS-wide keyword, such as `inherit`, or one that
+ * takes the colour around it, such as `currentcolor` or `var()` of a property the page does not
+ * define.
  */
-function canonicaliser(property: "color" | "background-color", allowed: readonly string[]) {
+function canonicaliser(allowed: readonly string[]) {
   const known = new Map<string, string | null>(allowed.map((value) => [value, value]));
   let computed: (string | null)[] | null = null;
+  // Each value is read as a text colour under each holder, and kept only where both read it alike.
+  // A background is read as a text colour too. Text inherits its colour, so a value that the
+  // browser ignores, or a `var()` it cannot fill, reads as each holder's colour. A background does
+  // not inherit, so it would read as transparent under both.
   const compute = (values: readonly string[]) => {
-    const holder = document.createElement("div");
-    holder.style.display = "none";
-    const elements = values.map((value) => {
-      const element = document.createElement("span");
-      element.style.setProperty(property, value);
-      holder.append(element);
-      return element;
+    const reads = holderColours.map((colour) => {
+      const holder = document.createElement("div");
+      holder.style.display = "none";
+      holder.style.color = colour;
+      const elements = values.map((value) => {
+        const element = document.createElement("span");
+        element.style.setProperty("color", value);
+        holder.append(element);
+        return element;
+      });
+      document.body.append(holder);
+      const read = elements.map((element) => getComputedStyle(element).color);
+      holder.remove();
+      return read;
     });
-    document.body.append(holder);
-    // The browser ignores a value it cannot read, such as `foo`. The span then takes the colour
-    // around it, or no background, and either can match a colour the editor offers or permits.
-    const result = elements.map((element) =>
-      element.style.getPropertyValue(property)
-        ? getComputedStyle(element).getPropertyValue(property)
-        : null,
-    );
-    holder.remove();
-    return result;
+    return values.map((value, index) => {
+      const [first, second] = reads.map((read) => read[index]);
+      return cssWideKeyword.test(value) || first !== second ? null : (first ?? null);
+    });
   };
   return (value: string | undefined) => {
     if (!value) {
@@ -102,8 +120,8 @@ export function registerColours(
   editor: LexicalEditor,
   allowed: { text: readonly string[]; background: readonly string[] },
 ) {
-  const colour = canonicaliser("color", allowed.text);
-  const background = canonicaliser("background-color", allowed.background);
+  const colour = canonicaliser(allowed.text);
+  const background = canonicaliser(allowed.background);
   const $sync = (node: TextNode) => {
     const styles = getStyleObjectFromCSS(node.getStyle());
     const pasted = pastedStyles.delete(node);

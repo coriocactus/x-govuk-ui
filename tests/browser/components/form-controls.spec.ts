@@ -2497,6 +2497,51 @@ test("the editor takes a colour from HTML only where it can be read as nothing b
   await page.evaluate(() => window.document.body.style.removeProperty("color"));
 });
 
+test("the editor drops a pasted colour that the browser takes from the text around it", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  // Each of these colours comes from the text around it, which here is the page's blue, a text
+  // colour the editor offers. A colour of its own is still kept.
+  await page.evaluate(() => window.document.body.style.setProperty("color", "#1d70b8"));
+  await writeSource(frame, "<p>Paid:</p>");
+  await caretAtEnd(document, "p");
+  await page.keyboard.type(" ");
+  const words = [
+    ["inherit", "in"],
+    ["currentcolor", "full"],
+    ["unset", "by"],
+    ["initial", "card"],
+    ["revert", "on"],
+    ["var(--undefined)", "4"],
+    ["rgb(29, 112, 184)", "October"],
+  ];
+  await paste(document, {
+    "text/html": words
+      .map(([colour, word]) => `<span style="color: ${colour}">${word}</span>`)
+      .join(" "),
+    "text/plain": words.map(([, word]) => word).join(" "),
+  });
+  await expect(written).toHaveValue(
+    '<p>Paid: in full by card on 4 <mark style="color: #1d70b8">October</mark></p>',
+  );
+  // A background from the text around it is dropped too, here the page's yellow.
+  await page.evaluate(() => window.document.body.style.setProperty("color", "#ffee80"));
+  await writeSource(frame, "<p>Paid:</p>");
+  await caretAtEnd(document, "p");
+  await page.keyboard.type(" ");
+  await paste(document, {
+    "text/html": '<span style="background-color: currentcolor">in full</span>',
+    "text/plain": "in full",
+  });
+  await expect(written).toHaveValue("<p>Paid: in full</p>");
+  await page.evaluate(() => window.document.body.style.removeProperty("color"));
+});
+
 test("the editor keeps the colours it offers on inline code, and colours a code block only by its syntax", async ({
   page,
   frame,

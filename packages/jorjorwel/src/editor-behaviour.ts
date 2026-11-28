@@ -58,6 +58,7 @@ import {
   SKIP_DOM_SELECTION_TAG,
   TextNode,
 } from "lexical";
+import { composing } from "x-govuk-ui/internal";
 import {
   $createNodeSelectionWith,
   $isBlankNode,
@@ -554,12 +555,7 @@ export function registerSelectionLabel(editor: LexicalEditor, labels: () => Edit
  * method takes, as a phone's keyboard sends every key.
  */
 function typesText(event: KeyboardEvent) {
-  return (
-    [...event.key].length === 1 ||
-    event.key === "Dead" ||
-    event.isComposing ||
-    event.keyCode === 229
-  );
+  return [...event.key].length === 1 || event.key === "Dead" || composing(event);
 }
 
 /** Whether a node contains a line of text, as a paragraph, heading or list item does. @internal */

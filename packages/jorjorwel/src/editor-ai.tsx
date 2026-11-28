@@ -51,8 +51,8 @@ import {
   useMotionTiming,
   useScopeSound,
 } from "x-govuk-ui";
-import { AutoHeight, chain, duration, Orb, useLatest } from "x-govuk-ui/internal";
-import { composing, type EditorShared, focusDocument, useEditorContext } from "./editor-context";
+import { AutoHeight, chain, composing, duration, Orb, useLatest } from "x-govuk-ui/internal";
+import { type EditorShared, focusDocument, useEditorContext } from "./editor-context";
 import { $getValue, parseHtml, pastedMarkdownToHtml } from "./editor-html";
 
 // Suggestions from a model for the selected text, as a feature of the Editor. A toolbar comes up

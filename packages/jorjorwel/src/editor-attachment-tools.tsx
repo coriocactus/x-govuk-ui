@@ -12,6 +12,7 @@ import {
 } from "lexical";
 import { type CSSProperties, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Textarea } from "x-govuk-ui";
+import { composing } from "x-govuk-ui/internal";
 import { select } from "./editor-attachment-figure";
 import { attachmentState } from "./editor-attachment-state";
 import {
@@ -21,7 +22,7 @@ import {
   EmbedNode,
 } from "./editor-attachments";
 import { $createNodeSelectionWith, $singleSelectedNode } from "./editor-commands";
-import { composing, focusDocument, useEditorContext } from "./editor-context";
+import { focusDocument, useEditorContext } from "./editor-context";
 import {
   EditorTool,
   type EditorToolPartProps,

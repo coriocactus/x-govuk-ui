@@ -180,19 +180,20 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
     });
 
   const pasteUrl = (url: string) => {
-    let key: string | null = null;
     // An address that starts www. is a web page's address, as the browser would read it, not a
     // path.
     const href = /^www\./iu.test(url) ? `https://${url}` : url;
+    // A paste or a drop is already an update, so this one runs only once the handler returns. The
+    // link's key is therefore known only inside it, and the page is told once the link is in.
     editor.update(
       () => {
-        key = $linkSelection(href, url, options.markdown);
+        const key = $linkSelection(href, url, options.markdown);
+        if (key) {
+          $onUpdate(() => linkPasted(key, href));
+        }
       },
       { tag: PASTE_TAG },
     );
-    if (key) {
-      linkPasted(key, href);
-    }
   };
 
   const pasteText = (text: string) =>

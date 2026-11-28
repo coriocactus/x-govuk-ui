@@ -112,10 +112,12 @@ import {
   searchTree,
   visibleValues,
 } from "../../packages/core/src/tree-data";
+import type * as LexicalLink from "../../packages/jorjorwel/node_modules/@lexical/link/dist/index.js";
 import type * as LexicalList from "../../packages/jorjorwel/node_modules/@lexical/list/dist/index.js";
 import type * as LexicalRichText from "../../packages/jorjorwel/node_modules/@lexical/rich-text/dist/index.js";
 import type * as Lexical from "../../packages/jorjorwel/node_modules/lexical/dist/index.js";
 import { AttachmentNode } from "../../packages/jorjorwel/src/editor-attachments";
+import { registerClipboard } from "../../packages/jorjorwel/src/editor-clipboard";
 import {
   $insertAtCursor,
   $toggleInlineCode,
@@ -1576,6 +1578,59 @@ test("the editor's insertAttachment leaves out an attachment waiting on another 
   });
   insertAttachment({ src: "https://www.gov.uk/hall.png", contentType: "image/png", upload: null });
   expect(attachments()).toEqual(["https://www.gov.uk/hall.png"]);
+});
+
+test("the editor calls onLinkPaste once for each web address pasted or dropped alone", async () => {
+  const lexical: typeof Lexical = await lexicalPackage("lexical");
+  const link: typeof LexicalLink = await lexicalPackage("@lexical/link");
+  const editor = lexical.createEditor({
+    nodes: [link.LinkNode],
+    onError: (error) => {
+      throw error;
+    },
+  });
+  const heard: string[] = [];
+  registerClipboard(editor, {
+    markdown: true,
+    attachments: false,
+    upload: () => {},
+    onLinkPaste: ({ url }) => heard.push(url),
+    onMarkdownPaste: () => {},
+  });
+  editor.update(
+    () => {
+      const paragraph = lexical.$createParagraphNode().append(lexical.$createTextNode("See "));
+      lexical.$getRoot().append(paragraph);
+      paragraph.selectEnd();
+    },
+    { discrete: true },
+  );
+  // Only what the editor reads of a paste's or a drop's data, as the browser gives it.
+  const transfer = (data: Record<string, string>) => ({
+    types: Object.keys(data),
+    files: [],
+    getData: (type: string) => data[type] ?? "",
+  });
+  const prevented = { preventDefault: () => {} };
+  editor.dispatchCommand(lexical.PASTE_COMMAND, {
+    ...prevented,
+    clipboardData: transfer({ "text/plain": "https://www.gov.uk/" }),
+  } as unknown as ClipboardEvent);
+  // A drop from another app or page, which the browser puts in with an `insertFromDrop`.
+  editor.dispatchCommand(lexical.CONTROLLED_TEXT_INSERTION_COMMAND, {
+    ...prevented,
+    inputType: "insertFromDrop",
+    dataTransfer: transfer({
+      "text/uri-list": "https://www.gov.uk/search",
+      "text/plain": "https://www.gov.uk/search",
+    }),
+  } as unknown as InputEvent);
+  // Lexical calls back once its updates are committed, after the current task.
+  await new Promise((done) => setTimeout(done, 0));
+  expect(editor.read(() => lexical.$getRoot().getTextContent())).toBe(
+    "See https://www.gov.uk/https://www.gov.uk/search",
+  );
+  expect(heard).toEqual(["https://www.gov.uk/", "https://www.gov.uk/search"]);
 });
 
 test("a labels provider gives every component inside it a service's words, and a component's own come first", () => {

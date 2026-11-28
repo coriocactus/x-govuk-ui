@@ -219,7 +219,9 @@ export type EditorProps = Omit<
   permittedAttachmentTypes?: readonly string[];
   /** Decides whether a file may go in, before it is stored. Return false to leave it out. */
   onFileAccept?: (file: File) => boolean;
-  /** Called with a web address pasted alone, once it is a link, so it can become more. */
+  /**
+   * Called with a web address pasted or dropped alone, once it is a link, so it can become more.
+   */
   onLinkPaste?: (paste: EditorLinkPaste) => void;
   /** Called with Markdown pasted as text, to change what it makes before it goes in. */
   onMarkdownPaste?: (paste: EditorMarkdownPaste) => void;

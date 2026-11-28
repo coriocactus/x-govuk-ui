@@ -8,13 +8,17 @@ import { INSERT_TABLE_COMMAND } from "@lexical/table";
 import { $insertNodeToNearestRoot } from "@lexical/utils";
 import {
   $getSelection,
+  $hasUpdateTag,
+  $isElementNode,
   $isRangeSelection,
+  $setSelection,
   COMMAND_PRIORITY_NORMAL,
   FORMAT_TEXT_COMMAND,
   INDENT_CONTENT_COMMAND,
   KEY_DOWN_COMMAND,
   type LexicalEditor,
   OUTDENT_CONTENT_COMMAND,
+  type PointType,
   REDO_COMMAND,
   SKIP_DOM_SELECTION_TAG,
   type TextFormatType,
@@ -87,6 +91,34 @@ type ControlSpec = {
 const update = (run: (editor: LexicalEditor) => void) => (context: EditorShared) =>
   context.editor.update(() => run(context.editor));
 
+/**
+ * Runs a command that moves the caret to another block, such as inserting a table or a divider. A
+ * control run by a key keeps focus in the toolbar, so the page's caret stays where it was. Nothing
+ * moves the editor's caret back to it when focus returns, and the next key would act where users
+ * cannot see the caret. The editor's caret is therefore put back where it was. Inserting can split
+ * the text that a selection covered, and leave a point past the end of its text. Such a selection
+ * stays where the command put it.
+ */
+const keepCaret = (run: (editor: LexicalEditor) => void) => (context: EditorShared) =>
+  context.editor.update(() => {
+    const selection = $getSelection()?.clone();
+    run(context.editor);
+    if (
+      $hasUpdateTag(SKIP_DOM_SELECTION_TAG) &&
+      $isRangeSelection(selection) &&
+      $withinNode(selection.anchor) &&
+      $withinNode(selection.focus)
+    ) {
+      $setSelection(selection);
+    }
+  });
+
+function $withinNode(point: PointType) {
+  const node = point.getNode();
+  const size = $isElementNode(node) ? node.getChildrenSize() : node.getTextContentSize();
+  return node.isAttached() && point.offset <= size;
+}
+
 const formatText = (format: TextFormatType): ControlSpec => ({
   run: ({ editor }) => editor.dispatchCommand(FORMAT_TEXT_COMMAND, format),
   active: (state) => state[format as keyof EditorFormat] === true,
@@ -153,17 +185,18 @@ const controls: Record<EditorControlKind, ControlSpec> = {
     active: (state) => state.list === "check",
   },
   table: {
-    run: ({ editor }) =>
+    run: keepCaret((editor) =>
       editor.dispatchCommand(INSERT_TABLE_COMMAND, {
         rows: "3",
         columns: "3",
         // A header row, as GOV.UK's tables have, and no header column.
         includeHeaders: { rows: true, columns: false },
       }),
+    ),
     active: (state) => state.table,
     can: (state) => !state.table,
   },
-  divider: { run: update(() => $insertNodeToNearestRoot($createHorizontalRuleNode())) },
+  divider: { run: keepCaret(() => $insertNodeToNearestRoot($createHorizontalRuleNode())) },
   undo: {
     run: ({ editor }) => editor.dispatchCommand(UNDO_COMMAND, undefined),
     can: (_, { history }) => history.get().undo,

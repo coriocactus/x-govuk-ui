@@ -412,6 +412,26 @@ test("the editor holds tables, code coloured by its syntax and dividers, each wi
   );
   await page.keyboard.press("Shift+Tab");
   await expect(written).toHaveValue(/<li>when a decision will come<\/li><\/ul>/u);
+  // A table or a divider inserted from the keyboard leaves the caret on the line above it, as
+  // focus stays in the toolbar. After Tab back to the document, Down goes to the table's header
+  // row, or selects the divider, as it would from that line.
+  const insertByKey = async (name: string) => {
+    await toolbar.getByRole("button", { name }).focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(document).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+  };
+  await writeSource(frame, "<p>Before the table</p>");
+  await caretAtEnd(document, "p");
+  await insertByKey("Insert a table");
+  await page.keyboard.type("Name");
+  await expect(document.locator("th").first()).toHaveText("Name");
+  await writeSource(frame, "<p>Before the divider</p><p>After</p>");
+  await caretAtEnd(document, "p");
+  await insertByKey("Insert a divider");
+  await page.keyboard.type("Next");
+  await expect(written).toHaveValue("<p>Before the divider</p><hr><p>Next</p><p>After</p>");
 });
 
 test("the editor keeps dividers, tables and lists whole as blocks change around them", async ({

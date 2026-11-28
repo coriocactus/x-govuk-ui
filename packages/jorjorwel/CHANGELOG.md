@@ -39,6 +39,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed emoticons such as :) in an EditorPrompt whose trigger is `:`. The `)` was searched for, so the space typed after it went missing. Punctuation typed straight after the trigger, other than a comma, now closes the menu and stays as typed, as in Lexxy.
 - Fixed a possessive after EditorPrompt's search. The search runs on past the caret to the end of the word, and took in an `'s` there, so "Baldwin's" matched no one, and a chosen suggestion replaced the `'s` too. The search now stops before the `'s`, which stays after the suggestion, as in Lexxy.
 - Fixed a drag across a table's cells in the Editor, in WebKit on Linux. The drag lost the cell it started in, so a drag from the first cell to the third highlighted only the second and third. It now highlights every cell it passes over.
+- Fixed a table or a divider inserted from the Editor's toolbar with the keyboard. Focus stays in the toolbar, and the caret stays on the line above, but the Editor acted as though the caret had moved past what was inserted. After Tab back to the document, Down went to the table's second row instead of its header row, and skipped a divider instead of selecting it. Down now acts from the line above, where the caret is.
 
 ## [0.7.0] - 2026-11-13
 

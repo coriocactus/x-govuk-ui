@@ -1,5 +1,7 @@
 import { $createCodeNode, $isCodeHighlightNode } from "@lexical/code-core";
+import { mergeRegister } from "@lexical/utils";
 import {
+  $getEditor,
   $hasUpdateTag,
   $isTextNode,
   type DOMConversionMap,
@@ -21,12 +23,20 @@ function hasColours(style: string | Record<string, string>) {
   return Boolean(styles.color || styles["background-color"]);
 }
 
-/** Whether a text node was pasted with its colours, which are checked against the editor's. */
-const pastedStyles = new WeakSet<TextNode>();
+/** Each editor's check of a pasted style, which `registerColours` sets up. */
+const pasteChecks = new WeakMap<LexicalEditor, (style: string) => string>();
 
-/** Marks text as pasted, for its colours to be checked. @internal */
-export function markPasted(node: TextNode) {
-  pastedStyles.add(node);
+/**
+ * Checks a pasted text's colours against those the editor offers or permits, as the text is read
+ * and before it goes in. Lexical joins text to text beside it of the same format and style, before
+ * any transform runs. A check left to a transform could therefore meet the text joined to its
+ * neighbour already. The text's colours would then go unchecked, or the neighbour's would be
+ * checked and could be dropped. Only an editor with rich text reads pasted colours, and it sets up
+ * its check as it starts. @internal
+ */
+export function $checkPastedColours(node: TextNode) {
+  const check = pasteChecks.get($getEditor());
+  node.setStyle(check ? check(node.getStyle()) : "");
 }
 
 /** A style for a text's colours, as the editor writes one, or nothing where it has none. */
@@ -122,12 +132,13 @@ export function registerColours(
 ) {
   const colour = canonicaliser(allowed.text);
   const background = canonicaliser(allowed.background);
+  pasteChecks.set(editor, (style) => {
+    const styles = getStyleObjectFromCSS(style);
+    return colourStyle(colour(styles.color), background(styles["background-color"]));
+  });
   const $sync = (node: TextNode) => {
     const styles = getStyleObjectFromCSS(node.getStyle());
-    const pasted = pastedStyles.delete(node);
-    const style = pasted
-      ? colourStyle(colour(styles.color), background(styles["background-color"]))
-      : colourStyle(styles.color, styles["background-color"]);
+    const style = colourStyle(styles.color, styles["background-color"]);
     if (style !== node.getStyle()) {
       node.setStyle(style);
     }
@@ -135,12 +146,15 @@ export function registerColours(
       node.toggleFormat("highlight");
     }
   };
-  return editor.registerNodeTransform(TextNode, (node) => {
-    // Code is coloured only by its syntax.
-    if (!$isCodeHighlightNode(node)) {
-      $sync(node);
-    }
-  });
+  return mergeRegister(
+    () => pasteChecks.delete(editor),
+    editor.registerNodeTransform(TextNode, (node) => {
+      // Code is coloured only by its syntax.
+      if (!$isCodeHighlightNode(node)) {
+        $sync(node);
+      }
+    }),
+  );
 }
 
 /** The formats an element's own style gives its text, as a span from another editor does. */
@@ -262,11 +276,11 @@ export const htmlImports: DOMConversionMap = {
 export function $applyElementColours(node: TextNode, element: HTMLElement) {
   const declared = getStyleObjectFromCSS(safeStyle(element.getAttribute("style") ?? ""));
   const styles = colourStyle(declared.color, declared["background-color"]);
-  if ($hasUpdateTag(PASTE_TAG)) {
-    markPasted(node);
-  }
   if (styles) {
     node.setStyle(`${node.getStyle()} ${styles}`.trim());
+  }
+  if ($hasUpdateTag(PASTE_TAG)) {
+    $checkPastedColours(node);
   }
   return node;
 }

@@ -46,7 +46,7 @@ import {
   type AttachmentNode,
   EmbedNode,
 } from "./editor-attachments";
-import { markPasted } from "./editor-colours";
+import { $checkPastedColours } from "./editor-colours";
 import { $insertAtCursor, $insertBesideNestedBlock } from "./editor-commands";
 import type { EditorLinkPaste, EditorMarkdownPaste } from "./editor-context";
 import {
@@ -589,7 +589,7 @@ function $keepOnlyColours(nodes: LexicalNode[], check: boolean) {
   for (const node of $descendantsMatching(nodes, $isTextNode)) {
     node.setStyle(safeStyle(node.getStyle()));
     if (check) {
-      markPasted(node);
+      $checkPastedColours(node);
     }
   }
 }

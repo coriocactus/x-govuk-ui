@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ChangeSummary, ChangeSummaryItem, Stack, Timeline, TimelineItem } from "x-govuk-ui";
 
 type Props = { timeline?: boolean };
@@ -5,6 +6,8 @@ type Props = { timeline?: boolean };
 const HOUR = 60 * 60 * 1000;
 
 export default function ChangeSummaryExample({ timeline = true }: Props) {
+  // The times are set from when the example opens, so they read the same on any day.
+  const [now] = useState(Date.now);
   const handover = (
     <ChangeSummary>
       <ChangeSummaryItem label="Owner" from="Lord Rosebery" to="William Gladstone" />
@@ -12,8 +15,6 @@ export default function ChangeSummaryExample({ timeline = true }: Props) {
     </ChangeSummary>
   );
   if (!timeline) return handover;
-  // The times are set from when the example opens, so they read the same on any day.
-  const now = Date.now();
   return (
     <Timeline label="History of Tamar Valley Foundry">
       <TimelineItem

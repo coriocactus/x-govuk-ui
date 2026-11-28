@@ -195,6 +195,9 @@ export function Workbench() {
     setName(next);
     setArgs(next ? argsFor(next) : {});
     setGeneration((value) => value + 1);
+    // The new component's usage code has neither failed nor been slow yet.
+    setSourceError(false);
+    setSourceSlow(false);
   }, []);
   const navigate = (next: ComponentName | null) => {
     if (name === next) return;
@@ -254,10 +257,8 @@ export function Workbench() {
   // flash. Until then, the last code stays.
   // biome-ignore lint/correctness/useExhaustiveDependencies: Try again loads the code once more.
   useEffect(() => {
-    const controller = new AbortController();
-    setSourceError(false);
-    setSourceSlow(false);
     if (!name) return;
+    const controller = new AbortController();
     const slow = setTimeout(() => setSourceSlow(true), 300);
     fetch(`/source/${name}`, { signal: controller.signal })
       .then((response) => {
@@ -829,7 +830,11 @@ export function Workbench() {
                               <Button
                                 variant="secondary"
                                 size="small"
-                                onClick={() => setSourceAttempt((value) => value + 1)}
+                                onClick={() => {
+                                  setSourceError(false);
+                                  setSourceSlow(false);
+                                  setSourceAttempt((value) => value + 1);
+                                }}
                               >
                                 Try again
                               </Button>

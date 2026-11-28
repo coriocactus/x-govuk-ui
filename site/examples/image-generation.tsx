@@ -12,24 +12,17 @@ export default function ImageGenerationExample({
 }: Props) {
   const [run, setRun] = useState(0);
   const [done, setDone] = useState(0);
-  const [made, setMade] = useState(false);
-  const [rough, setRough] = useState(false);
   // A pretend service. It works for a while, in uneven steps, and sends the image when it is done.
   // Some services report how far along they are, and a few send a rough preview partway through.
+  const made = done >= 1;
+  const rough = done > 0.45;
   useEffect(() => {
     if (run === 0) return;
-    setMade(false);
-    setRough(false);
-    setDone(0);
     let share = 0;
     const timer = setInterval(() => {
       share = Math.min(1, share + (0.6 + Math.random()) * (0.12 / seconds));
       setDone(share);
-      if (share > 0.45) setRough(true);
-      if (share >= 1) {
-        clearInterval(timer);
-        setMade(true);
-      }
+      if (share >= 1) clearInterval(timer);
     }, 120);
     return () => clearInterval(timer);
   }, [run, seconds]);
@@ -50,7 +43,15 @@ export default function ImageGenerationExample({
         label={run === 0 ? "Ready to create the poster" : "Creating the poster"}
       />
       <div className="preview-image-actions">
-        <Button variant="outline" size="small" disabled={working} onClick={() => setRun(run + 1)}>
+        <Button
+          variant="outline"
+          size="small"
+          disabled={working}
+          onClick={() => {
+            setDone(0);
+            setRun(run + 1);
+          }}
+        >
           {run === 0 ? "Create the poster" : "Create it again"}
         </Button>
         <span className="preview-image-credit">Photo by Alberto Pascual</span>

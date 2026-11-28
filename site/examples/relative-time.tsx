@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { RelativeTime, SummaryList, SummaryListRow } from "x-govuk-ui";
 
 type Props = { hours?: number };
@@ -6,7 +7,7 @@ const HOUR = 60 * 60 * 1000;
 
 export default function RelativeTimeExample({ hours = 3 }: Props) {
   // The times are set from when the example opens, so they read the same on any day.
-  const now = Date.now();
+  const [now] = useState(Date.now);
   return (
     <SummaryList>
       <SummaryListRow label="Last call">

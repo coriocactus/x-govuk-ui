@@ -9,14 +9,7 @@ import {
   type NodeKey,
   SKIP_DOM_SELECTION_TAG,
 } from "lexical";
-import {
-  type CSSProperties,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type CSSProperties, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Textarea } from "x-govuk-ui";
 import { select } from "./editor-attachment-figure";
 import { attachmentState } from "./editor-attachment-state";
@@ -173,18 +166,25 @@ function AltTextPopover({
   onClosed: (key: NodeKey) => void;
 }) {
   const { editor, labels } = useEditorContext("AltTextPopover");
-  // The image it is for, kept as it closes, so it stays beneath that image.
+  const altTextOf = (key: NodeKey | null) =>
+    key === null
+      ? ""
+      : editor.getEditorState().read(() => {
+          const node = $getNodeByKey(key);
+          return $isAttachmentNode(node) ? node.__data.altText : "";
+        });
+  // The image it is for, kept as it closes, so it stays beneath that image. Each opening starts
+  // from the image's description as it is then.
   const [shown, setShown] = useState<NodeKey | null>(nodeKey);
-  const [text, setText] = useState("");
-  useEffect(() => {
-    if (nodeKey === null) return;
-    setShown(nodeKey);
-    setText(
-      editor
-        .getEditorState()
-        .read(() => ($getNodeByKey(nodeKey) as AttachmentNode | null)?.__data.altText) ?? "",
-    );
-  }, [editor, nodeKey]);
+  const [text, setText] = useState(() => altTextOf(nodeKey));
+  const [opened, setOpened] = useState<NodeKey | null>(nodeKey);
+  if (nodeKey !== opened) {
+    setOpened(nodeKey);
+    if (nodeKey !== null) {
+      setShown(nodeKey);
+      setText(altTextOf(nodeKey));
+    }
+  }
   const figure = shown ? (editor.getElementByKey(shown)?.querySelector("figure") ?? null) : null;
   const save = () => {
     const description = text.trim();
@@ -284,8 +284,18 @@ function CaptionEditor() {
   ]);
   const anchor = useEditorAnchor(caption, version);
   const field = useRef<HTMLTextAreaElement>(null);
+  // Each caption opened starts from what the attachment has then.
   const [text, setText] = useState("");
   const [video, setVideo] = useState(false);
+  const [editing, setEditing] = useState<NodeKey | null>(null);
+  if (key !== editing) {
+    setEditing(key);
+    const node = key ? editor.read(() => $getNodeByKey(key)) : null;
+    if ($isAttachmentNode(node)) {
+      setText(node.__data.caption);
+      setVideo(node.kind === "video");
+    }
+  }
   useLayoutEffect(() => {
     if (!key) return;
     const node = editor.read(() => $getNodeByKey(key));
@@ -293,8 +303,6 @@ function CaptionEditor() {
       state.caption.set(null);
       return;
     }
-    setText(node.__data.caption);
-    setVideo(node.kind === "video");
     caption?.setAttribute("data-editing", "");
     caption?.scrollIntoView({ block: "nearest", inline: "nearest" });
     requestAnimationFrame(() => field.current?.focus({ preventScroll: true }));
@@ -303,12 +311,15 @@ function CaptionEditor() {
   // The field is as tall as what is written in it, and the caption beneath keeps its space.
   useLayoutEffect(() => {
     const element = field.current;
-    if (!element || !caption) return;
+    const below = key
+      ? editor.getElementByKey(key)?.querySelector<HTMLElement>("figcaption")
+      : null;
+    if (!element || !below) return;
     element.style.height = "0px";
     element.style.height = `${element.scrollHeight}px`;
-    caption.style.minHeight = `${element.scrollHeight}px`;
+    below.style.minHeight = `${element.scrollHeight}px`;
     return () => {
-      caption.style.minHeight = "";
+      below.style.minHeight = "";
     };
   });
   if (!key || !anchor || !caption) return null;

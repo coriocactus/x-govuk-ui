@@ -14,9 +14,12 @@ export default function ProgressExample({ showValue = true, indeterminate = fals
   // Each step is chosen here, not inside the update, which React may run twice.
   useEffect(() => {
     if (!running) return;
-    if (value >= 100) return setRunning(false);
     const step = 6 + Math.round(Math.random() * 18);
-    const timer = setTimeout(() => setValue(Math.min(100, value + step)), 260);
+    const timer = setTimeout(() => {
+      const next = Math.min(100, value + step);
+      setValue(next);
+      if (next === 100) setRunning(false);
+    }, 260);
     return () => clearTimeout(timer);
   }, [running, value]);
   return (

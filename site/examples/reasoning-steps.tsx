@@ -17,7 +17,6 @@ export default function ReasoningStepsExample({ details = true }: Props) {
   const active = step < steps.length;
   // biome-ignore lint/correctness/useExhaustiveDependencies: Each replay starts the steps again.
   useEffect(() => {
-    setStep(0);
     // The interval counts the steps itself and stops after the last, so it sets only the count.
     // React may call a state updater more than once, so an updater that stopped the timer would
     // stop it at every call.
@@ -68,7 +67,10 @@ export default function ReasoningStepsExample({ details = true }: Props) {
           className="preview-replay"
           data-shown={!active || undefined}
           tabIndex={active ? -1 : undefined}
-          onClick={() => setRun(run + 1)}
+          onClick={() => {
+            setStep(0);
+            setRun(run + 1);
+          }}
         >
           Replay
         </Button>

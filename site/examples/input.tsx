@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { Button, Input, Stack } from "x-govuk-ui";
 
 type Props = {
@@ -33,7 +33,13 @@ export default function InputExample({
   const [problem, setProblem] = useState(errorMessage);
   const [passwordProblem, setPasswordProblem] = useState("");
   const [status, setStatus] = useState("");
-  useEffect(() => setProblem(errorMessage), [errorMessage]);
+  // Each new errorMessage replaces the form's own error. It is set as the form renders, not in an
+  // effect, so the old error never shows.
+  const [previousError, setPreviousError] = useState(errorMessage);
+  if (errorMessage !== previousError) {
+    setPreviousError(errorMessage);
+    setProblem(errorMessage);
+  }
 
   const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

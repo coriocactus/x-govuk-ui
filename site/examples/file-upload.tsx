@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { Button, FileUpload, Stack } from "x-govuk-ui";
 
 type Props = {
@@ -22,7 +22,13 @@ export default function FileUploadExample({
   const [files, setFiles] = useState<File[]>([]);
   const [problem, setProblem] = useState(errorMessage);
   const [status, setStatus] = useState("");
-  useEffect(() => setProblem(errorMessage), [errorMessage]);
+  // Each new errorMessage replaces the form's own error. It is set as the form renders, not in an
+  // effect, so the old error never shows.
+  const [previousError, setPreviousError] = useState(errorMessage);
+  if (errorMessage !== previousError) {
+    setPreviousError(errorMessage);
+    setProblem(errorMessage);
+  }
   const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!files.length) {

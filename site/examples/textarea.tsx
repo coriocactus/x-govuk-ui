@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { Button, Stack, Textarea } from "x-govuk-ui";
 
 export default function TextareaExample({
@@ -28,7 +28,13 @@ export default function TextareaExample({
   const [detail, setDetail] = useState("");
   const [problem, setProblem] = useState(errorMessage);
   const [status, setStatus] = useState("");
-  useEffect(() => setProblem(errorMessage), [errorMessage]);
+  // Each new errorMessage replaces the form's own error. It is set as the form renders, not in an
+  // effect, so the old error never shows.
+  const [previousError, setPreviousError] = useState(errorMessage);
+  if (errorMessage !== previousError) {
+    setPreviousError(errorMessage);
+    setProblem(errorMessage);
+  }
 
   const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

@@ -10,12 +10,18 @@ export function useLoaded<Document>(path: string) {
   const [failed, setFailed] = useState(false);
   const [slow, setSlow] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // A new path starts with neither flag set. They are cleared as the hook renders, not in the
+  // effect, so the last path's flags never show with the new path.
+  const [previousPath, setPreviousPath] = useState(path);
+  if (path !== previousPath) {
+    setPreviousPath(path);
+    setFailed(false);
+    setSlow(false);
+  }
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `retry` loads it once more.
   useEffect(() => {
     const controller = new AbortController();
-    setFailed(false);
-    setSlow(false);
     const late = setTimeout(() => setSlow(true), 300);
     fetch(path, { signal: controller.signal })
       .then((response) => {
@@ -38,6 +44,10 @@ export function useLoaded<Document>(path: string) {
     document: loaded?.path === path ? loaded.document : undefined,
     failed,
     slow,
-    retry: () => setAttempt((value) => value + 1),
+    retry: () => {
+      setFailed(false);
+      setSlow(false);
+      setAttempt((value) => value + 1);
+    },
   };
 }

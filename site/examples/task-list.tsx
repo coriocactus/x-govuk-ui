@@ -17,9 +17,10 @@ export default function TaskListExample({ agent = true, hints = false }: Props) 
   // As an agent, the tasks are worked through one at a time, and the list starts again at the
   // end.
   const [done, setDone] = useState(0);
+  // Without an agent, the count goes back to the first task, so the next agent starts there.
+  if (!agent && done !== 0) setDone(0);
   useEffect(() => {
     if (!agent) return;
-    setDone(0);
     const timer = setInterval(
       () => setDone((count) => (count >= tasks.length + 1 ? 0 : count + 1)),
       1500,

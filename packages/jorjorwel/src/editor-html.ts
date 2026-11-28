@@ -30,7 +30,7 @@ import {
   type LexicalNode,
   TextNode,
 } from "lexical";
-import { Marked, type Tokens } from "marked";
+import { Marked, type Token, type TokenizerExtension, type Tokens, type TokensList } from "marked";
 import type { EditorValueFormat } from "./editor-context";
 
 // Reading the value into the document, and writing the document out as the value. The value is
@@ -928,20 +928,114 @@ function rebuildOfficeLists(doc: Document) {
  * Pasted plain text as Markdown, read by a Marked of its own. Line breaks are kept. Indented lines
  * are not taken as code, because nobody indents a note to mean code. A tag that names no element,
  * such as a subtitle's speaker, is kept as text.
+ *
+ * HTML that holds an element Lexical keeps nothing of, such as a script, a style or an iframe, is
+ * code to show, such as an embed code. Every piece of HTML in the paste then goes in as the text
+ * copied. A block of it is a code block of HTML, which keeps its indents and spaces, and HTML within
+ * a line is inline code. The Markdown around it is still read.
  */
 const pasteMarked = new Marked({
   breaks: true,
   renderer: {
-    html: ({ text }: Tokens.HTML | Tokens.Tag) =>
-      text.replace(
-        /<\/?(?<name>[a-zA-Z][a-zA-Z0-9-]*)(?:"[^"]*"|'[^']*'|[^'">])*>/gu,
-        (lexeme, name: string) =>
-          knownElement(name)
-            ? lexeme
-            : lexeme.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;"),
-      ),
+    html: (token: Tokens.HTML | Tokens.Tag) => {
+      if (snippets.has(token)) {
+        return token.block
+          ? `<pre data-language="html"><code>${escapeHtml(token.text.replace(/\n+$/u, ""))}</code></pre>`
+          : `<code>${escapeHtml(token.text)}</code>`;
+      }
+      return token.text.replace(htmlTag, (lexeme, name: string) =>
+        knownElement(name) ? lexeme : escapeHtml(lexeme),
+      );
+    },
   },
-}).use({ tokenizer: { code: () => undefined } });
+}).use({
+  extensions: [inlineSnippet()],
+  tokenizer: { code: () => undefined },
+  hooks: { processAllTokens: markSnippets },
+});
+
+const htmlTag = /<\/?(?<name>[a-zA-Z][a-zA-Z0-9-]*)(?:"[^"]*"|'[^']*'|[^'">])*>/gu;
+
+/** Elements that Lexical drops with their content, or that hold nothing it keeps. */
+const snippetElements = new Set([
+  "embed",
+  "iframe",
+  "link",
+  "meta",
+  "noscript",
+  "object",
+  "script",
+  "style",
+  "template",
+]);
+
+/** The HTML in a paste that holds a snippet, which goes in as the text copied. */
+const snippets = new WeakSet<Tokens.HTML | Tokens.Tag>();
+
+function markSnippets(tokens: Token[] | TokensList) {
+  const html: (Tokens.HTML | Tokens.Tag)[] = [];
+  pasteMarked.walkTokens(tokens, (token) => {
+    if (token.type === "html") {
+      html.push(token as Tokens.HTML | Tokens.Tag);
+    }
+  });
+  const snippet = html.some((token) =>
+    [...token.text.matchAll(htmlTag)].some((tag) =>
+      snippetElements.has(tag.groups!.name!.toLowerCase()),
+    ),
+  );
+  if (snippet) {
+    for (const token of html) {
+      snippets.add(token);
+    }
+  }
+  return tokens;
+}
+
+/**
+ * Reads a snippet's element within a line whole, with what is inside it. Marked would read only its
+ * tags as HTML, and what is between them as Markdown, so a script's backticks would become code. A
+ * script, a style or an iframe holds raw text, so the first end tag of its name ends it. The others
+ * can nest, so they end at the end tag that balances the start tag.
+ */
+function inlineSnippet(): TokenizerExtension {
+  const names = "iframe|noscript|object|script|style|template";
+  // The name ends at a space, a slash or the tag's end, so `</script-widget>` is no script's end.
+  const rest = `(?=[\\s/>])(?:"[^"]*"|'[^']*'|[^'">])*>`;
+  const anyStartTag = new RegExp(`<(?:${names})(?=[\\s/>])`, "iu");
+  const startTag = new RegExp(`^<(?<name>${names})${rest}`, "iu");
+  const rawText = new Set(["iframe", "script", "style"]);
+  return {
+    name: "inlineSnippet",
+    level: "inline",
+    start: (src) => anyStartTag.exec(src)?.index,
+    tokenizer: (src) => {
+      const start = startTag.exec(src);
+      if (!start) {
+        return;
+      }
+      const name = start.groups!.name!.toLowerCase();
+      const tags = new RegExp(`<(?<end>/?)${name}${rest}`, "giu");
+      tags.lastIndex = start[0].length;
+      let depth = 1;
+      for (let tag = tags.exec(src); tag; tag = tags.exec(src)) {
+        if (tag.groups!.end) {
+          depth--;
+        } else if (!rawText.has(name)) {
+          depth++;
+        }
+        if (depth === 0) {
+          const raw = src.slice(0, tags.lastIndex);
+          return { type: "html", raw, text: raw, block: false, inLink: false, inRawBlock: false };
+        }
+      }
+    },
+  };
+}
+
+function escapeHtml(text: string) {
+  return text.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;");
+}
 
 function knownElement(name: string) {
   const tag = name.toLowerCase();

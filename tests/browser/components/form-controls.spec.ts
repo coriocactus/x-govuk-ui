@@ -1271,6 +1271,29 @@ test("the editor reads pasted and written HTML as meant", async ({
   await page.keyboard.press("Enter");
   await paste(document, { "text/plain": "```swift\nlet x = 1\n```" });
   await expect(written).toHaveValue(/<p>After<\/p><pre data-language="swift">let x = 1<\/pre>$/u);
+  // An HTML snippet in pasted Markdown, such as an embed code, holds an element that Lexical would
+  // drop, such as a script. It goes in as the text copied, as inline code within a line, or as a
+  // code block of HTML. The Markdown around it is still read. Other HTML is read as formatting.
+  await writeSource(frame, "<p></p>");
+  await caretAtEnd(document, "p");
+  await paste(document, { "text/plain": "Some <b>well known</b> words" });
+  await page.keyboard.press("Enter");
+  await paste(document, {
+    "text/plain": 'Put <script src="/map.js"></script> at the **end**.',
+  });
+  await page.keyboard.press("Enter");
+  await paste(document, {
+    "text/plain":
+      'Add **this** to the page:\n\n<div id="map"></div>\n<script src="/map.js"></script>',
+  });
+  await expect(written).toHaveValue(
+    [
+      "<p>Some <strong>well known</strong> words</p>",
+      '<p>Put <code>&lt;script src="/map.js"&gt;&lt;/script&gt;</code> at the <strong>end</strong>.</p>',
+      "<p>Add <strong>this</strong> to the page:</p>",
+      '<pre data-language="html">&lt;div id="map"&gt;&lt;/div&gt;\n&lt;script src="/map.js"&gt;&lt;/script&gt;</pre>',
+    ].join(""),
+  );
   // Typed spaces that HTML would collapse, in a run or at the start of a line, are written as
   // non-breaking spaces. Read back from the value, as Source does, they are the plain spaces that
   // were typed. A code block's spaces, and non-breaking spaces the editor did not write, stay as

@@ -2115,6 +2115,33 @@ test("the editor reads pasted Markdown lists of task and other items as it reads
   await expect.poll(lists).toEqual(expected);
 });
 
+test("the editor without checklists reads a checklist from HTML as a list that keeps its boxes as text", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  // From the source, as the editor writes a checklist, and pasted, as GitHub writes one. Nothing
+  // could tick a checklist here, so each is a list whose items keep their boxes as text.
+  await writeSource(
+    frame,
+    '<ul data-checklist=""><li aria-checked="true">Call back</li><li aria-checked="false">Write up</li></ul><p>Then</p>',
+  );
+  await caretAtEnd(document, "p");
+  await page.keyboard.press("Enter");
+  await paste(document, {
+    "text/html":
+      '<ul class="contains-task-list"><li class="task-list-item"><input type="checkbox" checked disabled> Send the letter</li></ul>',
+    "text/plain": "Send the letter",
+  });
+  await expect(written).toHaveValue(
+    "<ul><li>[x] Call back</li><li>[ ] Write up</li></ul><p>Then</p><ul><li>[x] Send the letter</li></ul>",
+  );
+  await expect(document.getByRole("checkbox")).toHaveCount(0);
+});
+
 test("the editor reads Trix's and Outlook's blank lines as those apps show them", async ({
   frame,
   open,

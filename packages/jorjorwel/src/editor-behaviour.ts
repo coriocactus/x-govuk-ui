@@ -1,6 +1,6 @@
 import { $isCodeHighlightNode, CodeNode } from "@lexical/code-core";
 import { $isAutoLinkNode, $isLinkNode, LinkNode } from "@lexical/link";
-import { $isListItemNode, ListItemNode, ListNode } from "@lexical/list";
+import { $isListItemNode, $isListNode, ListItemNode, ListNode } from "@lexical/list";
 import { $isHeadingNode, $isQuoteNode, HeadingNode, QuoteNode } from "@lexical/rich-text";
 import {
   $findCellNode,
@@ -16,6 +16,7 @@ import {
   $createLineBreakNode,
   $createParagraphNode,
   $createRangeSelectionFromDom,
+  $createTextNode,
   $findMatchingParent,
   $getChildCaret,
   $getNearestNodeFromDOMNode,
@@ -1090,6 +1091,37 @@ export function registerLinkMerging(editor: LexicalEditor) {
         $setPointFromCaret(point, $normalizeCaret(caret));
       }
     }
+  });
+}
+
+/**
+ * Makes each checklist a bulleted list in an editor without `checkLists`. Each item keeps its box as
+ * text, as in `[x] Done`, as Markdown's `- [x] Done` reads, typed or as the value. Lexical reads a
+ * checklist from HTML, or from another editor's copy, whatever the editor takes, and the editor
+ * would have nothing to tick it with.
+ */
+export function registerPlainChecklists(editor: LexicalEditor) {
+  return editor.registerNodeTransform(ListNode, (list) => {
+    if (list.getListType() !== "check") {
+      return;
+    }
+    for (const item of list.getChildren()) {
+      if (!$isListItemNode(item)) {
+        continue;
+      }
+      // An item that holds only a nested list is drawn as part of the item before it, with no box.
+      const first = item.getFirstChild();
+      if (!$isListNode(first)) {
+        const box = $createTextNode(item.getChecked() ? "[x] " : "[ ] ");
+        if (first) {
+          first.insertBefore(box);
+        } else {
+          item.append(box);
+        }
+      }
+      item.setChecked(undefined);
+    }
+    list.setListType("bullet");
   });
 }
 

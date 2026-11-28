@@ -56,6 +56,7 @@ import {
   formatPastedHtml,
   isAutolinkableUrl,
   isPlainParagraph,
+  isPlainParagraphs,
   parseHtml,
   pastedMarkdownToHtml,
 } from "./editor-html";
@@ -128,23 +129,28 @@ export const clipboardImports: ImportMimeTypeConfig = {
 };
 
 /**
- * Puts pasted or dropped HTML in at the selection, once `formatPastedHtml` has cleaned it up. As
- * its nodes read the HTML, they leave out what the editor does not take, such as attachments
- * without onUpload. Loose text stays loose, to join the line it goes into.
+ * Pasted or dropped HTML, as nodes, once `formatPastedHtml` has cleaned it up. As its nodes read
+ * the HTML, they leave out what the editor does not take, such as attachments without onUpload.
+ * Loose text stays loose, to join the line it goes into.
  *
  * Lexical tags a paste's update as a paste, but not a drop's, so the tag is added here. The
  * editor's nodes read it as they go in, so a dropped image that is data is stored, as a pasted one
  * is. The tag also gives a drop its own step in the history.
  */
-function $insertHtml(doc: Document, selection: BaseSelection | null) {
-  const editor = $getEditor();
+function $readHtml(doc: Document) {
   $addUpdateTag(PASTE_TAG);
   formatPastedHtml(doc);
-  const nodes = $generateNodesFromDOM(editor, doc);
+  const nodes = $generateNodesFromDOM($getEditor(), doc);
   $decodeSpaces(nodes);
+  return nodes;
+}
+
+/** Puts pasted or dropped HTML in at the selection, as `$readHtml` reads it. */
+function $insertHtml(doc: Document, selection: BaseSelection | null) {
+  const nodes = $readHtml(doc);
   const handled =
     selection !== null &&
-    editor.dispatchCommand(SELECTION_INSERT_CLIPBOARD_NODES_COMMAND, { nodes, selection });
+    $getEditor().dispatchCommand(SELECTION_INSERT_CLIPBOARD_NODES_COMMAND, { nodes, selection });
   if (!handled) {
     $insertAtCursor(nodes);
   }
@@ -211,30 +217,54 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
     );
   };
 
+  /**
+   * Puts paragraphs of plain text in at the caret. Their text takes the formatting and colours at
+   * the caret, as typed text does, so its colours are the editor's own, and are not checked.
+   * Several paragraphs go in beside a paragraph in a quotation, as pasted HTML does.
+   */
+  const $insertAsTyped = (paragraphs: LexicalNode[]) => {
+    const selection = $getSelection();
+    const format = $isRangeSelection(selection) ? selection.format : 0;
+    const style = $isRangeSelection(selection) ? selection.style : "";
+    for (const node of $descendantsMatching(paragraphs, $isTextNode)) {
+      node.setFormat(format).setStyle(style);
+    }
+    if (!($isRangeSelection(selection) && $insertBesideNestedBlock(selection, paragraphs))) {
+      $insertAtCursor(paragraphs);
+    }
+  };
+
   const pasteText = (text: string) =>
     editor.update(
       () => {
-        const selection = $getSelection();
-        const format = $isRangeSelection(selection) ? selection.format : 0;
-        const style = $isRangeSelection(selection) ? selection.style : "";
         const paragraphs = plainParagraphs(lines(text)).map((paragraph) => {
           const block = $createParagraphNode();
           for (const [index, line] of paragraph.entries()) {
             if (index > 0) {
               block.append($createLineBreakNode());
             }
-            block.append($createTextNode(line).setFormat(format).setStyle(style));
+            block.append($createTextNode(line));
           }
           return block;
         });
-        if (!($isRangeSelection(selection) && $insertBesideNestedBlock(selection, paragraphs))) {
-          $insertAtCursor(paragraphs);
-        }
+        $insertAsTyped(paragraphs);
       },
       { tag: PASTE_TAG },
     );
 
-  const pasteDocument = (doc: Document) => editor.update(() => $insertHtml(doc, $getSelection()));
+  /** Pastes HTML. With `asTyped`, it is plain paragraphs, which go in as `$insertAsTyped` says. */
+  const pasteDocument = (doc: Document, asTyped = false) =>
+    editor.update(() => {
+      if (!asTyped) {
+        $insertHtml(doc, $getSelection());
+        return;
+      }
+      const nodes = $readHtml(doc);
+      if (!options.multiLine) {
+        $putOnOneLine(nodes);
+      }
+      $insertAsTyped(nodes);
+    });
 
   const pasteMarkdown = (text: string) => {
     if (!text) {
@@ -251,7 +281,9 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
       document: doc,
       addBlockSpacing: () => addBlockSpacing(doc),
     });
-    pasteDocument(doc);
+    // Paragraphs of text alone have no formatting of their own, so they take the caret's, as plain
+    // text does. They are judged as they go in, after the page has changed them.
+    pasteDocument(doc, isPlainParagraphs(doc));
   };
 
   /** Keeps the page where it is, as Safari scrolls to the top after a pasted attachment. */

@@ -1131,15 +1131,20 @@ export function pastedMarkdownToHtml(text: string, checkLists: boolean) {
  * its runs of spaces and backslashes kept, as in a Windows path.
  */
 export function isPlainParagraph(doc: Document) {
+  return doc.body.children.length === 1 && isPlainParagraphs(doc);
+}
+
+/** Whether a document is only paragraphs of text and line breaks, with no formatting. */
+export function isPlainParagraphs(doc: Document) {
   const elements = [...doc.body.children];
-  if (elements.length !== 1) {
-    return false;
-  }
-  const [paragraph] = elements;
   return (
-    paragraph?.nodeName === "P" &&
-    [...paragraph.childNodes].every(
-      (node) => node.nodeType === Node.TEXT_NODE || node.nodeName === "BR",
+    elements.length > 0 &&
+    elements.every(
+      (paragraph) =>
+        paragraph.nodeName === "P" &&
+        [...paragraph.childNodes].every(
+          (node) => node.nodeType === Node.TEXT_NODE || node.nodeName === "BR",
+        ),
     )
   );
 }

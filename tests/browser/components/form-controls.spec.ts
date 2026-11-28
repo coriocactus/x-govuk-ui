@@ -2923,6 +2923,32 @@ test("the editor pastes plain text's line breaks and blank lines alike, with mar
   }
 });
 
+test("the editor pastes paragraphs of plain Markdown in the formatting at the caret", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  // Paragraphs that Markdown gives no formatting take the formatting and colours at the caret, as
+  // one paragraph does.
+  await writeSource(frame, '<p>Visit <mark style="color: #ca3535"><strong>on</strong></mark></p>');
+  await caretAtEnd(document, "p");
+  await page.keyboard.type(" ");
+  await paste(document, { "text/plain": "4 October\n\nat 10am" });
+  await expect(written).toHaveValue(
+    '<p>Visit <mark style="color: #ca3535"><strong>on 4 October</strong></mark></p><p><mark style="color: #ca3535"><strong>at 10am</strong></mark></p>',
+  );
+  // Markdown with formatting of its own keeps only its own.
+  await writeSource(frame, "<p>Visit <strong>on</strong></p>");
+  await caretAtEnd(document, "p");
+  await paste(document, { "text/plain": "4 *October*\n\nat 10am" });
+  await expect(written).toHaveValue(
+    "<p>Visit <strong>on</strong>4 <em>October</em></p><p>at 10am</p>",
+  );
+});
+
 test("the editor without multiLine pastes lines, paragraphs and Markdown on one line", async ({
   page,
   frame,

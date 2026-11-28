@@ -142,6 +142,7 @@ const tagFormats: Record<string, TextFormatType[]> = {
   DEL: ["strikethrough"],
   S: ["strikethrough"],
   U: ["underline"],
+  CODE: ["code"],
 };
 
 /**
@@ -191,8 +192,9 @@ function preLanguage(pre: HTMLElement) {
 }
 
 /**
- * What the editor reads of HTML beyond Lexical's own. That is coloured text, and a code block's
- * language as Trix and Markdown renderers write it.
+ * What the editor reads of HTML beyond Lexical's own. That is coloured text, coloured inline code,
+ * and a code block's language as Trix and Markdown renderers write it. Code of several lines is
+ * left to Lexical, which reads it as a code block, and a code block is coloured only by its syntax.
  * @internal
  */
 export const htmlImports: DOMConversionMap = {
@@ -203,6 +205,10 @@ export const htmlImports: DOMConversionMap = {
   em: colouredText(),
   i: colouredText(),
   del: colouredText(true),
+  code: (element: HTMLElement) =>
+    /\n/u.test(element.textContent ?? "") || element.querySelector("br")
+      ? null
+      : colouredText()(element),
   pre: (element: HTMLElement) =>
     !element.hasAttribute("data-language") && preLanguage(element)
       ? {

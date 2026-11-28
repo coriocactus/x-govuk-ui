@@ -69,7 +69,7 @@ const allowed: Record<string, string[]> = {
   s: [],
   del: [],
   strike: [],
-  code: ["data-language"],
+  code: ["data-language", "style"],
   pre: ["data-language", "language"],
   blockquote: [],
   ul: ["data-checklist"],

@@ -8,6 +8,10 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 - Changed Radios and Checkboxes so that a closed follow-up question, from a Radio's or Checkbox's `conditional` or a ChoiceConditional, takes no space. Each one added the space between two answers, 8px or 12px when small. The answer before it sat further from the next answer than the others did, and a follow-up after the last answer left that space beneath the list. An open follow-up question sits where it did.
 
+### Added
+
+- Added `style` to RichTextPartProps, with the element's colours as React takes a style. Only inline code has colours, as the Editor writes them on `<code>`. A part for `code` can therefore draw them, and can still spread `attributes` onto an element, which holds no `style`.
+
 ### Changed
 
 - Changed Form's `onSubmit` to type its event as React's `SubmitEvent<HTMLFormElement>`, the name React's types now give a form's submit event. They mark `FormEvent` as deprecated. A handler that takes a `FormEvent` still type-checks.
@@ -15,6 +19,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 ### Fixed
 
 - Fixed Rich text dropping colours in notations other than a hex, a name, rgb() and hsl(), such as `var()`, `oklch()`, `color-mix()` or an hsl() with `deg`. A service can give the Editor colours in any of them. Rich text now keeps a colour in any notation that can only be read as one colour: it holds no quote, backslash, `!` or comment, its brackets balance, and it loads nothing.
+- Fixed Rich text dropping the colours of inline code. The Editor writes them on the code, as in `<code style="background-color: #ffee80">`. Rich text now keeps a colour and a background colour on `<code>`, as it does on `<mark>` and `<span>`. A code block is still coloured only by its syntax.
 
 ## [0.7.0] - 2026-11-13
 

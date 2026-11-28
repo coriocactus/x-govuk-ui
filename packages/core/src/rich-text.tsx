@@ -88,6 +88,12 @@ export type RichTextPartProps = {
   attributes: Readonly<Record<string, string>>;
   /** The element's content, already drawn. A rule or an image has no content. */
   children?: ReactNode;
+  /**
+   * The element's colours, as React takes a style, where the document gave any. Only inline code
+   * has them, as the Editor writes them on `<code>`. They are not in `attributes`, so `attributes`
+   * can be spread onto an element.
+   */
+  style?: CSSProperties;
   /** The element's text, such as a code block's code, without its last line break. */
   text: string;
 };
@@ -125,10 +131,15 @@ function draw(node: HtmlNode, key: string, options: DrawOptions): ReactNode {
   const tag = headingAt(node.tag, options.headingOffset);
   const part = options.components?.[tag as RichTextElement];
   if (part) {
-    let partProps: RichTextPartProps = { attributes, text: treeText(children) };
+    const { style, ...strings } = attributes;
+    let partProps: RichTextPartProps = {
+      attributes: strings,
+      text: treeText(children),
+      ...(style ? { style: styleObject(style) } : {}),
+    };
     if (tag === "pre") {
       partProps = {
-        attributes: { ...attributes, "data-language": languageOf(node) ?? "" },
+        attributes: { ...strings, "data-language": languageOf(node) ?? "" },
         text: partProps.text.replace(/\n$/u, ""),
       };
     }

@@ -1667,6 +1667,36 @@ test("the editor reads pasted and written HTML as meant", async ({
   await expect(written).toHaveValue(
     '<p>One two three <mark style="color: #ca3535; background-color: rgb(244, 215, 215)">four</mark></p>',
   );
+  // Inline code keeps its colours, written on the code and read back from it. Strikethrough goes
+  // inside coloured code, so its line takes the code's colour, as it does in the editor.
+  await writeSource(
+    frame,
+    '<p>A <code>fee</code> and <s><code style="color: #ca3535">rule</code></s></p>',
+  );
+  await selectText(document, "code", 0, 3);
+  await toolbar.getByRole("button", { name: "Colour" }).click();
+  await page
+    .getByRole("group", { name: "Background colour" })
+    .getByRole("button", { name: "Yellow", exact: true })
+    .click();
+  await expect(written).toHaveValue(
+    '<p>A <code style="background-color: #ffee80">fee</code> and <code style="color: #ca3535"><s>rule</s></code></p>',
+  );
+  // A pasted colour becomes the colour the editor offers that matches it, and a colour it does not
+  // offer is dropped.
+  await writeSource(frame, "<p>Paid:</p>");
+  await caretAtEnd(document, "p");
+  await paste(document, {
+    "text/html":
+      '<code style="background-color: rgb(255, 238, 128); color: oklch(0.2 0 0); font-family: monospace">fee</code>',
+    "text/plain": "fee",
+  });
+  await expect(written).toHaveValue(
+    '<p>Paid:<code style="background-color: #ffee80">fee</code></p>',
+  );
+  // Coloured code of several lines is a code block, which is coloured only by its syntax.
+  await writeSource(frame, '<code style="color: #ca3535">one<br>two</code>');
+  await expect(written).toHaveValue("<pre>one\ntwo</pre>");
 });
 
 test("the editor leaves out copied attachments it does not take, and another editor's unfinished uploads", async ({

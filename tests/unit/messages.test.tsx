@@ -50,6 +50,30 @@ test("rich text draws the Editor's HTML on the server, with only what a document
   expect(hostile).not.toMatch(/onclick|onerror|script|iframe|javascript|position/u);
   expect(hostile).toContain("<a>link</a>");
   expect(hostile).toContain('<mark style="color:#ca3535">red</mark>');
+  // Inline code keeps its colours, as the Editor writes them on the code.
+  expect(
+    renderToStaticMarkup(
+      <RichText
+        html={'<p><code style="background-color: #ffee80; position: fixed">fee</code></p>'}
+      />,
+    ),
+  ).toContain('<code style="background-color:#ffee80">fee</code>');
+  // A part for inline code is given the colours as React takes a style, and attributes it can
+  // spread onto an element.
+  expect(
+    renderToStaticMarkup(
+      <RichText
+        html={'<p><code style="color: #ca3535">fee</code></p>'}
+        components={{
+          code: ({ attributes, style, children }) => (
+            <code {...attributes} style={style} className="service-code">
+              {children}
+            </code>
+          ),
+        }}
+      />,
+    ),
+  ).toContain('<code style="color:#ca3535" class="service-code">fee</code>');
   // An address is read as the browser reads it, which drops tabs and line breaks anywhere and
   // control characters at its ends, so no spelling of a script's scheme gets through.
   const spellings = [

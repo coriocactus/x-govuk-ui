@@ -40,7 +40,6 @@ export type BulletChartProps = Omit<ComponentPropsWithRef<"div">, "children"> & 
 const endOf = (index: number, count: number) => {
   if (index === 0) return "start";
   if (index === count - 1) return "end";
-  return undefined;
 };
 /** A place along the bar, as a share of its length. */
 const along = (value: number, min: number, max: number) =>

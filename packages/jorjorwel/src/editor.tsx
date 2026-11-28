@@ -117,7 +117,7 @@ export type {
   EditorUpload,
   EditorUploadHelpers,
   EditorValueFormat,
-};
+} from "./editor-context";
 
 export type EditorProps = Omit<
   ComponentPropsWithRef<"div">,
@@ -521,7 +521,7 @@ export function EditorBox({
   useFieldSummary({
     answer: (data) => {
       const sent = name ? data.get(name) : null;
-      if (typeof sent !== "string" || !sent.trim()) return undefined;
+      if (typeof sent !== "string" || !sent.trim()) return;
       return options.format === "html" ? treeText(parseHtmlTree(sent)) : sent;
     },
   });

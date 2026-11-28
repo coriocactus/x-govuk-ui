@@ -444,11 +444,10 @@ function rebuildOfficeLists(doc: Document) {
       while (stack.length < depth) {
         const list = doc.createElement(tag);
         const parent = stack.at(-1);
-        if (!parent) roots.push(list);
-        else {
+        if (parent) {
           if (!parent.lastElementChild) parent.append(doc.createElement("li"));
           parent.lastElementChild?.append(list);
-        }
+        } else roots.push(list);
         stack.push(list);
       }
       for (const ignored of paragraph.querySelectorAll("[style*='mso-list:Ignore']"))
@@ -547,7 +546,7 @@ export function formatHtml(html: string, indent = "  "): string {
   )) {
     const [token] = match;
     const { closing, name } = match.groups!;
-    const top = stack[stack.length - 1] ?? root;
+    const top = stack.at(-1) ?? root;
     if (!name) {
       top.children.push(token);
       continue;

@@ -211,16 +211,16 @@ export function ChartFrame({
       <Figure {...props} className={`x-govuk-ui-chart ${className}`.trim()}>
         {/* Children set the parts out, even when they render nothing. Only no children at all gives
             the usual order. */}
-        {children !== undefined
-          ? children
-          : [
+        {children === undefined
+          ? [
               <FigureCaption key="caption" title={title} subtitle={subtitle} />,
               <ChartKey key="key" />,
               <ChartPlot key="plot" />,
               <ChartBrush key="brush" />,
               source ? <FigureSource key="source">{source}</FigureSource> : null,
               <ChartTable key="table" />,
-            ]}
+            ]
+          : children}
       </Figure>
     </ChartPartsContext>
   );

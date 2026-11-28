@@ -28,5 +28,5 @@ test("each applicant's age is worked out when the licence starts, and sets a sen
 test("money is written as GOV.UK writes it, with pence only when there are some", () => {
   expect(money(7500)).toBe("£75");
   expect(money(2450)).toBe("£24.50");
-  expect(money(123450)).toBe("£1,234.50");
+  expect(money(123_450)).toBe("£1,234.50");
 });

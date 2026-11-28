@@ -177,11 +177,11 @@ const hours = [
 
 // People through each step of applying online.
 const steps = [
-  ["Started", 48200],
-  ["Checked eligibility", 41900],
-  ["Entered details", 37300],
-  ["Paid", 33800],
-  ["Licence issued", 33500],
+  ["Started", 48_200],
+  ["Checked eligibility", 41_900],
+  ["Entered details", 37_300],
+  ["Paid", 33_800],
+  ["Licence issued", 33_500],
 ].map(([step, people]) => ({ step, people }));
 
 // How buyers of each licence rated the service, out of 100.
@@ -203,9 +203,12 @@ const payments = [
 ].map(([method, payments]) => ({ method, payments }));
 
 // The same figures, made up the same way every time, from a seed.
-const random = (seed: number) => () => {
-  seed = (seed * 16807) % 2147483647;
-  return seed / 2147483647;
+const random = (from: number) => {
+  let seed = from;
+  return () => {
+    seed = (seed * 16_807) % 2_147_483_647;
+    return seed / 2_147_483_647;
+  };
 };
 
 // Days to issue each of 420 licences applied for by post in 2025. Most take a week, and a few take

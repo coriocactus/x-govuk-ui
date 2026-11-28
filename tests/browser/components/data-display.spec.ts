@@ -158,7 +158,7 @@ test("a data table's rows scroll between its headings and its foot, with the scr
   await playground.set("long", true);
   await expect(frame.getByText("1008 organisations")).toBeVisible();
   expect(await height()).toBe((8 + 2) * 44);
-  await viewport.evaluate((element) => element.scrollBy(0, 20000));
+  await viewport.evaluate((element) => element.scrollBy(0, 20_000));
   expect(await viewport.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
 });
 

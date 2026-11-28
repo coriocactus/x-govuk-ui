@@ -616,14 +616,14 @@ export function TilesProvider({
     defaultValue,
     ids: entries ? known.map((entry) => entry.id) : undefined,
   });
-  const committed = value !== undefined ? value : own;
+  const committed = value === undefined ? own : value;
   // While a tile or a divider is dragged, the arrangement it is making shows, and it is kept once
   // the drag ends.
   const [live, setLive] = useState<TilesLayout | null | undefined>(undefined);
   // Shares are scaled to add up to 100 before react-mosaic lays the tiles out. The dividers work
   // them out the same way, so the two always agree.
   const layout = useMemo(
-    () => normaliseLayout(live !== undefined ? live : committed),
+    () => normaliseLayout(live === undefined ? committed : live),
     [live, committed],
   );
   const latest = useLatest({ committed, layout });
@@ -640,7 +640,7 @@ export function TilesProvider({
   // The tile in use, while it is open. The service is told as a user changes it, and as it closes,
   // but not when the service gives a new one itself.
   const [ownActive, setOwnActive] = useState<string | null>(defaultActive);
-  const wantedActive = activeValue !== undefined ? activeValue : ownActive;
+  const wantedActive = activeValue === undefined ? ownActive : activeValue;
   const active = wantedActive !== null && ids.includes(wantedActive) ? wantedActive : null;
   const told = useRef<string | null>(null);
   // A user's change is told at once, and again each time, even if the service kept the tile it

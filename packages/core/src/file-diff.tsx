@@ -70,7 +70,7 @@ function diffLines(before: string[], after: string[]) {
   while (
     end < before.length - start &&
     end < after.length - start &&
-    before[before.length - 1 - end] === after[after.length - 1 - end]
+    before.at(-(1 + end)) === after.at(-(1 + end))
   )
     end++;
   const rows = before.length - start - end;

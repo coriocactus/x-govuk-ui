@@ -38,13 +38,13 @@ export const tidy = (value: number) => Number.parseFloat(value.toPrecision(12));
  * the figures, and makes no copy of them.
  */
 export function fingerprint(rows: readonly Record<string, unknown>[], keys: readonly string[]) {
-  let hash = 2166136261;
+  let hash = 2_166_136_261;
   for (const row of rows)
     for (const key of keys) {
       const text = `${String(row[key])}\u0001`;
       for (let index = 0; index < text.length; index++) {
         hash ^= text.charCodeAt(index);
-        hash = Math.imul(hash, 16777619);
+        hash = Math.imul(hash, 16_777_619);
       }
     }
   return `${rows.length}:${(hash >>> 0).toString(36)}`;
@@ -161,7 +161,9 @@ export function swarmOf(at: readonly number[], radius: number, limit = Number.PO
   // As many dots as a row has space for within one dot's reach along the scale, side by side, with
   // a column either side. Once more than that are near, the row is full there, and a dot takes an
   // edge without searching. Identical figures then cost no more to place than spread-out ones.
-  const room = Number.isFinite(limit) ? 3 * (Math.floor((2 * limit) / reach) + 1) : Infinity;
+  const room = Number.isFinite(limit)
+    ? 3 * (Math.floor((2 * limit) / reach) + 1)
+    : Number.POSITIVE_INFINITY;
   let near = 0;
   for (const { x, index } of order) {
     while (near < placed.length && x - (placed[near]?.x ?? x) >= reach) near++;

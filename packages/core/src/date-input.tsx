@@ -20,14 +20,14 @@ import { type DateParts, dateFromParts } from "./helpers";
 import { useLabels, useLocale } from "./labels";
 import { useOverlaySound } from "./overlay";
 
-export type { DateParts };
+export type { DateParts } from "./helpers";
 
 /** A date as Check your answers shows it, such as 5 January 2026, or as typed if it is no date. */
 function dateAnswer(data: FormData, name: string, locale: string) {
   const [day, month, year] = ["day", "month", "year"].map((part) =>
     String(data.get(`${name}-${part}`) ?? "").trim(),
   );
-  if (!day && !month && !year) return undefined;
+  if (!day && !month && !year) return;
   const date = dateFromParts({ day: day ?? "", month: month ?? "", year: year ?? "" });
   if (!date) return [day, month, year].join("/");
   return new Intl.DateTimeFormat(locale, {

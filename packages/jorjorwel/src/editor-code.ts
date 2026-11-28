@@ -89,10 +89,7 @@ export function registerCodeColours(editor: LexicalEditor) {
     while (from < previous.length && sameToken(previous[from], next[from])) from++;
     let trailing = 0;
     const most = Math.min(previous.length, next.length) - from;
-    while (
-      trailing < most &&
-      sameToken(previous[previous.length - 1 - trailing], next[next.length - 1 - trailing])
-    )
+    while (trailing < most && sameToken(previous.at(-(1 + trailing)), next.at(-(1 + trailing))))
       trailing++;
     const replacing = next.slice(from, next.length - trailing);
     if (from === previous.length - trailing && replacing.length === 0) return;

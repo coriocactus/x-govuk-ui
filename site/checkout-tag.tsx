@@ -11,7 +11,7 @@ function luminance(hex: string) {
   const value = Number.parseInt(hex.slice(1), 16);
   const [red, green, blue] = [16, 8, 0].map((shift) => {
     const channel = ((value >> shift) & 0xff) / 255;
-    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    return channel <= 0.039_28 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * (red ?? 0) + 0.7152 * (green ?? 0) + 0.0722 * (blue ?? 0);
 }
@@ -27,7 +27,7 @@ function seeded(name: string) {
   let seed = 0;
   for (const character of name) seed = (Math.imul(seed, 31) + character.charCodeAt(0)) >>> 0;
   return () => {
-    seed = (seed + 0x6d2b79f5) >>> 0;
+    seed = (seed + 0x6d_2b_79_f5) >>> 0;
     let mixed = Math.imul(seed ^ (seed >>> 15), seed | 1);
     mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
     return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
@@ -40,7 +40,7 @@ function seeded(name: string) {
  */
 function colours(next: () => number, page: string) {
   const colour = () =>
-    `#${Math.floor(next() * 0x1000000)
+    `#${Math.floor(next() * 0x1_00_00_00)
       .toString(16)
       .padStart(6, "0")}`;
   for (;;) {

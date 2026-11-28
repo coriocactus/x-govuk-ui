@@ -78,9 +78,9 @@ export function $isMentionNode(node: unknown): node is MentionNode {
  * its text.
  */
 export class MentionNode extends DecoratorNode<ReactNode> {
-  __kind: string;
-  __value: string;
-  __label: string;
+  readonly __kind: string;
+  readonly __value: string;
+  readonly __label: string;
 
   static getType() {
     return "mention";
@@ -446,8 +446,8 @@ export function EditorPrompt({
         setOpen(true);
         return;
       }
-      if (!at) close();
-      else setQuery(at.query);
+      if (at) setQuery(at.query);
+      else close();
     });
   }, [editor, close]);
 

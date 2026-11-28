@@ -110,11 +110,11 @@ function compareDocs(before: Doc, after: Doc | undefined, add: (change: ApiChang
   const states = new Map(after.styling.states.map((state) => [state.attribute, state]));
   for (const state of before.styling.states) {
     const now = states.get(state.attribute);
-    if (!now) breaking(`removed ${before.name}'s \`${state.attribute}\``);
-    else
+    if (now) {
       for (const value of state.values)
         if (!now.values.includes(value))
           breaking(`removed ${before.name}'s \`${state.attribute}="${value}"\``);
+    } else breaking(`removed ${before.name}'s \`${state.attribute}\``);
   }
   const properties = new Map(after.styling.properties.map((property) => [property.name, property]));
   for (const property of before.styling.properties) {

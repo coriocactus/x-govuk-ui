@@ -84,7 +84,7 @@ export function useScopeSound() {
 export function SoundScope({ children, play }: SoundScopeProps) {
   const scope = useRef<HTMLDivElement>(null);
   const playRef = useLatest(play);
-  const last = useRef({ at: -Infinity, tickAt: -Infinity });
+  const last = useRef({ at: Number.NEGATIVE_INFINITY, tickAt: Number.NEGATIVE_INFINITY });
   const values = useRef(new WeakMap<HTMLInputElement, string>());
 
   const emit = useCallback(([cue, options]: Cue, gap = 30) => {

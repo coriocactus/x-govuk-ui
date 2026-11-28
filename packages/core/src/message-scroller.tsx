@@ -123,7 +123,7 @@ export function MessageScroller({
   const timing = useMotionTiming();
   // Whether the log follows its newest message. Only the reader's own scrolling changes it.
   const pinned = useRef(true);
-  const readerScrolled = useRef(-Infinity);
+  const readerScrolled = useRef(Number.NEGATIVE_INFINITY);
   const steering = useRef<AnimationPlaybackControls | null>(null);
   // The anchor of the newest turn started while the log is open, which the spacer makes room for.
   const turn = useRef<HTMLElement | null>(null);
@@ -265,7 +265,7 @@ export function MessageScroller({
       // The row at the top of the view before the change, by where the rows were then.
       const view = scroller.scrollTop - contentTop();
       let held: HTMLElement | undefined;
-      let heldTop = -Infinity;
+      let heldTop = Number.NEGATIVE_INFINITY;
       for (const row of rows) {
         const top = was.get(row.dataset.messageId ?? "");
         if (top !== undefined && top <= view + 1 && top > heldTop) {

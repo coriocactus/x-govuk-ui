@@ -171,7 +171,20 @@ export function InputOTPControl(given: InputOTPControlProps) {
                     />
                   )}
                   <AnimatePresence initial={false}>
-                    {slot.char !== null ? (
+                    {slot.char === null ? (
+                      placeholder[index] && (
+                        <motion.span
+                          key="placeholder"
+                          className="x-govuk-ui-input-otp-placeholder"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={timing.ease(duration.fast)}
+                        >
+                          {placeholder[index]}
+                        </motion.span>
+                      )
+                    ) : (
                       <motion.span
                         key={`char-${slot.char}`}
                         className="x-govuk-ui-input-otp-char"
@@ -196,19 +209,6 @@ export function InputOTPControl(given: InputOTPControlProps) {
                       >
                         {slot.char}
                       </motion.span>
-                    ) : (
-                      placeholder[index] && (
-                        <motion.span
-                          key="placeholder"
-                          className="x-govuk-ui-input-otp-placeholder"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={timing.ease(duration.fast)}
-                        >
-                          {placeholder[index]}
-                        </motion.span>
-                      )
                     )}
                   </AnimatePresence>
                 </span>

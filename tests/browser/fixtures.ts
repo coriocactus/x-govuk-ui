@@ -3,7 +3,11 @@ import type { ComponentName } from "../../site/catalogue";
 
 /** The playground's controls, each labelled with its prop's own name. */
 export class Playground {
-  constructor(private readonly page: Page) {}
+  private readonly page: Page;
+
+  constructor(page: Page) {
+    this.page = page;
+  }
 
   switch(name: string) {
     return this.page.getByRole("switch", { name, exact: true });
@@ -117,7 +121,7 @@ export const test = base.extend<Fixtures>({
   ],
 });
 
-export { expect };
+export { expect } from "@playwright/test";
 
 /** True once the element has stopped moving vertically, measured across two animation frames. */
 export async function settledTop(locator: Locator) {

@@ -224,7 +224,6 @@ function outOfRange(
   if (min && date < dayOf(min)) {
     return dayOf(min).getTime() === today ? labels.notBeforeToday : labels.onOrAfter(long(min));
   }
-  return undefined;
 }
 
 /** A question's answer, from what the form sends. */

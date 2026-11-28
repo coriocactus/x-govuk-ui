@@ -326,12 +326,12 @@ export function GroupedTable({
         });
     }
     // A column headed by its label is at least as wide as the label.
-    content
-      .querySelectorAll<HTMLElement>(".x-govuk-ui-grouped-table-heading-text")
-      .forEach((text) => {
-        const place = Number(text.parentElement?.dataset.place);
-        widths[place] = Math.max(widths[place] ?? 0, text.offsetWidth);
-      });
+    for (const text of content.querySelectorAll<HTMLElement>(
+      ".x-govuk-ui-grouped-table-heading-text",
+    )) {
+      const place = Number(text.parentElement?.dataset.place);
+      widths[place] = Math.max(widths[place] ?? 0, text.offsetWidth);
+    }
     widest.current.title = Math.max(widest.current.title, title);
     layout.tracks.forEach(({ column }, place) => {
       const width = widths[place];

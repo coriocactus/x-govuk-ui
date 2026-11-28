@@ -2,7 +2,7 @@ import { Sankey } from "@x-govuk-ui/memetics";
 
 // How 34,600 applications for a rod fishing licence arrived and were decided in 2025. Made up.
 const applications = [
-  { from: "Online", to: "Issued at once", value: 26400 },
+  { from: "Online", to: "Issued at once", value: 26_400 },
   { from: "Online", to: "Checked by a caseworker", value: 3700 },
   { from: "By phone", to: "Issued at once", value: 2100 },
   { from: "By phone", to: "Checked by a caseworker", value: 800 },

@@ -191,7 +191,7 @@ function decodeEntities(text: string) {
         name[1]?.toLowerCase() === "x"
           ? Number.parseInt(name.slice(2), 16)
           : Number.parseInt(name.slice(1), 10);
-      return Number.isFinite(code) && code > 0 && code < 0x110000
+      return Number.isFinite(code) && code > 0 && code < 0x11_00_00
         ? String.fromCodePoint(code)
         : whole;
     }
@@ -253,7 +253,7 @@ export function parseHtmlTree(html: string): HtmlNode[] {
   const stack: { node: HtmlElement; tag: string; kept: boolean; dropping: boolean }[] = [
     { node: root, tag: "", kept: true, dropping: false },
   ];
-  const top = () => stack[stack.length - 1]!;
+  const top = () => stack.at(-1)!;
   const lastIndex = (test: (entry: (typeof stack)[number]) => boolean) => {
     for (let index = stack.length - 1; index >= 0; index--) if (test(stack[index]!)) return index;
     return -1;

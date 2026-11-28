@@ -217,8 +217,8 @@ test("Piscine Assist copies, resizes, answers, floats its message box, closes wi
   await assist.getByRole("button", { name: "Which concessions need proof?" }).click();
   await expect(assist.getByRole("button", { name: "Stop the reply" })).toBeVisible();
   // Streaming text is in the page twice, whole for screen readers, and word by word.
-  await expect(assist.getByText(/Blue Badge/u).first()).toBeVisible({ timeout: 10000 });
-  await expect(assist.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 10000 });
+  await expect(assist.getByText(/Blue Badge/u).first()).toBeVisible({ timeout: 10_000 });
+  await expect(assist.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 10_000 });
   await expect(assist.getByRole("button", { name: "Which concessions need proof?" })).toHaveCount(
     0,
   );
@@ -226,7 +226,7 @@ test("Piscine Assist copies, resizes, answers, floats its message box, closes wi
   await assist.getByRole("textbox", { name: "Message Piscine Assist" }).fill("Is there a quota?");
   await page.keyboard.press("Enter");
   await expect(assist.getByText(/This is a demonstration/u).first()).toBeVisible({
-    timeout: 10000,
+    timeout: 10_000,
   });
   // The message box floats over the log, with no band of its own, and the log's end stops above
   // it.
@@ -237,7 +237,7 @@ test("Piscine Assist copies, resizes, answers, floats its message box, closes wi
   const clear = await assist.locator(".x-govuk-ui-message-scroller-scroll").evaluate((scroller) => {
     scroller.scrollTop = scroller.scrollHeight;
     const rows = scroller.querySelectorAll(".x-govuk-ui-message-scroller-item");
-    const last = rows[rows.length - 1]!.getBoundingClientRect();
+    const last = [...rows].at(-1)!.getBoundingClientRect();
     const box = scroller.closest("aside")!.querySelector(".x-govuk-ui-chat-input")!;
     return box.getBoundingClientRect().top - last.bottom;
   });
@@ -296,7 +296,7 @@ test("Piscine Assist composes views of the work from the library's parts, in til
   // Once it is written, the view it draws takes its place, from the data, with the JSX beneath.
   // Its status then says so to screen readers alone.
   const issue = theresa.getByRole("button", { name: "Issue licence" });
-  await expect(issue).toBeVisible({ timeout: 10000 });
+  await expect(issue).toBeVisible({ timeout: 10_000 });
   await expect(theresa.getByText("1 October 1956")).toBeVisible();
   await expect(theresa.getByRole("status")).toHaveText("Piscine Assist has drawn this view.");
   await expect(theresa.getByText("Piscine Assist is writing this view")).toHaveCount(0);
@@ -309,7 +309,7 @@ test("Piscine Assist composes views of the work from the library's parts, in til
     assist.getByText(
       "Composed from Button, ButtonGroup, InsetText, NotificationBanner, Stack, SummaryList, SummaryListRow and Tag.",
     ),
-  ).toBeVisible({ timeout: 10000 });
+  ).toBeVisible({ timeout: 10_000 });
   expect(await violations()).toEqual([]);
   // Issuing the licence changes the data, so the banner says so and takes focus, and the
   // Overview's table, its count, the sidebar and the activity follow.
@@ -325,14 +325,14 @@ test("Piscine Assist composes views of the work from the library's parts, in til
   await assist.getByRole("button", { name: "What needs a decision?" }).click();
   const decisions = tile("Needs a decision");
   await expect(decisions.getByText("2 applications need a decision")).toBeVisible({
-    timeout: 10000,
+    timeout: 10_000,
   });
   await expect(theresa).toHaveCount(0);
   // A form in a view checks its answers as any Form does, and its refund moves the application.
   await assist.getByRole("button", { name: "Refund Gordon Brown's second payment" }).click();
   const refund = tile("Refund for Gordon Brown");
   const send = refund.getByRole("button", { name: "Send refund" });
-  await expect(send).toBeVisible({ timeout: 10000 });
+  await expect(send).toBeVisible({ timeout: 10_000 });
   expect(await violations()).toEqual([]);
   await send.click();
   await expect(refund.locator(".x-govuk-ui-error-summary")).toBeFocused();
@@ -348,7 +348,7 @@ test("Piscine Assist composes views of the work from the library's parts, in til
   await expect(overview.getByText("Gordon Brown: refund sent")).toBeVisible();
   // The views, their banners and the replies that name their parts pass axe. The last view's
   // colours pass in the dark theme too, as the licences' do on a phone.
-  await expect(assist.getByText(/^Composed from Button, Form/u)).toBeVisible({ timeout: 10000 });
+  await expect(assist.getByText(/^Composed from Button, Form/u)).toBeVisible({ timeout: 10_000 });
   expect(await violations()).toEqual([]);
   await page.getByRole("button", { name: "Andy Burnham" }).click();
   await page.getByRole("menuitem", { name: "Switch to dark theme" }).click();
@@ -368,14 +368,14 @@ test("on a phone, a view Piscine Assist composes opens beneath the tiles, across
   const sheet = page.getByRole("dialog", { name: "Piscine Assist" });
   await sheet.getByRole("button", { name: "How are 12-month licences selling?" }).click();
   await expect(sheet.getByText(/^Composed from Chart, Stack, Stat and Stats/u)).toBeVisible({
-    timeout: 10000,
+    timeout: 10_000,
   });
   await page.keyboard.press("Escape");
   const view = page
     .locator(".x-govuk-ui-tile")
     .filter({ has: page.getByRole("heading", { name: "12-month licences", exact: true }) });
   await expect(view.getByText("12-month licences have risen for 6 weeks in a row")).toBeVisible({
-    timeout: 10000,
+    timeout: 10_000,
   });
   const work = (await page.locator("#workspace-work").boundingBox())!;
   const tile = (await view.boundingBox())!;
@@ -407,7 +407,7 @@ test("a view asked for while a tile is maximised is seen, and a change it makes 
     .locator(".x-govuk-ui-tile")
     .filter({ has: page.getByRole("heading", { name: "Theresa May", exact: true }) });
   const ask = theresa.getByRole("button", { name: "Ask for proof of age" });
-  await expect(ask).toBeVisible({ timeout: 10000 });
+  await expect(ask).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole("button", { name: "Maximise Applications" })).toBeVisible();
   // The button pressed goes as the application waits, so the banner that says so takes focus.
   await ask.press("Enter");
@@ -421,7 +421,7 @@ test("a view asked for while a tile is maximised is seen, and a change it makes 
   await message.press("Enter");
   await expect(theresa.getByText("Piscine Assist is writing this view")).toBeVisible();
   await expect(theresa.getByRole("status")).toHaveText("Piscine Assist has drawn this view.", {
-    timeout: 10000,
+    timeout: 10_000,
   });
   await expect(banner).toBeVisible();
   await expect(message).toBeFocused();

@@ -339,7 +339,7 @@ test("grouped and data tables name their parts", () => {
   // Each cell says its column, wherever the narrowing table puts it.
   expect(grouped).toContain('<span class="x-govuk-ui-visually-hidden">Points: </span>2');
   expect(grouped).toMatch(/<button[^>]*aria-expanded="true"[^>]*>.*To do/u);
-  const rows = [{ name: "Harbour Water", funding: 438000 }];
+  const rows = [{ name: "Harbour Water", funding: 438_000 }];
   const data = renderToStaticMarkup(
     <DataTable
       label="Partners"
@@ -372,9 +372,9 @@ test("grouped and data tables name their parts", () => {
 
 test("a data table sorts by the sort a service gives it, or by the sort it starts with", () => {
   const rows = [
-    { name: "Harbour Water", funding: 438000 },
-    { name: "Westmere NHS Trust", funding: 548900 },
-    { name: "Ashby Community Trust", funding: 497210 },
+    { name: "Harbour Water", funding: 438_000 },
+    { name: "Westmere NHS Trust", funding: 548_900 },
+    { name: "Ashby Community Trust", funding: 497_210 },
   ];
   const table = (props: { sort?: DataTableSort; defaultSort?: DataTableSort }) =>
     renderToStaticMarkup(

@@ -261,7 +261,7 @@ export function DataTable<Row>({
    * and undefined if it cannot.
    */
   const sortOf = (column: DataTableColumn<Row>) => {
-    if (!column.sortBy) return undefined;
+    if (!column.sortBy) return;
     return sort?.id === column.id ? sort.direction : "none";
   };
   /**

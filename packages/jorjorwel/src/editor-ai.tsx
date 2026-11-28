@@ -331,7 +331,7 @@ export function textEdits(before: string, after: string): TextEdit[] {
   while (
     tail < a.length - head &&
     tail < b.length - head &&
-    a[a.length - 1 - tail] === b[b.length - 1 - tail]
+    a.at(-(1 + tail)) === b.at(-(1 + tail))
   )
     tail++;
   const n = a.length - head - tail;
@@ -431,7 +431,7 @@ function moved(range: Range | null, before: string, after: string): Range | null
   while (
     tail < before.length - start &&
     tail < after.length - start &&
-    before[before.length - 1 - tail] === after[after.length - 1 - tail]
+    before.at(-(1 + tail)) === after.at(-(1 + tail))
   )
     tail++;
   const oldEnd = before.length - tail;

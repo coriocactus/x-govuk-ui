@@ -34,8 +34,8 @@ export const SITE_DOCS = `${SITE}/docs/`;
 export type Docs = {
   /** Where the documents come from, which is a directory or an address. */
   place: string;
-  index(): Promise<AnyDocsIndex>;
-  component(slug: string): Promise<AnyComponentDoc>;
+  index: () => Promise<AnyDocsIndex>;
+  component: (slug: string) => Promise<AnyComponentDoc>;
 };
 
 /** The installed library's documents, searched for from `from` up to the root. */

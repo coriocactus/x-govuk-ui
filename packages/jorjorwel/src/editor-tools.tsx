@@ -277,7 +277,7 @@ export function finalFocusFor(
   const free = () => {
     const root = editor.getRootElement();
     const active = root?.ownerDocument.activeElement;
-    return !active || active === root?.ownerDocument.body || !!root?.contains(active);
+    return !active || active === root?.ownerDocument.body || Boolean(root?.contains(active));
   };
   return (closeType: string) => {
     const back = closeType === "keyboard" && !done.current && !fromDocument?.current;

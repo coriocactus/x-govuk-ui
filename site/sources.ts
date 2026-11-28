@@ -38,7 +38,7 @@ export async function compiledComposition(path: string) {
         name: "composable",
         setup(build) {
           build.onResolve({ filter: /.*/u }, (args) => {
-            if (args.kind === "entry-point-build") return undefined;
+            if (args.kind === "entry-point-build") return;
             if ((composable as readonly string[]).includes(args.path))
               return { path: args.path, external: true };
             throw new Error(`${path} imports ${args.path}, which a composition cannot import`);

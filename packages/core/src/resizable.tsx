@@ -125,7 +125,7 @@ export function ResizableHandle({
   // A step's tick rises in pitch with the size, across a range that has both ends.
   const pitch = (size: number) => {
     const span = max - min;
-    return span > 0 && span < Infinity ? ((size - min) / span) * 900 : 0;
+    return span > 0 && span < Number.POSITIVE_INFINITY ? ((size - min) / span) * 900 : 0;
   };
 
   const apply = (next: number) => {

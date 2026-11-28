@@ -56,9 +56,7 @@ export function checkMessage(text: string): Finding[] {
     });
 
   const parts = SUBJECT.exec(subject)?.groups;
-  if (!parts) {
-    error("The first line is not <type>(<scope>): <summary>.");
-  } else {
+  if (parts) {
     const { type = "", scope, breaking, summary = "" } = parts;
     if (type === "style")
       error("style is for formatting alone. A change to how a part looks is feat or fix.");
@@ -79,6 +77,8 @@ export function checkMessage(text: string): Finding[] {
       error("A message with a BREAKING CHANGE: footer has ! before the colon.");
     if (type === "revert" && !rest.some((line) => /\b[0-9a-f]{8,40}\b|\b[k-z]{8,32}\b/u.test(line)))
       error("A revert names the commit it undoes by its commit ID, in the body.");
+  } else {
+    error("The first line is not <type>(<scope>): <summary>.");
   }
 
   if (second !== undefined && second !== "") error("The second line is not blank.");

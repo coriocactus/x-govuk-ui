@@ -105,7 +105,7 @@ class Boundary extends Component<
   { fallback: (error: Error) => ReactNode; children: ReactNode },
   { error?: Error }
 > {
-  state: { error?: Error } = {};
+  readonly state: { error?: Error } = {};
   static getDerivedStateFromError(error: Error) {
     return { error };
   }

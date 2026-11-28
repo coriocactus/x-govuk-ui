@@ -30,7 +30,7 @@ const PERMUTATION = (() => {
   const order = Array.from({ length: 256 }, (_, index) => index);
   let seed = 7;
   for (let index = 255; index > 0; index--) {
-    seed = (seed * 16807) % 2147483647;
+    seed = (seed * 16_807) % 2_147_483_647;
     const swap = seed % (index + 1);
     [order[index], order[swap]] = [order[swap] as number, order[index] as number];
   }
@@ -72,7 +72,7 @@ function noise(x: number, y: number) {
  * neighbours'.
  */
 function chance(cell: number, step: number) {
-  const value = Math.sin(cell * 127.1 + step * 311.7) * 43758.5453;
+  const value = Math.sin(cell * 127.1 + step * 311.7) * 43_758.5453;
   return value - Math.floor(value);
 }
 
@@ -99,7 +99,7 @@ export class Mosaic {
   private mode: Mode;
   private frame = 0;
   private timer = 0;
-  private drawn = -Infinity;
+  private drawn = Number.NEGATIVE_INFINITY;
   private visible = true;
   private readonly observers: (ResizeObserver | IntersectionObserver)[] = [];
   private width = 0;
@@ -118,15 +118,21 @@ export class Mosaic {
   private image: Uint8ClampedArray | null = null;
   private source: HTMLImageElement | null = null;
   private tintSource: HTMLImageElement | null = null;
+  private readonly canvas: HTMLCanvasElement;
+  /** Elements whose colours are the tones, so the theme sets them in CSS. */
+  private readonly toneElements: HTMLElement;
+  /** With reduced motion, the flow stays still and an image arrives without sweeping. */
+  private readonly still: boolean;
 
   constructor(
-    private readonly canvas: HTMLCanvasElement,
-    /** Elements whose colours are the tones, so the theme sets them in CSS. */
-    private readonly toneElements: HTMLElement,
-    /** With reduced motion, the flow stays still and an image arrives without sweeping. */
-    private readonly still: boolean,
+    canvas: HTMLCanvasElement,
+    toneElements: HTMLElement,
+    still: boolean,
     resting: boolean,
   ) {
+    this.canvas = canvas;
+    this.toneElements = toneElements;
+    this.still = still;
     this.context = canvas.getContext("2d", { alpha: true });
     this.mode = resting ? { name: "rest" } : { name: "flow" };
     this.readTones();
@@ -279,7 +285,7 @@ export class Mosaic {
 
   /** Asks for frames while there is something to draw. */
   private wake(now = false) {
-    if (now) this.drawn = -Infinity;
+    if (now) this.drawn = Number.NEGATIVE_INFINITY;
     cancelAnimationFrame(this.frame);
     if (!this.visible || this.mode.name === "rest") return;
     this.frame = requestAnimationFrame(this.tick);
@@ -316,7 +322,7 @@ export class Mosaic {
     const { columns, rows, width, height, mode } = this;
     const surface = this.tones[0]!;
     const surfaceCss = css(surface);
-    const glint = this.tones[this.tones.length - 1]!;
+    const glint = this.tones.at(-1)!;
     const tintShare = this.tint ? clamp((performance.now() - this.tintSince) / 600) : 0;
     // How far a sweep has gone, past every cell's turn by the end.
     const now = performance.now();

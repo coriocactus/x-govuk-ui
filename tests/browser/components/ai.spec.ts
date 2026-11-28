@@ -55,7 +55,7 @@ test("a conversation reply works through its steps, streams, cites and can be st
   await expect(helpful).toHaveAttribute("aria-pressed", "true");
   await frame.getByRole("button", { name: "Try again" }).click();
   await expect(frame.locator(".x-govuk-ui-streaming-caret")).toHaveCount(1);
-  await expect(frame.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 10000 });
+  await expect(frame.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 10_000 });
 
   // Stopping during the steps leaves the reply unwritten.
   await message.fill("And a photo?");
@@ -245,7 +245,7 @@ test("a message scroller anchors turns, loads earlier messages in place, and fol
   // left.
   const before = await peek();
   await expect(log).toContainText("arrange another delivery");
-  await expect(log.locator(".x-govuk-ui-streaming-caret")).toHaveCount(0, { timeout: 10000 });
+  await expect(log.locator(".x-govuk-ui-streaming-caret")).toHaveCount(0, { timeout: 10_000 });
   expect(await peek()).toBeLessThanOrEqual(before + 1);
   // The pinned question is among the earlier messages, which load above without moving the
   // reader, and it glows once the log reaches it.
@@ -339,7 +339,7 @@ test("reasoning steps open while active, fold away after without moving, and rep
   await expect(frame.getByRole("button", { name: "Checked 3 pages" })).toHaveAttribute(
     "aria-expanded",
     "false",
-    { timeout: 10000 },
+    { timeout: 10_000 },
   );
   // The steps fold away without the example moving. Layout can land a fraction of a pixel off.
   expect(Math.abs((await top()) - running)).toBeLessThan(1);
@@ -511,7 +511,7 @@ test("an image being made shows a mosaic until it arrives, then forms out of it"
   await frame.getByRole("button", { name: "Create the poster" }).click();
   await expect(frame.getByRole("progressbar", { name: "Creating the poster" })).toBeVisible();
   await expect(frame.getByRole("img")).toHaveCount(0);
-  await expect(figure).toHaveAttribute("data-phase", "forming", { timeout: 15000 });
+  await expect(figure).toHaveAttribute("data-phase", "forming", { timeout: 15_000 });
   await expect(figure).toHaveAttribute("data-phase", "made");
   await expect(frame.getByRole("img", { name: /Battersea Power Station/u })).toBeVisible();
   await frame.getByRole("button", { name: "Create it again" }).click();

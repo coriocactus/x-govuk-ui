@@ -165,7 +165,7 @@ export function TreeSelect({
  * part of a name gives its value, not its label.
  */
 function nameOf(button: HTMLButtonElement | null) {
-  if (!button) return undefined;
+  if (!button) return;
   const own = button.getAttribute("aria-label");
   if (own) return own;
   const ids = button.getAttribute("aria-labelledby")?.split(" ");

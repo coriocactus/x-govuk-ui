@@ -472,7 +472,7 @@ export function $galleryFor(node: LexicalNode | null | undefined) {
  * @internal
  */
 export class EmbedNode extends DecoratorNode<ReactNode> {
-  __html: string;
+  readonly __html: string;
 
   static getType() {
     return "embed";

@@ -167,7 +167,7 @@ export type TourProps = Omit<ComponentPropsWithRef<"div">, "children"> & {
 
 type Progress = { step: number; ended: "finished" | "closed" | null };
 type Rect = { x: number; y: number; width: number; height: number };
-type Boxed = { getBoundingClientRect(): DOMRect };
+type Boxed = { getBoundingClientRect: () => DOMRect };
 
 /** The middle of the screen, where a step about the whole page sits. */
 const middle: Boxed = {

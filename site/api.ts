@@ -356,9 +356,9 @@ export async function readApi(): Promise<Api> {
                 name: word.name,
                 type: wordType ? await textOf(wordType) : "unknown",
                 doc: await docOf(word),
-                ...(string !== undefined
-                  ? { default: string }
-                  : value && { default: value.getText(), code: true }),
+                ...(string === undefined
+                  ? value && { default: value.getText(), code: true }
+                  : { default: string }),
               };
             }),
           ),

@@ -802,46 +802,52 @@ export function Workbench() {
                   style={{ "--code-height": `${codeHeight}px` } as CSSProperties}
                   aria-label={component ? `${component.name} usage` : undefined}
                 >
-                  {!component ? null : code && !sourceError ? (
-                    <CodeBlock code={code} label={`${component.name} usage`} className="code-panel">
-                      {hideButton}
-                      <CodeBlockCopy />
-                    </CodeBlock>
-                  ) : (
-                    <div className="code-panel code-status">
-                      <div className="x-govuk-ui-code-block-actions" data-floating="">
+                  {component ? (
+                    code && !sourceError ? (
+                      <CodeBlock
+                        code={code}
+                        label={`${component.name} usage`}
+                        className="code-panel"
+                      >
                         {hideButton}
-                      </div>
-                      {sourceError ? (
-                        <EmptyState size="small" className="source-status">
-                          <EmptyStateTitle level={3}>
-                            The usage code could not be loaded
-                          </EmptyStateTitle>
-                          <EmptyStateDescription>
-                            Check your connection, then try again.
-                          </EmptyStateDescription>
-                          <EmptyStateActions>
-                            <Button
-                              variant="secondary"
-                              size="small"
-                              onClick={() => setSourceAttempt((value) => value + 1)}
-                            >
-                              Try again
-                            </Button>
-                          </EmptyStateActions>
-                        </EmptyState>
-                      ) : (
-                        // Lines of skeleton stand in for the code while it loads, once it has
-                        // taken a while.
-                        <div className="source-loading" aria-busy="true">
-                          <span className="visually-hidden" role="status">
-                            Loading usage
-                          </span>
-                          {sourceSlow && <Skeleton lines={7} className="source-skeleton" />}
+                        <CodeBlockCopy />
+                      </CodeBlock>
+                    ) : (
+                      <div className="code-panel code-status">
+                        <div className="x-govuk-ui-code-block-actions" data-floating="">
+                          {hideButton}
                         </div>
-                      )}
-                    </div>
-                  )}
+                        {sourceError ? (
+                          <EmptyState size="small" className="source-status">
+                            <EmptyStateTitle level={3}>
+                              The usage code could not be loaded
+                            </EmptyStateTitle>
+                            <EmptyStateDescription>
+                              Check your connection, then try again.
+                            </EmptyStateDescription>
+                            <EmptyStateActions>
+                              <Button
+                                variant="secondary"
+                                size="small"
+                                onClick={() => setSourceAttempt((value) => value + 1)}
+                              >
+                                Try again
+                              </Button>
+                            </EmptyStateActions>
+                          </EmptyState>
+                        ) : (
+                          // Lines of skeleton stand in for the code while it loads, once it has
+                          // taken a while.
+                          <div className="source-loading" aria-busy="true">
+                            <span className="visually-hidden" role="status">
+                              Loading usage
+                            </span>
+                            {sourceSlow && <Skeleton lines={7} className="source-skeleton" />}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  ) : null}
                 </section>
               </div>
             </main>
@@ -860,22 +866,24 @@ export function Workbench() {
               />
             )}
 
-            {!component ? null : narrow ? (
-              <Sheet side="right" open={playgroundOpen} onOpenChange={setPlaygroundOpen}>
-                <SheetContent
-                  id="playground"
-                  className="inspector"
-                  label="Component settings"
-                  finalFocus={openPlayground}
-                >
+            {component ? (
+              narrow ? (
+                <Sheet side="right" open={playgroundOpen} onOpenChange={setPlaygroundOpen}>
+                  <SheetContent
+                    id="playground"
+                    className="inspector"
+                    label="Component settings"
+                    finalFocus={openPlayground}
+                  >
+                    {inspector}
+                  </SheetContent>
+                </Sheet>
+              ) : (
+                <aside id="playground" className="inspector" aria-label="Component settings">
                   {inspector}
-                </SheetContent>
-              </Sheet>
-            ) : (
-              <aside id="playground" className="inspector" aria-label="Component settings">
-                {inspector}
-              </aside>
-            )}
+                </aside>
+              )
+            ) : null}
           </div>
         </SidebarProvider>
       </TooltipProvider>

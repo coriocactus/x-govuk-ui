@@ -412,7 +412,12 @@ const england = (() => {
       : area.geometry.coordinates
     ).map((polygon) => ({ code: area.code, polygon })),
   );
-  let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
+  let [left, right, top, bottom] = [
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+  ];
   for (const { polygon } of polygons)
     for (const ring of polygon)
       for (const [longitude = 0, latitude = 0] of ring) {

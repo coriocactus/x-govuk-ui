@@ -1,12 +1,12 @@
 import type { SoundCue } from "x-govuk-ui";
-import { type SoundVoice, soundFamilies, voicesOf } from "x-govuk-ui/internal";
+import { type SoundVoice, type soundFamilies, voicesOf } from "x-govuk-ui/internal";
 
 // What a cue sounds like, drawn. Each voice is a ribbon, following its pitch as it plays, as thick
 // as it is loud. Every cue is drawn on the same scales, so they can be compared at a glance. High
 // cues sit high, falling ones fall, and a quick click is a short stroke beside a phrase that rings
 // on.
 
-export { soundFamilies };
+export { soundFamilies } from "x-govuk-ui/internal";
 export type SoundFamily = keyof typeof soundFamilies;
 
 /** The drawing's size, in its own units. */

@@ -779,15 +779,16 @@ export function registerKeys(editor: LexicalEditor) {
 }
 
 /**
- * Leaving a quotation and a code block as users expect. Enter on a blank line in a quotation
- * leaves it, splitting it if lines follow, and Enter at its start puts a paragraph before it. Down
- * on a code block's last line, with nothing after it, adds a paragraph to go to.
+ * Leaving a quotation, a code block and formatted text as users expect. Enter on a blank line in a
+ * quotation leaves it, splitting it if lines follow, and Enter at its start puts a paragraph before
+ * it. Enter at the start of formatted text puts a plain paragraph before it. Down on a code block's
+ * last line, with nothing after it, adds a paragraph to go to.
  */
 export function registerEscapes(editor: LexicalEditor) {
   return mergeRegister(
     editor.registerCommand(
       INSERT_PARAGRAPH_COMMAND,
-      () => $escapeBeforeQuote() || $escapeBlankQuoteLine(),
+      () => $escapeBeforeQuote() || $escapeBlankQuoteLine() || $escapeBeforeFormattedText(),
       COMMAND_PRIORITY_HIGH,
     ),
     editor.registerCommand(
@@ -867,6 +868,37 @@ function $escapeBlankQuoteLine() {
     quote.insertAfter(paragraph);
     paragraph.selectStart();
   }
+  return true;
+}
+
+/**
+ * Enter at the start of a paragraph moves its text to a new paragraph below. Lexical leaves the
+ * paragraph itself above, empty. The paragraph keeps the text format and style that Lexical
+ * recorded from its text, so typing in it would come out bold or coloured, for example. A
+ * new paragraph is put above instead, with the block's alignment and direction but no text format
+ * or style. The caret stays before the formatted text, so typing there keeps its format. The indent
+ * is not copied, because `registerFlushBlocks` keeps every paragraph's indent at 0.
+ */
+function $escapeBeforeFormattedText() {
+  const selection = $getSelection();
+  if (!$isRangeSelection(selection) || !selection.isCollapsed() || selection.anchor.offset !== 0) {
+    return false;
+  }
+  const anchor = selection.anchor.getNode();
+  const paragraph = $getNearestNodeOfType(anchor, ParagraphNode);
+  if (
+    !paragraph ||
+    $isBlankNode(paragraph) ||
+    (!anchor.is(paragraph) && !anchor.is(paragraph.getFirstDescendant())) ||
+    (paragraph.getTextFormat() === 0 && paragraph.getTextStyle() === "")
+  ) {
+    return false;
+  }
+  paragraph.insertBefore(
+    $createParagraphNode()
+      .setFormat(paragraph.getFormatType())
+      .setDirection(paragraph.getDirection()),
+  );
   return true;
 }
 

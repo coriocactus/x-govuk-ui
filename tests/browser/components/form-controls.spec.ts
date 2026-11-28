@@ -282,6 +282,33 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
   await expect(written).toHaveValue(
     /<p>Say <(?:b|strong)>this<\/(?:b|strong)> and <code>that<\/code> <\/p>/u,
   );
+  // Enter at the start of text formatted from the toolbar moves the text down. Typing straight
+  // after keeps its format. Typing in the empty paragraph above, reached by Up or a press, takes
+  // neither the text's format nor its colour.
+  await writeSource(frame, "<p>Formatted</p>");
+  await selectWhole(document, "p");
+  await toolbar.getByRole("button", { name: "Bold" }).click();
+  await selectText(document, "p", 0, 0);
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("More ");
+  await expect(written).toHaveValue("<p><br></p><p><strong>More Formatted</strong></p>");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.type("Plain");
+  await expect(written).toHaveValue("<p>Plain</p><p><strong>More Formatted</strong></p>");
+  await writeSource(frame, "<p>Formatted</p>");
+  await selectWhole(document, "p");
+  await toolbar.getByRole("button", { name: "Colour" }).click();
+  await page
+    .getByRole("group", { name: "Text colour" })
+    .getByRole("button", { name: "Red", exact: true })
+    .click();
+  await selectText(document, "p", 0, 0);
+  await page.keyboard.press("Enter");
+  await document.locator("p").first().click();
+  await page.keyboard.type("Plain");
+  await expect(written).toHaveValue(
+    '<p>Plain</p><p><mark style="color: #ca3535">Formatted</mark></p>',
+  );
 });
 
 test("the editor holds tables, code coloured by its syntax and dividers, each with its own keys", async ({

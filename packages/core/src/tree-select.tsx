@@ -22,7 +22,7 @@ import {
   useState,
 } from "react";
 import { useControllableState } from "./controllable-state";
-import { chain } from "./events";
+import { chain, composing } from "./events";
 import {
   ErrorMessage,
   Field,
@@ -343,7 +343,12 @@ export function TreeSelectControl(given: TreeSelectControlProps) {
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   onKeyDown={(event) => {
-                    if (event.key !== "ArrowDown" && event.key !== "Enter") {
+                    // A key the input method takes, such as the Enter that confirms a word, stays
+                    // in the search.
+                    if (
+                      (event.key !== "ArrowDown" && event.key !== "Enter") ||
+                      composing(event.nativeEvent)
+                    ) {
                       return;
                     }
                     const node = tabStop();

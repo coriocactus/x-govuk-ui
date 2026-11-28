@@ -2794,6 +2794,9 @@ test("a tree select finds an organisation by its name or abbreviation, and choos
   await search.fill("agencyx");
   await search.fill("agency");
   await expect(item("Cabinet Office")).toHaveAttribute("aria-expanded", "true");
+  // The Enter that confirms an input method's word leaves focus in the search.
+  await confirmComposition(search);
+  await expect(search).toBeFocused();
   // The down arrow moves from the search into the tree, and the up arrow from its first item goes
   // back.
   await search.press("ArrowDown");

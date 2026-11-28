@@ -10,6 +10,10 @@ import {
   $getTableRowIndexFromTableCellNode,
   $insertTableColumnAtSelection,
   $insertTableRowAtSelection,
+  $isTableNode,
+  $isTableSelection,
+  getTableElement,
+  getTableObserverFromTableElement,
   TableCellHeaderStates,
   TableCellNode,
   type TableNode,
@@ -17,16 +21,22 @@ import {
 import { $getNearestNodeOfType, mergeRegister } from "@lexical/utils";
 import {
   $createParagraphNode,
+  // biome-ignore lint/suspicious/noDeprecatedImports: Lexical deprecates only the generic overload, which this file does not call.
+  $getNodeByKey,
+  $getPreviousSelection,
   $getSelection,
   $isDecoratorNode,
   $isElementNode,
   $isParagraphNode,
   $isRangeSelection,
+  $setSelection,
+  COMMAND_PRIORITY_CRITICAL,
   COMMAND_PRIORITY_HIGH,
   type ElementNode,
   KEY_BACKSPACE_COMMAND,
   KEY_ENTER_COMMAND,
   type LexicalEditor,
+  SELECTION_CHANGE_COMMAND,
 } from "lexical";
 import { $isProvisionalParagraphNode } from "./editor-nodes";
 
@@ -37,7 +47,7 @@ import { $isProvisionalParagraphNode } from "./editor-nodes";
  * pasted, and a column of headers is marked as one. Enter goes down a column. From the last row, it
  * makes a new row, or leaves the table from an empty row. Backspace in an empty cell goes to the
  * cell before. In the first cell of an empty row, it removes the row. Either key removes a table
- * whose only row is empty.
+ * whose only row is empty. A drag across cells keeps the cell it started in.
  */
 export function registerTables(editor: LexicalEditor) {
   return mergeRegister(
@@ -159,6 +169,34 @@ export function registerTables(editor: LexicalEditor) {
         return false;
       },
       COMMAND_PRIORITY_HIGH,
+    ),
+    // Linux's WebKit puts a caret in each cell the pointer enters as a drag selects cells. Lexical's
+    // table plugin then clears the selection of cells, and the drag's first cell with it, so the
+    // drag starts again from the cell just entered. The selection of cells is kept while the drag
+    // goes on. The handler comes before the plugin's, so the plugin sees the cells, not the caret.
+    editor.registerCommand(
+      SELECTION_CHANGE_COMMAND,
+      () => {
+        const selection = $getSelection();
+        const previous = $getPreviousSelection();
+        if (
+          !$isTableSelection(previous) ||
+          !$isRangeSelection(selection) ||
+          !selection.isCollapsed()
+        ) {
+          return false;
+        }
+        const table = $getNodeByKey(previous.tableKey);
+        if (!$isTableNode(table) || !table.isParentOf(selection.anchor.getNode())) {
+          return false;
+        }
+        const element = getTableElement(table, editor.getElementByKey(table.getKey()));
+        if (element && getTableObserverFromTableElement(element)?.isSelecting) {
+          $setSelection(previous.clone());
+        }
+        return false;
+      },
+      COMMAND_PRIORITY_CRITICAL,
     ),
   );
 }

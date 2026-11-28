@@ -324,6 +324,21 @@ test("the editor holds tables, code coloured by its syntax and dividers, each wi
   await caretAtEnd(document, "p", 1);
   await toolbar.getByRole("button", { name: "Insert a table" }).click();
   await expect(document.locator("table tr")).toHaveCount(3);
+  // A drag from the first cell across the header row selects every cell it passes over, as it
+  // goes. Linux's WebKit puts a caret in each cell the pointer enters, which must not move the
+  // drag's start.
+  const headers = document.locator("th");
+  const middle = async (nth: number) => {
+    const box = (await headers.nth(nth).boundingBox())!;
+    return [box.x + box.width / 2, box.y + box.height / 2] as const;
+  };
+  await page.mouse.move(...(await middle(0)));
+  await page.mouse.down();
+  await page.mouse.move(...(await middle(1)), { steps: 8 });
+  await page.mouse.move(...(await middle(2)), { steps: 8 });
+  await expect(document.locator(".x-govuk-ui-editor-selected-cell")).toHaveCount(3);
+  await page.mouse.up();
+  await headers.first().click();
   await page.keyboard.type("Name");
   await page.keyboard.press("Tab");
   await page.keyboard.type("Role");

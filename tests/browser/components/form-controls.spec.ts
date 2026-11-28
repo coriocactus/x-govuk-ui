@@ -642,6 +642,13 @@ test("the editor makes only the new line a block after a trailing Shift Enter, n
   await toolbar.getByRole("button", { name: "Text formatting" }).click();
   await page.getByRole("menuitemradio", { name: "Large heading" }).click();
   await expect(written).toHaveValue("<p>Hello</p><h2><br></h2>");
+  // The value writes a trailing Shift Enter as two line breaks, because Lexical drops a block's last
+  // line break as it reads HTML. Read back, as Source does when it closes, the new line stays.
+  await breakAfterHello();
+  await expect(written).toHaveValue("<p>Hello<br><br></p>");
+  await toolbar.getByRole("button", { name: "Source" }).click();
+  await toolbar.getByRole("button", { name: "Source" }).click();
+  await expect(written).toHaveValue("<p>Hello<br><br></p>");
 });
 
 test("the editor takes images and files: stored as they go in, in a gallery, with captions, descriptions and moves", async ({

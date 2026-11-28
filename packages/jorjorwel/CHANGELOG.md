@@ -4,6 +4,10 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 ## [Unreleased]
 
+### Added
+
+- Added `@lexical/extension` 0.52.0 to the dependencies. Lexical's other packages, such as `@lexical/react`, already depend on that version, so a service installs no new package.
+
 ## [0.7.0] - 2026-11-13
 
 ### Visual

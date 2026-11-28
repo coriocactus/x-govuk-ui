@@ -41,6 +41,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed a drag across a table's cells in the Editor, in WebKit on Linux. The drag lost the cell it started in, so a drag from the first cell to the third highlighted only the second and third. It now highlights every cell it passes over.
 - Fixed a table or a divider inserted from the Editor's toolbar with the keyboard. Focus stays in the toolbar, and the caret stays on the line above, but the Editor acted as though the caret had moved past what was inserted. After Tab back to the document, Down went to the table's second row instead of its header row, and skipped a divider instead of selecting it. Down now acts from the line above, where the caret is.
 - Fixed a drag across a table's cells in the Editor losing its selection once the button was let go. The click that ends the drag put the caret where the press was. The cells now stay selected.
+- Fixed EditorPrompt's search for a trigger typed in front of a word. The menu offered every suggestion, and Enter replaced the word with the first. It now searches for the word straight away, as it does once the next key is typed.
 
 ## [0.7.0] - 2026-11-13
 

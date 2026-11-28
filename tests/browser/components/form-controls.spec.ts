@@ -1234,15 +1234,14 @@ test("closing punctuation chooses the prompt's highlighted suggestion, and follo
   await expect(team.getByRole("option")).toHaveCount(4);
   await page.keyboard.type(",");
   await expect(team).toHaveCount(0);
-  // The search runs on from the caret to the end of its word, but stops before a possessive. The
-  // caret in "@B|aldwin's" searches for "Baldwin", and the 's stays after the mention.
+  // The search runs on from the caret to the end of its word, but stops before a possessive. A
+  // trigger typed in front of "Baldwin's" searches for "Baldwin" as it opens the menu, and the 's
+  // stays after the mention.
   await page.keyboard.type(" Baldwin's turn");
   for (const _ of "Baldwin's turn") {
     await page.keyboard.press("ArrowLeft");
   }
   await page.keyboard.type("@");
-  await expect(team).toBeVisible();
-  await page.keyboard.press("ArrowRight");
   await expect(team.getByRole("option")).toHaveText(["Stanley Baldwin team leader"]);
   await page.keyboard.press("Enter");
   await expect(team).toHaveCount(0);

@@ -535,7 +535,8 @@ export function EditorPrompt({
           return;
         }
         setActive(0);
-        setQuery("");
+        // A trigger typed in front of a word searches for the word straight away.
+        setQuery(at.query);
         setOpen(true);
         return;
       }

@@ -1593,6 +1593,7 @@ test("the editor calls onLinkPaste once for each web address pasted or dropped a
   registerClipboard(editor, {
     markdown: true,
     checkLists: false,
+    multiLine: true,
     attachments: false,
     upload: () => {},
     onLinkPaste: ({ url }) => heard.push(url),

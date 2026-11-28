@@ -4,6 +4,7 @@ import {
   type ExportMimeTypeConfig,
   type ImportMimeTypeConfig,
 } from "@lexical/clipboard";
+import { $isHorizontalRuleNode } from "@lexical/extension";
 import { $generateNodesFromDOM } from "@lexical/html";
 import { $createLinkNode, $isLinkNode, $toggleLink } from "@lexical/link";
 import { $descendantsMatching, $findMatchingParent, mergeRegister } from "@lexical/utils";
@@ -18,6 +19,9 @@ import {
   // biome-ignore lint/suspicious/noDeprecatedImports: Lexical deprecates only the generic overload, which this file does not call.
   $getNodeByKey,
   $getSelection,
+  $hasUpdateTag,
+  $isElementNode,
+  $isLineBreakNode,
   $isParagraphNode,
   $isRangeSelection,
   $isTextNode,
@@ -37,7 +41,12 @@ import {
 } from "lexical";
 import { safeStyle } from "x-govuk-ui/internal";
 import { attachmentState, keepsPasted } from "./editor-attachment-state";
-import { $isAttachmentNode, type AttachmentNode, EmbedNode } from "./editor-attachments";
+import {
+  $isAttachmentNode,
+  $isGallery,
+  type AttachmentNode,
+  EmbedNode,
+} from "./editor-attachments";
 import { markPasted } from "./editor-colours";
 import { $insertAtCursor, $insertBesideNestedBlock } from "./editor-commands";
 import type { EditorLinkPaste, EditorMarkdownPaste } from "./editor-context";
@@ -56,6 +65,8 @@ type ClipboardOptions = {
   markdown: boolean;
   /** Whether pasted Markdown's task lists become checklists. */
   checkLists: boolean;
+  /** Takes more than one line. Without it, a paste goes in on one line, as `oneLine` says. */
+  multiLine: boolean;
   attachments: boolean;
   /** Stores files and puts them at the caret, with a description for an image copied alone. */
   upload: (files: File[], altText?: string) => void;
@@ -146,9 +157,10 @@ function $insertHtml(doc: Document, selection: BaseSelection | null) {
  * paragraph. Plain text that goes in as text takes the formatting and colours at the caret, as
  * typed text does. Markdown and HTML keep only their own formatting. HTML from another page or from
  * Word is cleaned up first. Files go in as attachments. A drop from outside the editor goes in as a
- * paste of the same data does.
+ * paste of the same data does. Without `multiLine`, text goes in on one line.
  */
 export function registerClipboard(editor: LexicalEditor, options: ClipboardOptions) {
+  const lines = (text: string) => (options.multiLine ? text : oneLine(text));
   const linkPasted = (key: string, url: string) =>
     options.onLinkPaste({
       url,
@@ -205,7 +217,9 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
         const format = $isRangeSelection(selection) ? selection.format : 0;
         const style = $isRangeSelection(selection) ? selection.style : "";
         const paragraph = $createParagraphNode();
-        for (const [index, line] of text.split(/\r\n|\r|\n/u).entries()) {
+        for (const [index, line] of lines(text)
+          .split(/\r\n|\r|\n/u)
+          .entries()) {
           if (index > 0) {
             paragraph.append($createLineBreakNode());
           }
@@ -264,7 +278,7 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
           () => {
             const selection = $getSelection();
             if ($isRangeSelection(selection)) {
-              selection.insertRawText(text);
+              selection.insertRawText(lines(text));
             }
           },
           { tag: PASTE_TAG },
@@ -283,7 +297,7 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
       } else {
         // Only the text, as Lexical would read the HTML from VS Code as a code block.
         const plain = new DataTransfer();
-        plain.setData("text/plain", text);
+        plain.setData("text/plain", lines(text));
         editor.update(
           () => $insertDataTransferForRichText(plain, $getSelection() as never, editor),
           { tag: PASTE_TAG },
@@ -372,6 +386,10 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
       SELECTION_INSERT_CLIPBOARD_NODES_COMMAND,
       ({ nodes, selection }) => {
         $removeRefusedAttachments(editor, nodes);
+        if (!options.multiLine && $hasUpdateTag(PASTE_TAG)) {
+          $putOnOneLine(nodes);
+        }
+        // After the line is made, so the spaces put in it have their colours checked too.
         $keepOnlyColours(nodes, !readingOwnJson);
         if (!$isRangeSelection(selection)) {
           return false;
@@ -437,6 +455,103 @@ function $removeRefusedAttachments(editor: LexicalEditor, nodes: LexicalNode[]) 
     node.remove();
   }
   nodes.splice(0, nodes.length, ...nodes.filter((node) => !refused.has(node)));
+}
+
+/**
+ * Pasted text, on one line, for an editor without `multiLine`. That editor takes no Enter, so its
+ * document is one line. Each run of line breaks becomes one space, and those at either end go. A
+ * text input puts a space for each line break. Here a blank line between paragraphs leaves one
+ * space, as it does between paragraphs of pasted HTML.
+ */
+function oneLine(text: string) {
+  return text.replace(/^[\r\n]+|[\r\n]+$/gu, "").replace(/[\r\n]+/gu, " ");
+}
+
+/**
+ * Puts pasted nodes on one line, for an editor without `multiLine`, as `oneLine` puts text. Lexical
+ * inserts this same array when no handler claims the paste, so the array is changed in place.
+ */
+function $putOnOneLine(nodes: LexicalNode[]) {
+  nodes.splice(0, nodes.length, ...$oneLineOf(nodes));
+}
+
+/**
+ * Nodes on one line. Each block, such as a paragraph, heading, list item or table cell, gives its
+ * text to the line. A space goes between blocks, and in place of each line break and divider. It
+ * takes the formatting and colours of the text on both sides where they match, so a highlight has
+ * no gap. Text keeps its formatting and links. A link can hold blocks too, as a link around a
+ * heading does, and they go on one line inside it. Attachments and galleries stay blocks, because
+ * they never sit on a line, and dropping them would lose the files.
+ */
+function $oneLineOf(nodes: LexicalNode[]) {
+  const line: LexicalNode[] = [];
+  let apart = false;
+  const $add = (node: LexicalNode) => {
+    if ($isLineBreakNode(node) || $isHorizontalRuleNode(node)) {
+      apart = true;
+      return;
+    }
+    if ($isElementNode(node) && !node.isInline() && !$isGallery(node)) {
+      apart = true;
+      for (const child of node.getChildren()) {
+        $add(child);
+      }
+      apart = true;
+      return;
+    }
+    if ($isElementNode(node) && node.isInline()) {
+      const children = $oneLineOf(node.getChildren());
+      node.clear().append(...children);
+    }
+    const previous = line.at(-1);
+    if (apart && previous?.isInline() && node.isInline()) {
+      const space = $createTextNode(" ");
+      if (
+        $isTextNode(previous) &&
+        $isTextNode(node) &&
+        previous.getFormat() === node.getFormat() &&
+        previous.getStyle() === node.getStyle()
+      ) {
+        space.setFormat(node.getFormat()).setStyle(node.getStyle());
+      }
+      line.push(space);
+    }
+    apart = false;
+    line.push(node);
+  };
+  for (const node of nodes) {
+    $add(node);
+  }
+  return line;
+}
+
+/**
+ * Pastes text on one line, as `oneLine` gives it, in a plain text editor without `multiLine`.
+ * Lexical's plain text paste would put in each line break. @internal
+ */
+export function registerOneLinePlainPaste(editor: LexicalEditor) {
+  return editor.registerCommand(
+    PASTE_COMMAND,
+    (event) => {
+      const data = (event as ClipboardEvent).clipboardData;
+      const text = data?.getData("text/plain") || data?.getData("text/uri-list");
+      if (!text) {
+        return false;
+      }
+      event.preventDefault();
+      editor.update(
+        () => {
+          const selection = $getSelection();
+          if ($isRangeSelection(selection)) {
+            selection.insertRawText(oneLine(text));
+          }
+        },
+        { tag: PASTE_TAG },
+      );
+      return true;
+    },
+    COMMAND_PRIORITY_NORMAL,
+  );
 }
 
 /**

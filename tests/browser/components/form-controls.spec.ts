@@ -2762,6 +2762,51 @@ test("the editor keeps its toolbar to a row, edits its source, writes Markdown a
   );
 });
 
+test("the editor without multiLine pastes lines, paragraphs and Markdown on one line", async ({
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  await playground.set("multiLine", false);
+  // A run of line breaks becomes one space, and those at either end go.
+  await writeSource(frame, "<p>Visit</p>");
+  await caretAtEnd(document, "p");
+  await page.keyboard.type(" ");
+  await paste(document, { "text/plain": "on 4 October\r\nat 10am\n\n" });
+  await expect(written).toHaveValue("<p>Visit on 4 October at 10am</p>");
+  // A space goes between blocks and in place of a line break. Formatting and links stay.
+  await page.keyboard.type(" ");
+  await paste(document, {
+    "text/html": "<p>with <strong>Baldwin</strong></p><p>and<br>Chamberlain</p>",
+    "text/plain": "with Baldwin\n\nand\nChamberlain",
+  });
+  await page.keyboard.type(" ");
+  await paste(document, {
+    "text/plain": "## about\n\n- the [rules](https://www.gov.uk/)\n- money",
+  });
+  // Shift Enter makes no line, as Enter makes none.
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.type(".");
+  await expect(written).toHaveValue(
+    '<p>Visit on 4 October at 10am with <strong>Baldwin</strong> and Chamberlain about the <a href="https://www.gov.uk/">rules</a> money.</p>',
+  );
+  // With `markdown` off, and with `richText` off, plain text goes in on one line too.
+  await playground.set("markdown", false);
+  await writeSource(frame, "<p>Visit</p>");
+  await caretAtEnd(document, "p");
+  await paste(document, { "text/plain": " on 4 October\nat 10am" });
+  await expect(written).toHaveValue("<p>Visit on 4 October at 10am</p>");
+  await playground.set("richText", false);
+  await document.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await paste(document, { "text/plain": "Visit\non 4 October" });
+  await expect(written).toHaveValue("<p>Visit on 4 October</p>");
+});
+
 /**
  * Sends the message that Dragon NaturallySpeaking's web extension sends to make a change, and waits
  * until the page has handled it. Its arguments are where the change starts in the field's text and

@@ -80,7 +80,12 @@ import {
   registerSelectionLabel,
   registerTripleClick,
 } from "./editor-behaviour";
-import { clipboardExports, clipboardImports, registerClipboard } from "./editor-clipboard";
+import {
+  clipboardExports,
+  clipboardImports,
+  registerClipboard,
+  registerOneLinePlainPaste,
+} from "./editor-clipboard";
 import { registerCodeColours } from "./editor-code";
 import { htmlImports, registerColours } from "./editor-colours";
 import { $readFormat, type EditorFormat, noFormat } from "./editor-commands";
@@ -189,7 +194,10 @@ export type EditorProps = Omit<
    * Read once.
    */
   richText?: boolean;
-  /** Takes more than one line, as Lexxy's `multiLine`. Without it, Enter does nothing. */
+  /**
+   * Takes more than one line, as Lexxy's `multiLine`. Without it, Enter does nothing, and a paste
+   * goes in on one line, with a space for each line break and between blocks.
+   */
   multiLine?: boolean;
   /**
    * Turns typed Markdown into formatting, such as two hashes and a space into a heading. It also
@@ -1036,12 +1044,16 @@ function EditorCore({
         registerClipboard(editor, {
           markdown,
           checkLists,
+          multiLine,
           attachments,
           upload: (files, altText) => upload.current(files, { altText }),
           onLinkPaste: (detail) => paste.current.onLinkPaste?.(detail),
           onMarkdownPaste: (detail) => paste.current.onMarkdownPaste?.(detail),
         }),
       );
+    }
+    if (!richText && !multiLine) {
+      registered.push(registerOneLinePlainPaste(editor));
     }
     if (richText && attachments) {
       registered.push(

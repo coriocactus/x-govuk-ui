@@ -445,6 +445,7 @@ export function $getValue(
  * - Table cells lose their colours, so they take the theme.
  * - Word's and Outlook's paragraphs of bullets become lists again.
  * - Lists that other sources nest wrongly are put right.
+ * - A line break just before a block, as Outlook writes before a list, adds no blank line.
  * - Trix's blank lines become empty paragraphs.
  * - Gmail's emoji images become emoji.
  */
@@ -501,6 +502,7 @@ export function formatPastedHtml(doc: Document) {
       stray = strayListChild(list);
     }
   }
+  removeBreaksBeforeBlocks(doc);
   keepTrixBlankLines(doc);
   for (const image of doc.querySelectorAll<HTMLImageElement>("img[data-emoji]")) {
     const emoji = image.dataset.emoji;
@@ -539,6 +541,172 @@ function wrappedListChild(list: Element) {
   }
   return null;
 }
+
+/**
+ * Removes the line break that ends a line just before a block. Outlook writes one before each list
+ * and nested list. The block starts a new line anyway, so the browser shows no blank line there, but
+ * Lexical would read the break as one.
+ *
+ * A line break with nothing before it on its line shows an empty line. After an earlier break, it
+ * goes, because that break makes the line. Otherwise it becomes an empty paragraph, because a
+ * paragraph that holds only a line break shows two lines. A list item cannot hold a paragraph, so
+ * there it stays. A quotation shows its breaks as they are, so there it stays too.
+ */
+function removeBreaksBeforeBlocks(doc: Document) {
+  for (const lineBreak of doc.querySelectorAll("br")) {
+    if (!blockFollows(doc, lineBreak)) {
+      continue;
+    }
+    const quoted = lineBreak.closest("blockquote") !== null;
+    if (contentBefore(doc, lineBreak, false) || (!quoted && contentBefore(doc, lineBreak, true))) {
+      lineBreak.remove();
+    } else if (!(quoted || lineBreak.closest("li"))) {
+      lineBreak.replaceWith(doc.createElement("p"));
+    }
+  }
+}
+
+/**
+ * Whether a block comes straight after a line break, through inline elements such as spans. A line
+ * break after it is content, because it ends a line of its own.
+ */
+function blockFollows(doc: Document, lineBreak: Element) {
+  for (let node: Node = lineBreak; node !== doc.body && !isBlock(node); node = node.parentNode!) {
+    for (let sibling = node.nextSibling; sibling; sibling = sibling.nextSibling) {
+      const edge = lineEdge(sibling, "start", true);
+      if (edge) {
+        return edge === "block";
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Whether text or media comes before a line break on its line, through inline elements such as
+ * spans, which may be empty. Earlier line breaks count as content only when `breaks` is true.
+ */
+function contentBefore(doc: Document, lineBreak: Element, breaks: boolean) {
+  for (let node: Node = lineBreak; node !== doc.body && !isBlock(node); node = node.parentNode!) {
+    for (let sibling = node.previousSibling; sibling; sibling = sibling.previousSibling) {
+      const edge = lineEdge(sibling, "end", breaks);
+      if (edge) {
+        return edge === "content";
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * What a node shows first or last on its line. That is content, a block, which starts a line of its
+ * own, or nothing. A line break is content when `breaks` is true.
+ */
+function lineEdge(node: Node, edge: "start" | "end", breaks: boolean): "content" | "block" | null {
+  if (isBlock(node)) {
+    return "block";
+  }
+  if (node.nodeType === Node.TEXT_NODE) {
+    // HTML collapses spaces, tabs and newlines, but a non-breaking space holds its line open.
+    return /^[ \t\n\r\f]*$/u.test(node.textContent ?? "") ? null : "content";
+  }
+  if (!(node instanceof Element) || HIDDEN_ELEMENTS.has(node.nodeName)) {
+    return null;
+  }
+  if (node.nodeName === "BR") {
+    return breaks ? "content" : null;
+  }
+  if (INLINE_CONTENT.has(node.nodeName.toUpperCase())) {
+    return "content";
+  }
+  const children = [...node.childNodes];
+  if (edge === "end") {
+    children.reverse();
+  }
+  for (const child of children) {
+    const found = lineEdge(child, edge, breaks);
+    if (found) {
+      return found;
+    }
+  }
+  return null;
+}
+
+/**
+ * Whether a node is an element that starts a line of its own. As in the browser, its inline display
+ * style decides first, so a span shown as a block is one.
+ */
+function isBlock(node: Node) {
+  if (!(node instanceof Element)) {
+    return false;
+  }
+  const { display } = (node as HTMLElement).style;
+  if (display) {
+    return !display.startsWith("inline") && display !== "contents" && display !== "none";
+  }
+  return BLOCK_ELEMENTS.has(node.nodeName);
+}
+
+/** Elements that start a line of their own, unless a style shows them inline. */
+const BLOCK_ELEMENTS = new Set([
+  "ADDRESS",
+  "ARTICLE",
+  "ASIDE",
+  "BLOCKQUOTE",
+  "CAPTION",
+  "CENTER",
+  "DD",
+  "DETAILS",
+  "DIALOG",
+  "DIV",
+  "DL",
+  "DT",
+  "FIELDSET",
+  "FIGCAPTION",
+  "FIGURE",
+  "FOOTER",
+  "FORM",
+  "H1",
+  "H2",
+  "H3",
+  "H4",
+  "H5",
+  "H6",
+  "HEADER",
+  "HGROUP",
+  "HR",
+  "LEGEND",
+  "LI",
+  "MAIN",
+  "MENU",
+  "NAV",
+  "OL",
+  "P",
+  "PRE",
+  "SEARCH",
+  "SECTION",
+  "SUMMARY",
+  "TABLE",
+  "TD",
+  "TH",
+  "UL",
+]);
+
+/** Elements that show something on a line with no text inside them. */
+const INLINE_CONTENT = new Set([
+  "ACTION-TEXT-ATTACHMENT",
+  "AUDIO",
+  "EMBED",
+  "IFRAME",
+  "IMG",
+  "OBJECT",
+  "PICTURE",
+  "SVG",
+  "VIDEO",
+]);
+
+/** Elements whose text never shows. */
+const HIDDEN_ELEMENTS = new Set(["LINK", "META", "SCRIPT", "STYLE", "TEMPLATE", "TITLE"]);
 
 function strayListChild(list: Element) {
   for (const child of list.childNodes) {

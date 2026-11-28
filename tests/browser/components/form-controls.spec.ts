@@ -1333,6 +1333,27 @@ test("the editor reads pasted and written HTML as meant", async ({
   await expect(written).toHaveValue(
     "<p>One</p><p><br></p><p><br></p><p>TwoThree</p><p><br></p><p>Four<br>Five</p>",
   );
+  // Outlook ends a line with a line break just before a list, which starts a new line anyway. That
+  // break adds no blank line, even in a span of its own. A line break with nothing before it on its
+  // line shows an empty line. After another break, it goes, because that break makes the line.
+  // Alone, it becomes an empty paragraph. A quotation shows its breaks as they are, so it keeps them.
+  await writeSource(frame, "<p>Notes</p>");
+  await caretAtEnd(document, "p");
+  await paste(document, {
+    "text/html": [
+      "<ul><li>Level 1<br><ul><li>Level 2</li></ul></li></ul>",
+      "<div>Intro<span><br></span><ul><li>A</li></ul><br><br><ul><li>B</li></ul><br><ul><li>C</li></ul></div>",
+      "<blockquote><br><br><ul><li>D</li></ul></blockquote>",
+    ].join(""),
+    "text/plain": "Level 1\nLevel 2\nIntro\nA\n\nB\n\nC\n\n\nD",
+  });
+  await expect(written).toHaveValue(
+    [
+      "<p>Notes</p><ul><li>Level 1<ul><li>Level 2</li></ul></li></ul>",
+      "<p>Intro</p><ul><li>A</li></ul><p><br><br></p><ul><li>B</li></ul><p><br></p><ul><li>C</li></ul>",
+      "<blockquote><br><br><ul><li>D</li></ul></blockquote>",
+    ].join(""),
+  );
 });
 
 test("the editor leaves out copied attachments it does not take, and another editor's unfinished uploads", async ({

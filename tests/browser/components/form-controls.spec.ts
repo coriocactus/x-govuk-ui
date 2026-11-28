@@ -2143,6 +2143,47 @@ test("the editor keeps the description and caption of an image pasted as a data 
   );
 });
 
+test("the editor cleans up HTML dropped from another page as it cleans up pasted HTML", async ({
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  // An email's layout table, Trix's blank line, Word's list and a table's caption, pasted.
+  const html = [
+    '<table role="presentation"><tr><td><p>Hello,</p></td></tr></table>',
+    "<div>One</div><div><br></div><div>Two</div>",
+    "<p style='mso-list:l0 level1 lfo1'><span style='mso-list:Ignore'>·</span>First</p>",
+    "<p style='mso-list:l0 level1 lfo1'><span style='mso-list:Ignore'>·</span>Second</p>",
+    "<table><caption>Fees</caption><tr><td>Passport</td></tr></table>",
+  ].join("");
+  const cleaned =
+    "<p>Notes:Hello,</p><p>One</p><p><br></p><p>Two</p><ul><li>First</li><li>Second</li></ul><p>Fees</p><table><tbody><tr><td><p>Passport</p></td></tr></tbody></table>";
+  await writeSource(frame, "<p>Notes:</p>");
+  await caretAtEnd(document, "p");
+  await paste(document, { "text/html": html, "text/plain": "" });
+  await expect(written).toHaveValue(cleaned);
+  // Dropped, the same HTML goes in the same way.
+  await writeSource(frame, "<p>Notes:</p>");
+  await drop(document, { "text/html": html, "text/plain": "" }, "p");
+  await expect(written).toHaveValue(cleaned);
+  // A dropped image that is data is stored as a file, as a pasted one is, not written in whole.
+  const square =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAIAQMAAAD+wSzIAAAABlBMVEX///+/v7+jQ3Y5AAAADklEQVQI12P4AIX8EAgALgAD/aNpbtEAAAAASUVORK5CYII=";
+  await writeSource(frame, "<p>Notes:</p>");
+  await drop(
+    document,
+    { "text/html": `<img src="${square}" alt="Office">`, "text/plain": "" },
+    "p",
+  );
+  await expect(document.locator("figure")).toHaveCount(1);
+  await expect(document.locator("figure progress")).toHaveCount(0, { timeout: 5000 });
+  await expect(written).toHaveValue(
+    /^<p>Notes:<\/p><figure [^>]*data-filename="pasted-image-\d+\.png"[^>]*><img src="data:[^"]+" alt="Office" width="8" height="8"><\/figure>$/u,
+  );
+});
+
 test("the editor takes a colour from HTML only where it can be read as nothing but a colour", async ({
   page,
   frame,

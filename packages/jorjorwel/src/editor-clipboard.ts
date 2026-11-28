@@ -7,6 +7,7 @@ import { $generateNodesFromDOM } from "@lexical/html";
 import { $createLinkNode, $isLinkNode, $toggleLink } from "@lexical/link";
 import { $descendantsMatching, $findMatchingParent, mergeRegister } from "@lexical/utils";
 import {
+  $addUpdateTag,
   $createLineBreakNode,
   $createParagraphNode,
   $createTextNode,
@@ -19,6 +20,7 @@ import {
   $isTextNode,
   $onUpdate,
   $setSelection,
+  type BaseSelection,
   COMMAND_PRIORITY_NORMAL,
   type LexicalEditor,
   type LexicalNode,
@@ -80,8 +82,10 @@ export const clipboardExports: ExportMimeTypeConfig = {
 };
 
 /**
- * How the editor reads Lexical's JSON from a paste or a drop. Lexical's own importer reads it.
- * While that JSON is what the editor itself last wrote, its text keeps its colours. @internal
+ * How the editor reads a paste or a drop that Lexical inserts. Lexical's own importer reads
+ * Lexical's JSON. While that JSON is what the editor itself last wrote, its text keeps its colours.
+ * HTML goes in through `$insertHtml`, as the HTML that the paste handler takes does. HTML dropped
+ * from another page is therefore cleaned up as pasted HTML is. @internal
  */
 export const clipboardImports: ImportMimeTypeConfig = {
   [LEXICAL_TYPE]: [
@@ -94,7 +98,36 @@ export const clipboardImports: ImportMimeTypeConfig = {
       }
     },
   ],
+  "text/html": [
+    (data, selection) => {
+      $insertHtml(parseHtml(data), selection);
+      return true;
+    },
+  ],
 };
+
+/**
+ * Puts pasted or dropped HTML in at the selection, once `formatPastedHtml` has cleaned it up. As
+ * its nodes read the HTML, they leave out what the editor does not take, such as attachments
+ * without onUpload. Loose text stays loose, to join the line it goes into.
+ *
+ * Lexical tags a paste's update as a paste, but not a drop's, so the tag is added here. The
+ * editor's nodes read it as they go in, so a dropped image that is data is stored, as a pasted one
+ * is. The tag also gives a drop its own step in the history.
+ */
+function $insertHtml(doc: Document, selection: BaseSelection | null) {
+  const editor = $getEditor();
+  $addUpdateTag(PASTE_TAG);
+  formatPastedHtml(doc);
+  const nodes = $generateNodesFromDOM(editor, doc);
+  $decodeSpaces(nodes);
+  const handled =
+    selection !== null &&
+    editor.dispatchCommand(SELECTION_INSERT_CLIPBOARD_NODES_COMMAND, { nodes, selection });
+  if (!handled) {
+    $insertAtCursor(nodes);
+  }
+}
 
 /**
  * Pasting, after Lexxy's. Into code, anything goes in as plain text. A web address alone goes in as
@@ -170,24 +203,7 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
       { tag: PASTE_TAG },
     );
 
-  const pasteDocument = (doc: Document) =>
-    editor.update(
-      () => {
-        formatPastedHtml(doc);
-        // As its nodes read the HTML, they leave out what the editor does not take, such as
-        // attachments without onUpload. Loose text stays loose, to join the line it goes into.
-        const nodes = $generateNodesFromDOM(editor, doc);
-        $decodeSpaces(nodes);
-        const selection = $getSelection();
-        const handled =
-          selection !== null &&
-          editor.dispatchCommand(SELECTION_INSERT_CLIPBOARD_NODES_COMMAND, { nodes, selection });
-        if (!handled) {
-          $insertAtCursor(nodes);
-        }
-      },
-      { tag: PASTE_TAG },
-    );
+  const pasteDocument = (doc: Document) => editor.update(() => $insertHtml(doc, $getSelection()));
 
   const pasteMarkdown = (text: string) => {
     if (!text) {

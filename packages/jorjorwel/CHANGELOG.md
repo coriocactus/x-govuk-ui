@@ -62,6 +62,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed the caption of a table pasted into the Editor, or read from its value, going missing, as in `<table><caption>Fees</caption>`. The Editor's tables have no caption, as Lexxy's have none. The caption's words now go in a paragraph before the table, with their formatting.
 - Fixed the description of an image pasted into the Editor as a data address going missing, as in `<img src="data:image/png;base64,…" alt="Chancellor's office">`. The Editor stores such an image, as from Google Docs, as a file. The file went in without the description, and without the caption from a `<figcaption>`. It now keeps both, as an image at a web address does.
 - Fixed `insertAttachment`, from `useEditor`, putting in an attachment of a type that the Editor's `permittedAttachmentTypes` leaves out, such as a PDF where it permits `["image/*"]`. Such an attachment now goes nowhere, and nothing says so, as with a file from the toolbar, a paste or a drop.
+- Fixed HTML dropped into the Editor from another page missing the clean-up that pasted HTML gets. An email's layout tables stayed tables, and Word's lists became paragraphs that start with their bullets. Trix's blank lines and a table's caption went missing. An image that is data went into the value whole, named after the end of its data, instead of being stored as a file. Dropped HTML now goes in as pasted HTML does. HTML pasted beside another Lexical editor's data, which the Editor cannot read, is now cleaned up too.
 
 ## [0.7.0] - 2026-11-13
 

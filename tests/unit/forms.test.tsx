@@ -1078,8 +1078,8 @@ test("closing punctuation chooses a prompt's highlighted suggestion, unless it c
   expect(punctuationChooses("'", "Baldwin", found(baldwin, "Baldwin"))).toBe(false);
   expect(punctuationChooses("’", "Baldwin", found(baldwin, "Baldwin"))).toBe(false);
   expect(punctuationChooses(".", "Baldwin", found(baldwin, "Baldwin"))).toBe(true);
-  // Punctuation straight after the trigger chooses too, as no suggestion starts with it.
-  expect(punctuationChooses("'", "", found(chamberlain, ""))).toBe(true);
+  // A comma straight after the trigger chooses too, as no suggestion starts with it.
+  expect(punctuationChooses(",", "", found(chamberlain, ""))).toBe(true);
 });
 
 test("dates, passwords, counts, uploads, search and comboboxes follow GOV.UK's names and ids", () => {

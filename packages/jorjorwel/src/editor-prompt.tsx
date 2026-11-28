@@ -386,9 +386,10 @@ function $queryAt(trigger: string, spaces: boolean) {
  * line or after a space opens a menu of suggestions at the caret, which typing filters. Up and Down
  * move through them. Enter, Tab or Space chooses one. Closing punctuation, such as a comma, a full
  * stop or an apostrophe, also chooses one, and is typed straight after it. It searches on instead
- * where it continues a suggestion, and the prompt's own trigger starts a new search. Escape closes
- * the menu. Focus stays in the document throughout, and screen readers hear the highlighted
- * suggestion. The suggestions come from `items`, or from a service's `search`.
+ * where it continues a suggestion, and the prompt's own trigger starts a new search. Straight after
+ * the trigger, punctuation other than a comma closes the menu, so an emoticon such as :) stays as
+ * typed. Escape closes the menu. Focus stays in the document throughout, and screen readers hear
+ * the highlighted suggestion. The suggestions come from `items`, or from a service's `search`.
  */
 export function EditorPrompt({
   trigger,
@@ -664,12 +665,14 @@ export function EditorPrompt({
             return false;
           }
           const highlighted = chosen();
-          if (!highlighted) {
+          // The search as the document has it now, which React's state can lag behind.
+          const typed = $queryAt(trigger, spaceInSearch)?.query ?? "";
+          // As in Lexxy, punctuation straight after the trigger closes the menu and is typed, as
+          // it more often makes an emoticon, such as :), than chooses. A comma there still chooses.
+          if (!highlighted || (!typed && event.key !== ",")) {
             close();
             return false;
           }
-          // The search as the document has it now, which React's state can lag behind.
-          const typed = $queryAt(trigger, spaceInSearch)?.query ?? "";
           const menu = {
             highlighted,
             shownFor: state.current.shownFor,

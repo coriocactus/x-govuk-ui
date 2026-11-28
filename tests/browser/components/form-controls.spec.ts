@@ -1156,6 +1156,17 @@ test("closing punctuation chooses the prompt's highlighted suggestion, and follo
   await page.keyboard.type(":");
   await expect(emoji.getByRole("option")).toHaveCount(14);
   await page.keyboard.press("Escape");
+  // Punctuation straight after the trigger closes the menu and stays as typed, as in the emoticon
+  // :). A comma there still chooses.
+  await page.keyboard.type(" :");
+  await expect(emoji.getByRole("option")).toHaveCount(14);
+  await page.keyboard.type(")");
+  await expect(emoji).toHaveCount(0);
+  await expect(written).toHaveValue(/ :\)<\/p>$/u);
+  await page.keyboard.type(" @");
+  await expect(team.getByRole("option")).toHaveCount(4);
+  await page.keyboard.type(",");
+  await expect(team).toHaveCount(0);
   // Punctuation pressed with Control is a shortcut, which chooses nothing. AltGr, which Windows
   // reports as Control and Alt, types punctuation, which chooses. WebKit drops AltGr from an event
   // made by a script.
@@ -1202,7 +1213,7 @@ test("closing punctuation chooses the prompt's highlighted suggestion, and follo
   await typeAndComma("Nev");
   await expect(team).toHaveCount(0);
   await expect(written).toHaveValue(
-    `<p>Ask ${mention("law", "Bonar Law")}. ${mention("baldwin", "Stanley Baldwin")}'s turn ${mention("chamberlain", "Neville Chamberlain")}’s ${mention("macdonald", "Ramsay MacDonald")}: :thu: ${mention("law", "Bonar Law")}; @Pitt, ${mention("macdonald", "Ramsay MacDonald")}, ${mention("chamberlain", "Neville Chamberlain")},</p>`,
+    `<p>Ask ${mention("law", "Bonar Law")}. ${mention("baldwin", "Stanley Baldwin")}'s turn ${mention("chamberlain", "Neville Chamberlain")}’s ${mention("macdonald", "Ramsay MacDonald")}: :thu: :) ${mention("chamberlain", "Neville Chamberlain")}, ${mention("law", "Bonar Law")}; @Pitt, ${mention("macdonald", "Ramsay MacDonald")}, ${mention("chamberlain", "Neville Chamberlain")},</p>`,
   );
 });
 

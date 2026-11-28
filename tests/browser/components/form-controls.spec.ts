@@ -500,6 +500,41 @@ test("the editor keeps dividers, tables and lists whole as blocks change around 
   );
 });
 
+test("the editor makes only the new line a block after a trailing Shift Enter, not the line above", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const written = frame.locator('input[name="notes"]');
+  const breakAfterHello = async () => {
+    await writeSource(frame, "<p>Hello</p>");
+    await caretAtEnd(document, "p");
+    await page.keyboard.press("Shift+Enter");
+  };
+  const blocks = [
+    ["Bulleted list", "<p>Hello</p><ul><li>World</li></ul>"],
+    ["Quotation", "<p>Hello</p><blockquote><p>World</p></blockquote>"],
+    ["Code", "<p>Hello</p><pre>World</pre>"],
+  ];
+  for (const [control, expected] of blocks) {
+    await breakAfterHello();
+    await toolbar.getByRole("button", { name: control, exact: true }).click();
+    await expect(document).toBeFocused();
+    await page.keyboard.type("World");
+    await expect(written).toHaveValue(expected);
+  }
+  // In Chromium and Firefox, the formatting menu gives focus back with the caret where the browser
+  // left it, at the end of the line above. Typing would go there, so only the heading's blocks are
+  // checked.
+  await breakAfterHello();
+  await toolbar.getByRole("button", { name: "Text formatting" }).click();
+  await page.getByRole("menuitemradio", { name: "Large heading" }).click();
+  await expect(written).toHaveValue("<p>Hello</p><h2><br></h2>");
+});
+
 test("the editor takes images and files: stored as they go in, in a gallery, with captions, descriptions and moves", async ({
   page,
   frame,

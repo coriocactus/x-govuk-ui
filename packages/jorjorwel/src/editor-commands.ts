@@ -491,7 +491,13 @@ export function $expandSelectionToLines(
   const focusOuter = focusBreak && $splitAroundLineBreak(focusBreak);
   const anchorOuter = anchorBreak && $splitAroundLineBreak(anchorBreak);
   const start = anchorOuter?.getNextSibling() ?? fallback(selection.anchor.getNode());
-  const end = focusOuter?.getPreviousSibling() ?? fallback(selection.focus.getNode());
+  let end = focusOuter?.getPreviousSibling() ?? fallback(selection.focus.getNode());
+  // Splitting at the anchor's line break moves the rest of the paragraph into a new paragraph. A
+  // focus point on the paragraph element itself, such as the caret after a trailing line break,
+  // still names the old paragraph, which is now the line above.
+  if (anchorOuter && end?.is(anchorOuter)) {
+    end = start;
+  }
   if (!$isElementNode(start) || !$isElementNode(end)) {
     return;
   }

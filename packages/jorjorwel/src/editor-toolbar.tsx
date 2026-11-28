@@ -809,12 +809,13 @@ function FormatControl({ label, blocked, className, onPointerDown, ...props }: C
  * background, from GOV.UK's palette unless the editor is given others. Choosing a swatch twice
  * removes it again. A last option removes all colour.
  */
-function ColourControl({ label, blocked, className, ...props }: ChoiceControlProps) {
+function ColourControl({ label, blocked, className, onPointerDown, ...props }: ChoiceControlProps) {
   const context = useEditorContext("EditorControl");
   const { editor, labels, options } = context;
   const format = useStore(context.format);
   const [open, setOpen] = useState(false);
   const applied = useRef(false);
+  const pressed = useRef(false);
   const apply = (styles: { color?: string | null; "background-color"?: string | null }) => {
     editor.update(() => $toggleColours(styles));
     applied.current = true;
@@ -857,6 +858,9 @@ function ColourControl({ label, blocked, className, ...props }: ChoiceControlPro
                   className={className}
                   label={label}
                   pressed={format.highlight}
+                  onPointerDown={chain(onPointerDown, () => {
+                    pressed.current = true;
+                  })}
                   icon={
                     <span
                       className="x-govuk-ui-editor-colour-icon"
@@ -885,7 +889,7 @@ function ColourControl({ label, blocked, className, ...props }: ChoiceControlPro
           <Popover.Popup
             className="x-govuk-ui-floating x-govuk-ui-editor-popup"
             aria-label={label}
-            finalFocus={finalFocusFor(editor, applied)}
+            finalFocus={finalFocusFor(editor, applied, pressed)}
           >
             {swatches(labels.colourText, "color", options.colours.text, format.colour)}
             {swatches(
@@ -957,9 +961,9 @@ function LinkControl({ label, blocked, className, onClick, ...props }: ChoiceCon
             aria-pressed={format.link}
             aria-haspopup="dialog"
             aria-expanded={link.open}
-            onClick={chain(onClick, () => {
+            onClick={chain(onClick, (event) => {
               if (!blocked) {
-                context.openLink(button.current);
+                context.openLink(button.current, event.detail > 0);
               }
             })}
           >
@@ -995,7 +999,7 @@ export function LinkPopover() {
     }
     setAddress(context.format.get().href ?? "");
     setInvalid(false);
-    fromDocument.current = state.anchor === null;
+    fromDocument.current = state.anchor === null || state.pressed;
   }, [state, context.format]);
   // Mod K opens it from the document.
   useEffect(

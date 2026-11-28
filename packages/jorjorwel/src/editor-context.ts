@@ -98,6 +98,8 @@ export type LinkState = {
   anchor: Element | null;
   /** Where the caret was as it opened. Without a control, the popover is placed against it. */
   caret: DOMRect | null;
+  /** Whether a press on the control opened it, which leaves the caret in the document. */
+  pressed: boolean;
 };
 
 export function createStore<T>(initial: T) {
@@ -205,9 +207,9 @@ export type EditorShared = {
   link: WritableStore<LinkState>;
   /**
    * Opens the link popover for the selection, against the control that opened it, or where the
-   * caret is when there is no control.
+   * caret is when there is no control. `pressed` says that a press on the control opened it.
    */
-  openLink: (anchor: Element | null) => void;
+  openLink: (anchor: Element | null, pressed?: boolean) => void;
   /** How each prompt draws what it puts in the document, by the prompt's name. */
   mentions: ReturnType<typeof createMentionStore>;
 };

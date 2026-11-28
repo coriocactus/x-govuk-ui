@@ -1006,6 +1006,44 @@ test("the editor keeps the caret where it was for Tab back from a control run by
   );
 });
 
+test("the editor gives focus back to the document for Escape in a popup that a press opened", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const written = frame.locator('input[name="notes"]');
+  // The colour's popover and the link's give focus back with the caret where it was.
+  await selectText(document, "p", 9, 9, 1);
+  await toolbar.getByRole("button", { name: "Colour" }).click();
+  await expect(page.getByRole("dialog", { name: "Colour" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(document).toBeFocused();
+  await page.keyboard.type("now ");
+  await expect(written).toHaveValue(/In order now to process/u);
+  await toolbar.getByRole("button", { name: "Link", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Web address" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(document).toBeFocused();
+  await page.keyboard.type("and ");
+  await expect(written).toHaveValue(/In order now and to process/u);
+  // So does a table's menu of rows.
+  await caretAtEnd(document, "p", 1);
+  await toolbar.getByRole("button", { name: "Insert a table" }).click();
+  await page.keyboard.type("Name");
+  await frame
+    .getByRole("toolbar", { name: "Table" })
+    .getByRole("button", { name: "3 rows" })
+    .click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(document).toBeFocused();
+  await page.keyboard.type("s");
+  await expect(written).toHaveValue(/<th><p>Names<\/p><\/th>/u);
+});
+
 test("the editor gives the caret back where it was after the formatting menu or a colour", async ({
   page,
   frame,

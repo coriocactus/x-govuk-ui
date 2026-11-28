@@ -84,6 +84,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed Escape in the Editor's formatting menu when a press opened it. Focus went back to the menu's control, so in Chrome and Firefox the next key typed nothing. Focus now goes back to the document, with the caret where it was, as in Lexxy. Escape in the menu opened with the keyboard still gives focus back to the control.
 - Fixed words typed over the first or last words of a link in the Editor. They went in beside the link, so the link lost the words they replaced. They now go in the link, as words typed over its middle do. The letters typed after them go on in the link until the caret moves. A caret placed at a link's end still types after the link, and words typed over a whole link still replace it.
 - Fixed Tab back to the Editor's document after a toolbar control run with a key. The caret was where the browser had moved it, often at the start of the line, so typing went there. After Bold over words on two lines, typing deleted the wrong words, and in Chrome and Safari words that were never selected. The caret, or the selected words, are now where they were.
+- Fixed Escape in the Editor's colour, link and table popups when a press opened them. Focus went back to the control that opened the popup, so in Chrome and Firefox the next key typed nothing. Focus now goes back to the document, with the caret where it was, as the formatting menu does. Escape in a popup opened with the keyboard still gives focus back to its control.
 
 ## [0.7.0] - 2026-11-13
 

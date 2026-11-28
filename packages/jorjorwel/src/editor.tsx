@@ -784,11 +784,12 @@ function EditorCore({
       open: false,
       anchor: null,
       caret: null,
+      pressed: false,
     }),
   );
   const openLink = useCallback(
-    (anchor: Element | null) => {
-      link.set({ open: true, anchor, caret: caretRect(editor) });
+    (anchor: Element | null, pressed = false) => {
+      link.set({ open: true, anchor, caret: caretRect(editor), pressed });
     },
     [editor, link],
   );

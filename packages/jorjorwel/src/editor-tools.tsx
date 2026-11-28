@@ -406,6 +406,7 @@ export function EditorTableTools(props: EditorToolPartProps) {
   const [target, setTarget] = useState<Target | null>(null);
   // Whether the menu closed as an item was chosen, so focus goes back to the document.
   const chosen = useRef(false);
+  const pressed = useRef(false);
   const shown = Boolean(place && anchor && !anchor.hidden && !disabled && !readOnly);
 
   // The cells the tool under the pointer acts on are tinted, to show what it will do.
@@ -502,6 +503,9 @@ export function EditorTableTools(props: EditorToolPartProps) {
                     size="small"
                     className="x-govuk-ui-editor-tool x-govuk-ui-editor-tool-count"
                     {...hover(kind)}
+                    onPointerDown={() => {
+                      pressed.current = true;
+                    }}
                   >
                     {row ? labels.rows(count) : labels.columns(count)}
                   </Button>
@@ -509,7 +513,7 @@ export function EditorTableTools(props: EditorToolPartProps) {
               />
             }
           />
-          <MenuContent align="centre" finalFocus={finalFocusFor(editor, chosen)}>
+          <MenuContent align="centre" finalFocus={finalFocusFor(editor, chosen, pressed)}>
             <MenuItem
               icon={icons.before}
               onSelect={() => choose(row ? tableCommands.$rowBefore : tableCommands.$columnBefore)}

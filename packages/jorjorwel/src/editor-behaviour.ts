@@ -20,6 +20,8 @@ import {
   $findMatchingParent,
   $getChildCaret,
   $getNearestNodeFromDOMNode,
+  // biome-ignore lint/suspicious/noDeprecatedImports: deprecated only with a type argument
+  $getNodeByKey,
   $getPreviousSelection,
   $getRoot,
   $getSelection,
@@ -41,6 +43,7 @@ import {
   COMMAND_PRIORITY_HIGH,
   COMMAND_PRIORITY_LOW,
   COMMAND_PRIORITY_NORMAL,
+  CONTROLLED_TEXT_INSERTION_COMMAND,
   DELETE_CHARACTER_COMMAND,
   type ElementNode,
   HISTORY_MERGE_TAG,
@@ -58,8 +61,10 @@ import {
   KEY_TAB_COMMAND,
   type LexicalEditor,
   type LexicalNode,
+  type NodeKey,
   OUTDENT_CONTENT_COMMAND,
   ParagraphNode,
+  type RangeSelection,
   RootNode,
   SELECTION_CHANGE_COMMAND,
   SKIP_DOM_SELECTION_TAG,
@@ -72,6 +77,7 @@ import {
   $isCursorOnLastLine,
   $isListItemEmpty,
   $normalizeBlockContainerSelection,
+  $selectedRuns,
   $singleSelectedNode,
   $trimTrailingBlankNodes,
 } from "./editor-commands";
@@ -1170,6 +1176,120 @@ export function registerPlainChecklists(editor: LexicalEditor) {
     }
     list.setListType("bullet");
   });
+}
+
+/**
+ * Words typed over words of a link stay in the link. Lexical puts text typed at either end of a
+ * link outside it, so that a caret placed at a link's end types after the link. Typing over the
+ * link's first or last words removes them first, which leaves the caret at that end. The new words
+ * went outside, and the link lost the words they replaced. Words typed over the whole link still
+ * replace the link, as in Lexical.
+ *
+ * Once words are typed over a link's last words, the caret is at the link's end, where Lexical
+ * would put the next letters after the link. They go on in the link until users move the caret. A
+ * key that moves the caret ends them at once. Any other move ends them when the browser reports a
+ * selection change, which it may not do for a quick move away and back.
+ */
+export function registerLinkTyping(editor: LexicalEditor) {
+  // The link whose last words users are typing over.
+  let typing: NodeKey | null = null;
+  return mergeRegister(
+    editor.registerCommand(
+      CONTROLLED_TEXT_INSERTION_COMMAND,
+      (input) => {
+        const selection = $getSelection();
+        if (typeof input !== "string" || !$isRangeSelection(selection)) {
+          return false;
+        }
+        if (selection.isCollapsed()) {
+          const link = typing === null ? null : $getNodeByKey(typing);
+          const last = $isLinkNode(link) ? link.getLastDescendant() : null;
+          if (!$isLinkNode(link) || !$isTextNode(last) || !$atEndOf(link, selection)) {
+            return false;
+          }
+          last.spliceText(last.getTextContentSize(), 0, input, true);
+          return true;
+        }
+        const link = $linkHolding(selection);
+        if (!link) {
+          return false;
+        }
+        selection.insertText(input);
+        const typed = $getSelection();
+        const node = $isRangeSelection(typed) ? typed.anchor.getNode() : null;
+        if (!node || !link.isAttached()) {
+          return true;
+        }
+        if (link.getNextSibling()?.is(node)) {
+          link.append(node);
+          typing = link.getKey();
+        } else if (link.getPreviousSibling()?.is(node)) {
+          link.splice(0, 0, [node]);
+        }
+        return true;
+      },
+      COMMAND_PRIORITY_LOW,
+    ),
+    editor.registerCommand(
+      KEY_DOWN_COMMAND,
+      (event) => {
+        if (/^(?:Arrow|Home$|End$|Page)/u.test(event.key)) {
+          typing = null;
+        }
+        return false;
+      },
+      COMMAND_PRIORITY_CRITICAL,
+    ),
+    editor.registerCommand(
+      SELECTION_CHANGE_COMMAND,
+      () => {
+        // Lexical reads the event the same way, as the update has no event of its own.
+        const event = editor.getRootElement()?.ownerDocument.defaultView?.event;
+        if (event?.type === "selectionchange") {
+          typing = null;
+        }
+        return false;
+      },
+      COMMAND_PRIORITY_CRITICAL,
+    ),
+  );
+}
+
+/**
+ * The link that holds every selected character, if one link does, and the selection stays in its
+ * line. An end may sit just outside the link, as Lexical puts a caret at a link's end.
+ */
+function $linkHolding(selection: RangeSelection) {
+  const runs = $selectedRuns(selection);
+  const link = runs[0] && $findMatchingParent(runs[0].node, $isLinkNode);
+  if (!$isLinkNode(link)) {
+    return null;
+  }
+  const line = $findMatchingParent(link, (node) => $isElementNode(node) && !node.isInline());
+  const selected = new Set(runs.map(({ node }) => node.getKey()));
+  const inLine = (node: LexicalNode) => Boolean(line?.is(node) || line?.isParentOf(node));
+  const held = (node: LexicalNode) =>
+    $isElementNode(node) ||
+    link.isParentOf(node) ||
+    ($isTextNode(node) && !selected.has(node.getKey()));
+  return inLine(selection.anchor.getNode()) &&
+    inLine(selection.focus.getNode()) &&
+    selection.getNodes().every(held)
+    ? link
+    : null;
+}
+
+/**
+ * Whether a caret is at the end of a link, or at the start of the text after it, where Lexical
+ * puts a caret at a link's end.
+ */
+function $atEndOf(link: LinkNode, selection: RangeSelection) {
+  const { anchor } = selection;
+  const node = anchor.getNode();
+  return (
+    (node.is(link.getLastDescendant()) && anchor.offset === node.getTextContentSize()) ||
+    (anchor.offset === 0 && node.is(link.getNextSibling()))
+  );
 }
 
 /**

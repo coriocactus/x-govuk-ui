@@ -457,6 +457,34 @@ test("the editor joins words linked from inside a link to that link, when they s
   }
 });
 
+test("the editor keeps words typed over a link's first or last words in the link", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  const link = (words: string) => `<a href="https://www.gov.uk/visits">${words}</a>`;
+  await writeSource(frame, `<p>Say ${link("hello to all")} today</p>`);
+  // A caret placed at a link's end types after the link, as in Lexical.
+  await selectText(document, "a", 12, 12);
+  await page.keyboard.type(",");
+  await expect(written).toHaveValue(`<p>Say ${link("hello to all")}, today</p>`);
+  // Words typed over the link's first or last word go in the link, as over a middle word.
+  await selectText(document, "a", 0, 5);
+  await page.keyboard.type("greetings");
+  await expect(written).toHaveValue(`<p>Say ${link("greetings to all")}, today</p>`);
+  await selectText(document, "a", 13, 16);
+  await page.keyboard.type("everyone");
+  await expect(written).toHaveValue(`<p>Say ${link("greetings to everyone")}, today</p>`);
+  // Once the caret moves away and back to the link's end, it types after the link again.
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.type("!");
+  await expect(written).toHaveValue(`<p>Say ${link("greetings to everyone")}!, today</p>`);
+});
+
 test("the editor joins links to one address where they meet, and the caret and selection stay put", async ({
   page,
   frame,

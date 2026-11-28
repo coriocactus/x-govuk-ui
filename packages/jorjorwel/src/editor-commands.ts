@@ -870,7 +870,7 @@ type SelectedRun = { node: TextNode; from: number; to: number };
  * selection only touches is left out. Lexical moves an end at the start of a text onto the end of
  * the text before, but not past a node that is not text, such as a mention.
  */
-function $selectedRuns(selection: RangeSelection): SelectedRun[] {
+export function $selectedRuns(selection: RangeSelection): SelectedRun[] {
   const [start, end] = selection.isBackward()
     ? [selection.focus, selection.anchor]
     : [selection.anchor, selection.focus];

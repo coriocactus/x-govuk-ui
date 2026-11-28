@@ -325,8 +325,8 @@ test("the editor holds tables, code coloured by its syntax and dividers, each wi
   await toolbar.getByRole("button", { name: "Insert a table" }).click();
   await expect(document.locator("table tr")).toHaveCount(3);
   // A drag from the first cell across the header row selects every cell it passes over, as it
-  // goes. Linux's WebKit puts a caret in each cell the pointer enters, which must not move the
-  // drag's start.
+  // goes and once the button is let go. Linux's WebKit puts a caret in each cell the pointer
+  // enters, which must not move the drag's start.
   const headers = document.locator("th");
   const middle = async (nth: number) => {
     const box = (await headers.nth(nth).boundingBox())!;
@@ -338,6 +338,7 @@ test("the editor holds tables, code coloured by its syntax and dividers, each wi
   await page.mouse.move(...(await middle(2)), { steps: 8 });
   await expect(document.locator(".x-govuk-ui-editor-selected-cell")).toHaveCount(3);
   await page.mouse.up();
+  await expect(document.locator(".x-govuk-ui-editor-selected-cell")).toHaveCount(3);
   await headers.first().click();
   await page.keyboard.type("Name");
   await page.keyboard.press("Tab");

@@ -2,7 +2,13 @@ import { $isCodeHighlightNode, CodeNode } from "@lexical/code-core";
 import { $isLinkNode } from "@lexical/link";
 import { $isListItemNode, ListItemNode, ListNode } from "@lexical/list";
 import { $isHeadingNode, $isQuoteNode, HeadingNode, QuoteNode } from "@lexical/rich-text";
-import { $findCellNode, $isTableCellNode, $isTableNode, $isTableRowNode } from "@lexical/table";
+import {
+  $findCellNode,
+  $isTableCellNode,
+  $isTableNode,
+  $isTableRowNode,
+  $isTableSelection,
+} from "@lexical/table";
 import { $getNearestNodeOfType, IS_APPLE, mergeRegister } from "@lexical/utils";
 import {
   $addUpdateTag,
@@ -405,11 +411,13 @@ export function registerDecoratorSelection(editor: LexicalEditor) {
       COMMAND_PRIORITY_LOW,
     ),
     // A press on text after an attachment was selected puts the caret where the press was. Lexical
-    // would leave no selection.
+    // would leave no selection. A selection of table cells is left alone: the press that ends a drag
+    // across cells comes as a click, and the cells must stay selected.
     editor.registerCommand(
       CLICK_COMMAND,
       () => {
-        if ($isRangeSelection($getSelection())) {
+        const selection = $getSelection();
+        if ($isRangeSelection(selection) || $isTableSelection(selection)) {
           return false;
         }
         const root = editor.getRootElement();

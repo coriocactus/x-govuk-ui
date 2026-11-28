@@ -14,7 +14,9 @@ import {
   $isRangeSelection,
   $isTextNode,
   $setSelection,
+  BLUR_COMMAND,
   COMMAND_PRIORITY_CRITICAL,
+  COMMAND_PRIORITY_LOW,
   DecoratorNode,
   type DOMConversionMap,
   type DOMExportOutput,
@@ -393,8 +395,9 @@ function $queryAt(trigger: string, spaces: boolean) {
  * also chooses one, and is typed straight after it. It searches on instead where it continues a
  * suggestion, and the prompt's own trigger starts a new search. Straight after the trigger,
  * punctuation other than a comma closes the menu, so an emoticon such as :) stays as typed. Escape
- * closes the menu. Focus stays in the document throughout, and screen readers hear the highlighted
- * suggestion. The suggestions come from `items`, or from a service's `search`.
+ * closes the menu, and so does focus leaving the document. Focus stays in the document while the
+ * menu is open, and screen readers hear the highlighted suggestion. The suggestions come from
+ * `items`, or from a service's `search`.
  */
 export function EditorPrompt({
   trigger,
@@ -547,6 +550,22 @@ export function EditorPrompt({
       }
     });
   }, [editor, close]);
+
+  // The menu follows the caret, so it closes once focus leaves the document, such as for a press
+  // elsewhere. A press on the menu cancels its mousedown, which keeps focus in the document. Focus
+  // that comes back finds the menu closed, as after Escape.
+  useEffect(
+    () =>
+      editor.registerCommand(
+        BLUR_COMMAND,
+        () => {
+          close();
+          return false;
+        },
+        COMMAND_PRIORITY_LOW,
+      ),
+    [editor, close],
+  );
 
   // The suggestions for the search, filtered here or found by the service.
   useEffect(() => {

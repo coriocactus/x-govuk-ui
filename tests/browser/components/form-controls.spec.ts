@@ -1409,6 +1409,41 @@ test("the editor's prompt mentions a member of the team, and pasted Markdown and
   }
 });
 
+test("the editor's prompt closes once focus leaves the document, but not for a press on it", async ({
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  const team = page.getByRole("listbox", { name: "Team members" });
+  // A press on the menu keeps focus in the document, so the menu stays open.
+  await caretAtEnd(document, "p", 0);
+  await page.keyboard.type(" @Pitt");
+  await expect(team).toHaveText("Nothing found");
+  await team.click();
+  await expect(document).toBeFocused();
+  await expect(team).toHaveText("Nothing found");
+  // Focus that leaves the document closes the menu, as for a press on the page around it or in
+  // another field, and the document names no suggestion.
+  await frame.locator(".x-govuk-ui-hint").first().click();
+  await expect(team).toHaveCount(0);
+  await caretAtEnd(document, "p", 0);
+  await page.keyboard.type(" @");
+  await expect(document).toHaveAttribute("aria-activedescendant", /.+/u);
+  await playground.text("placeholder").click();
+  await expect(team).toHaveCount(0);
+  await expect(document).not.toHaveAttribute("aria-activedescendant");
+  // Focus that comes back finds the menu closed, as after Escape, and typing goes on in the
+  // document.
+  await caretAtEnd(document, "p", 0);
+  await page.keyboard.type("Bon");
+  await expect(written).toHaveValue(/ @Bon<\/p>/u);
+  await expect(team).toHaveCount(0);
+});
+
 test("closing punctuation chooses the prompt's highlighted suggestion, and follows it", async ({
   browserName,
   page,

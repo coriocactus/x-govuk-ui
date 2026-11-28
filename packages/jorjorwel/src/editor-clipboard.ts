@@ -198,7 +198,7 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
           return true;
         }
         const plainOnly = types.length === 1 && types[0] === "text/plain";
-        if (plainOnly || isUrlOnly(data, lexical)) {
+        if (plainOnly || isUrlOnly(data, lexical) || isProseFromVsCode(data)) {
           event.preventDefault();
           const text = data.getData("text/plain") || data.getData("text/uri-list");
           const url = text.trim();
@@ -207,8 +207,11 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
           } else if (options.markdown) {
             pasteMarkdown(text);
           } else {
+            // Only the text, as Lexical would read the HTML from VS Code as a code block.
+            const plain = new DataTransfer();
+            plain.setData("text/plain", text);
             editor.update(
-              () => $insertDataTransferForRichText(data, $getSelection() as never, editor),
+              () => $insertDataTransferForRichText(plain, $getSelection() as never, editor),
               {
                 tag: PASTE_TAG,
               },
@@ -369,6 +372,26 @@ function isUrlOnly(data: DataTransfer, lexical: boolean) {
   }
   const links = doc.body.querySelectorAll("a");
   return links.length === 0 || (links.length === 1 && links[0]?.getAttribute("href") === text);
+}
+
+/**
+ * Whether what was copied is the text of a Markdown or plain text file in VS Code, or an editor
+ * built on it, such as Cursor. VS Code puts the code's HTML beside the text, in a monospace font,
+ * and Lexical reads that HTML as a code block. That suits code, but Markdown is pasted as plain
+ * text, to be read as Markdown. VS Code names the file's language in `vscode-editor-data`, which
+ * only Chromium's browsers pass on to the page.
+ */
+function isProseFromVsCode(data: DataTransfer) {
+  if (!data.types.includes("vscode-editor-data")) {
+    return false;
+  }
+  try {
+    const { mode } = JSON.parse(data.getData("vscode-editor-data"));
+    return mode === "markdown" || mode === "plaintext";
+  } catch {
+    // Any app can write the type, so it may not be VS Code's JSON.
+    return false;
+  }
 }
 
 function copiedImage(html: string) {

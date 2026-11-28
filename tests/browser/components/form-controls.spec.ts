@@ -1046,12 +1046,58 @@ test("the editor's prompt mentions a member of the team, and pasted Markdown and
       `<p>${link}</p><p>Read <a href="https://www.gov.uk/browse">the guidance</a></p>`,
     );
   }
-  // With `markdown` off, the address is a link there too.
+  // Markdown copied from a Markdown or plain text file in VS Code is read as Markdown, though VS
+  // Code puts the code's HTML beside it. Code copied from a file in another language stays a code
+  // block. VS Code names the file's language in a type of its own, which a script cannot write to
+  // Firefox's clipboard.
+  const vsCode = (text: string, mode: string) => ({
+    "text/plain": text,
+    "text/html": `<meta charset='utf-8'><div style="color: #cccccc;background-color: #1f1f1f;font-family: Menlo, Monaco, 'Courier New', monospace;font-weight: normal;font-size: 12px;line-height: 18px;white-space: pre;">${text
+      .split("\n")
+      .map((line) =>
+        line
+          ? `<div><span style="color: #cccccc;">${line.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;")}</span></div>`
+          : "<br>",
+      )
+      .join("")}</div>`,
+    "vscode-editor-data": JSON.stringify({
+      version: 1,
+      isFromEmptySelection: false,
+      multicursorText: null,
+      mode,
+    }),
+  });
+  if (browserName !== "firefox") {
+    await writeSource(frame, "<p>Notes</p>");
+    await caretAtEnd(document, "p");
+    await page.keyboard.press("Enter");
+    await paste(document, vsCode("> Quoted **bold** line\n\n- one\n- two", "markdown"));
+    await expect(written).toHaveValue(
+      "<p>Notes</p><blockquote><p>Quoted <strong>bold</strong> line</p></blockquote><ul><li>one</li><li>two</li></ul>",
+    );
+    await writeSource(frame, "<p>Notes</p>");
+    await caretAtEnd(document, "p");
+    await page.keyboard.press("Enter");
+    await paste(document, vsCode("Hello **there**", "plaintext"));
+    await expect(written).toHaveValue("<p>Notes</p><p>Hello <strong>there</strong></p>");
+    await writeSource(frame, "<p>Notes</p>");
+    await caretAtEnd(document, "p");
+    await page.keyboard.press("Enter");
+    await paste(document, vsCode("const answer = 42;\nconsole.log(answer);", "javascript"));
+    await expect(written).toHaveValue(/^<p>Notes<\/p><pre[^>]*>const answer = 42;/u);
+  }
+  // With `markdown` off, the address is a link there too, and Markdown from VS Code goes in as
+  // text.
   await playground.set("markdown", false);
   await writeSource(frame, "<p>Read [the guidance](</p>");
   await caretAtEnd(document, "p");
   await paste(document, { "text/plain": "https://www.gov.uk/browse" });
   await expect(written).toHaveValue(`<p>Read [the guidance](${link}</p>`);
+  if (browserName !== "firefox") {
+    await page.keyboard.press("Enter");
+    await paste(document, vsCode("Hello **there**", "markdown"));
+    await expect(written).toHaveValue(`<p>Read [the guidance](${link}</p><p>Hello **there**</p>`);
+  }
 });
 
 test("closing punctuation chooses the prompt's highlighted suggestion, and follows it", async ({

@@ -1259,6 +1259,22 @@ test("the editor reads pasted and written HTML as meant, in quotations and code 
   await expect(written).toHaveValue(
     '<p>&nbsp; Ring&nbsp; back&nbsp; &nbsp;today, then&nbsp; call</p><pre>  one  two</pre><p>10&nbsp;km, not&nbsp;&nbsp;2<a href="https://www.gov.uk/">&nbsp;by</a><strong>&nbsp;car</strong></p>',
   );
+  // A link's address loses the spaces around it, read from the source or pasted, as a browser
+  // ignores them. A placeholder link with spaces around its `#` is unwrapped, as one without is.
+  await writeSource(frame, '<p>Read <a href=" https://www.gov.uk/browse ">the guidance</a></p>');
+  await expect(written).toHaveValue(
+    '<p>Read <a href="https://www.gov.uk/browse">the guidance</a></p>',
+  );
+  await caretAtEnd(document, "p");
+  await page.keyboard.press("Enter");
+  await paste(document, {
+    "text/html":
+      '<p>See <a href=" https://www.gov.uk/ ">GOV.UK</a> or <a href=" # ">the top</a></p>',
+    "text/plain": "See GOV.UK or the top",
+  });
+  await expect(written).toHaveValue(
+    '<p>Read <a href="https://www.gov.uk/browse">the guidance</a></p><p>See <a href="https://www.gov.uk/">GOV.UK</a> or the top</p>',
+  );
 });
 
 test("the editor leaves out copied attachments it does not take, and another editor's unfinished uploads", async ({

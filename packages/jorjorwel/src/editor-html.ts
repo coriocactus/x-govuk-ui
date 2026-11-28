@@ -326,6 +326,7 @@ export function parseHtml(html: string) {
 export function $nodesFromHtml(editor: LexicalEditor, html: string) {
   const doc = parseHtml(html || "<p></p>");
   trimCodeBlockEnds(doc);
+  trimLinkAddresses(doc);
   const nodes = $generateNodesFromDOM(editor, doc);
   $decodeSpaces(nodes);
   return nodes
@@ -354,6 +355,17 @@ function trimCodeBlockEnds(doc: Document) {
     if (last.nodeType === Node.TEXT_NODE && last.nodeValue?.endsWith("\n")) {
       last.nodeValue = last.nodeValue.slice(0, -1);
     }
+  }
+}
+
+/**
+ * Removes the spaces around each link's address. A browser ignores them, but Lexical puts
+ * `https://` before an address that does not start with a scheme, so ` https://www.gov.uk` would
+ * become `https:// https://www.gov.uk`, which goes nowhere.
+ */
+function trimLinkAddresses(doc: Document) {
+  for (const anchor of doc.querySelectorAll("a[href]")) {
+    anchor.setAttribute("href", anchor.getAttribute("href")!.trim());
   }
 }
 
@@ -403,7 +415,7 @@ export function $getValue(
  *   paragraphs.
  * - The browser's marker of a selection's last line break is removed.
  * - A code block loses the newline that ends it.
- * - Placeholder links are unwrapped.
+ * - Each link's address loses the spaces around it, and placeholder links are unwrapped.
  * - Table cells lose their colours, so they take the theme.
  * - Word's and Outlook's paragraphs of bullets become lists again.
  * - Lists that other sources nest wrongly are put right.
@@ -420,6 +432,7 @@ export function formatPastedHtml(doc: Document) {
     }
   }
   trimCodeBlockEnds(doc);
+  trimLinkAddresses(doc);
   for (const anchor of doc.querySelectorAll("a")) {
     const href = anchor.getAttribute("href") ?? "";
     if (href === "" || href === "#") {

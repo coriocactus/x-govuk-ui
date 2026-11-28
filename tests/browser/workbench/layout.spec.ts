@@ -114,7 +114,7 @@ test("navigation keeps the frame, divider sizes and code-panel visibility", asyn
     .getByRole("navigation", { name: "Components" })
     .getByRole("link", { name: "Button", exact: true })
     .click();
-  await expect(page).toHaveURL(/\/workbench\/button$/);
+  await expect(page).toHaveURL(/\/workbench\/button$/u);
   await expect(page.getByRole("separator", { name: "Resize playground" })).toHaveAttribute(
     "aria-valuenow",
     "330",
@@ -129,13 +129,13 @@ test("navigation keeps the frame, divider sizes and code-panel visibility", asyn
   // Next and Previous follow the sidebar's order. Previous wraps from the first component to the
   // last.
   await page.getByRole("button", { name: "Next: Split button" }).click();
-  await expect(page).toHaveURL(/\/workbench\/split-button$/);
+  await expect(page).toHaveURL(/\/workbench\/split-button$/u);
   await page.getByRole("button", { name: "Previous: Button" }).click();
   await page.getByRole("button", { name: "Previous: Visually hidden" }).click();
-  await expect(page).toHaveURL(/\/workbench\/visually-hidden$/);
+  await expect(page).toHaveURL(/\/workbench\/visually-hidden$/u);
   for (let step = 0; step < 3; step++) await page.goBack();
   await page.goBack();
-  await expect(page).toHaveURL(/\/workbench\/input$/);
+  await expect(page).toHaveURL(/\/workbench\/input$/u);
   await page.getByRole("button", { name: "Show code" }).click();
   await expect(page.locator("#code-panel")).toBeVisible();
   await expect(page.getByRole("separator", { name: "Resize code panel" })).toHaveAttribute(
@@ -187,12 +187,12 @@ test("a page sits from the preview's top, and its errors open above answers that
   await expect(frame.getByRole("heading", { name: "Your details", level: 1 })).toBeVisible();
   // In stages, a page of questions opens its error summary and message above its answers, which
   // stay still with the button.
-  await playground.set("example", /In stages/);
+  await playground.set("example", /In stages/u);
   await playground.set("layout", "Page");
   const answer = frame.getByRole("radio", { name: "Very satisfied" });
   await expect(answer).toBeVisible();
   const before = (await answer.boundingBox())!.y;
-  await frame.getByRole("button", { name: /Submit and continue/ }).click();
+  await frame.getByRole("button", { name: /Submit and continue/u }).click();
   await expect(frame.locator(".x-govuk-ui-error-summary")).toBeFocused();
   await expect(frame.getByText("Error: Select a rating to continue")).toBeVisible();
   expect(Math.abs((await answer.boundingBox())!.y - before)).toBeLessThan(1);
@@ -217,8 +217,8 @@ test("the foot of a page sits at the preview's foot, and its links stay in the w
     })
     .toBeLessThan(2);
   // A link to another site, such as the footer's licence, does not leave the workbench.
-  await footer.getByRole("link", { name: /Open Government Licence/ }).click();
-  await expect(page).toHaveURL(/\/workbench\/feedback$/);
+  await footer.getByRole("link", { name: /Open Government Licence/u }).click();
+  await expect(page).toHaveURL(/\/workbench\/feedback$/u);
 });
 
 test("the message scroller's chat stays at the foot of the preview however much the code takes", async ({

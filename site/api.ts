@@ -153,7 +153,7 @@ function flow(comment: string): string | undefined {
       lines.push(line);
       if (fence) fenced = !fenced;
       open = false;
-    } else if (open && !/^\s*(?:-|\d+\.)\s/.test(line)) {
+    } else if (open && !/^\s*(?:-|\d+\.)\s/u.test(line)) {
       lines[lines.length - 1] += ` ${line.trim()}`;
     } else {
       lines.push(line);
@@ -396,7 +396,7 @@ export async function readApi(): Promise<Api> {
       if (!type) return {};
       const file = fileOf(symbol.valueDeclaration.path);
       // A component is a function named with a capital, as React asks.
-      if (!(symbol.flags & SymbolFlags.Function) || !/^[A-Z]/.test(name)) {
+      if (!(symbol.flags & SymbolFlags.Function) || !/^[A-Z]/u.test(name)) {
         const value: ApiFunction = {
           name,
           package: from,

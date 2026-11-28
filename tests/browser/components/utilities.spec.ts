@@ -29,9 +29,9 @@ test("the sound board plays each cue from its card, which acts it out, by pointe
   const select = card("select, a row in a menu or list");
   const row = select.locator(".preview-glyph-row");
   await select.click();
-  await expect(row).toHaveAttribute("style", /--step: 0px/);
+  await expect(row).toHaveAttribute("style", /--step: 0px/u);
   await select.click();
-  await expect(row).toHaveAttribute("style", /--step: -5.5px; --was: 0px/);
+  await expect(row).toHaveAttribute("style", /--step: -5.5px; --was: 0px/u);
   // A switch or a menu turns as it is pressed, and after a moment turns back, by its transitions. A
   // menu resting closed opens, showing its panel, and closes again. Pressed again, the same drawing
   // turns on from where it is, and never restarts from the beginning.

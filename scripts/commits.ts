@@ -30,10 +30,10 @@ export const TYPES = [
 ] as const;
 
 /** A commit message's first line. A scope is a component's file, a package's folder or an area. */
-const SUBJECT = /^(?<type>[a-z]+)(?:\((?<scope>[^)]*)\))?(?<breaking>!)?: (?<summary>.*)$/;
-const SCOPE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SUBJECT = /^(?<type>[a-z]+)(?:\((?<scope>[^)]*)\))?(?<breaking>!)?: (?<summary>.*)$/u;
+const SCOPE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 /** A line that cannot be wrapped, so it may run past 72 characters. */
-const UNBREAKABLE = /^\S+$|https?:\/\/|^[\w-]+-by: /;
+const UNBREAKABLE = /^\S+$|https?:\/\/|^[\w-]+-by: /u;
 const BREAKING_FOOTER = "BREAKING CHANGE: ";
 /** A footer that says a feat or fix needs no changelog entry. The message's body says why. */
 const NO_CHANGELOG = "Changelog: none";
@@ -44,7 +44,7 @@ export type Finding = { level: "error" | "warning"; message: string };
 export function checkMessage(text: string): Finding[] {
   const findings: Finding[] = [];
   const error = (message: string) => findings.push({ level: "error", message });
-  const lines = text.replace(/\n+$/, "").split("\n");
+  const lines = text.replace(/\n+$/u, "").split("\n");
   const [subject = "", second, ...rest] = lines;
 
   if (subject.length > 72)
@@ -67,9 +67,9 @@ export function checkMessage(text: string): Finding[] {
     if (scope !== undefined && !SCOPE.test(scope))
       error(`(${scope}) is not a scope. Name a file, a package or an area, such as date-input.`);
     if (!summary.trim()) error("The summary is empty.");
-    if (/[A-Z]/.test(summary)) error("The summary is not in lower case.");
+    if (/[A-Z]/u.test(summary)) error("The summary is not in lower case.");
     if (summary.endsWith(".")) error("The summary ends with a full stop.");
-    const paragraphs = lines.join("\n").split(/\n\s*\n/);
+    const paragraphs = lines.join("\n").split(/\n\s*\n/u);
     const footer = paragraphs.length > 1 && paragraphs.at(-1)?.startsWith(BREAKING_FOOTER);
     if (breaking && !footer)
       error(
@@ -77,7 +77,7 @@ export function checkMessage(text: string): Finding[] {
       );
     if (!breaking && rest.some((line) => line.startsWith(BREAKING_FOOTER)))
       error("A message with a BREAKING CHANGE: footer has ! before the colon.");
-    if (type === "revert" && !rest.some((line) => /\b[0-9a-f]{8,40}\b|\b[k-z]{8,32}\b/.test(line)))
+    if (type === "revert" && !rest.some((line) => /\b[0-9a-f]{8,40}\b|\b[k-z]{8,32}\b/u.test(line)))
       error("A revert names the commit it undoes by its commit ID, in the body.");
   }
 
@@ -93,7 +93,7 @@ export function checkChangelogs(text: string, files: string[]): Finding[] {
   // checkMessage reports a first line it cannot read.
   const type = SUBJECT.exec(text.split("\n")[0] ?? "")?.groups?.type;
   if (type !== "feat" && type !== "fix") return [];
-  const paragraphs = text.trim().split(/\n\s*\n/);
+  const paragraphs = text.trim().split(/\n\s*\n/u);
   if (paragraphs.length > 1 && paragraphs.at(-1)?.split("\n").includes(NO_CHANGELOG)) return [];
   return packages
     .filter(
@@ -140,7 +140,7 @@ function commitsIn(range: string): Commit[] {
   return log.stdout
     .toString()
     .split("\x1e")
-    .map((record) => record.replace(/^\n/, ""))
+    .map((record) => record.replace(/^\n/u, ""))
     .filter(Boolean)
     .map((record) => {
       const [id = "", author = "", message = ""] = record.split("\x1f");

@@ -172,16 +172,16 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
   );
   await expect(document).toBeFocused();
   await page.keyboard.type(" Urgent.");
-  await expect(written).toHaveValue(/by Friday\.<(b|strong)> Urgent\.<\/(b|strong)><\/p>$/);
+  await expect(written).toHaveValue(/by Friday\.<(?:b|strong)> Urgent\.<\/(?:b|strong)><\/p>$/u);
   // What was typed is its own step to undo and redo, and the selection's moves are not part of it.
   await page.keyboard.press("ControlOrMeta+z");
-  await expect(written).toHaveValue(/by Friday\.<\/p>$/);
+  await expect(written).toHaveValue(/by Friday\.<\/p>$/u);
   await page.keyboard.press("ControlOrMeta+Shift+z");
-  await expect(written).toHaveValue(/by Friday\.<(b|strong)> Urgent\.<\/(b|strong)><\/p>$/);
+  await expect(written).toHaveValue(/by Friday\.<(?:b|strong)> Urgent\.<\/(?:b|strong)><\/p>$/u);
   await toolbar.getByRole("button", { name: "Bold" }).click();
   await page.keyboard.press("Enter");
   await page.keyboard.type("- A bullet");
-  await expect(written).toHaveValue(/<ul><li>A bullet<\/li><\/ul>$/);
+  await expect(written).toHaveValue(/<ul><li>A bullet<\/li><\/ul>$/u);
   await expect(toolbar.getByRole("button", { name: "Bulleted list" })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -195,14 +195,14 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
   await selectText(document, "strong", 0, 9);
   await page.keyboard.press("ControlOrMeta+i");
   await expect(document.locator("strong").first()).toHaveCSS("font-style", "italic");
-  await expect(written).toHaveValue(/<i><strong>confirmed<\/strong><\/i>/);
+  await expect(written).toHaveValue(/<i><strong>confirmed<\/strong><\/i>/u);
   await page.keyboard.press("ControlOrMeta+z");
-  await expect(written).toHaveValue(/applicant <strong>confirmed<\/strong>/);
+  await expect(written).toHaveValue(/applicant <strong>confirmed<\/strong>/u);
   // The formatting menu makes the line one of the editor's headings, and returns the caret.
   await caretAtEnd(document, "p", 0);
   await toolbar.getByRole("button", { name: "Text formatting" }).click();
   await page.getByRole("menuitemradio", { name: "Medium heading" }).click();
-  await expect(written).toHaveValue(/<h3>The applicant <strong>confirmed<\/strong>/);
+  await expect(written).toHaveValue(/<h3>The applicant <strong>confirmed<\/strong>/u);
   await expect(document).toBeFocused();
   await toolbar.getByRole("button", { name: "Text formatting" }).click();
   await expect(page.getByRole("menuitemradio", { name: "Medium heading" })).toHaveAttribute(
@@ -210,13 +210,13 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
     "true",
   );
   await page.getByRole("menuitemradio", { name: "Normal" }).click();
-  await expect(written).toHaveValue(/<p>The applicant <strong>confirmed<\/strong>/);
+  await expect(written).toHaveValue(/<p>The applicant <strong>confirmed<\/strong>/u);
   // A link takes its address in a popover, and a bare domain is taken as a web page's address.
   await selectText(document, "li", 0, 4, 1);
   await toolbar.getByRole("button", { name: "Link", exact: true }).click();
   await page.getByRole("textbox", { name: "Web address" }).fill("www.gov.uk/notes");
   await page.keyboard.press("Enter");
-  await expect(written).toHaveValue(/<a href="https:\/\/www\.gov\.uk\/notes"[^>]*>when<\/a>/);
+  await expect(written).toHaveValue(/<a href="https:\/\/www\.gov\.uk\/notes"[^>]*>when<\/a>/u);
   // With the caret at the end of a link, Mod K changes that link, though Lexical puts the caret at
   // the start of the words after it.
   await caretAtEnd(document, 'a[href="https://www.gov.uk/notes"]');
@@ -226,7 +226,7 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
   await address.fill("www.gov.uk/visits");
   await page.keyboard.press("Enter");
   await expect(written).toHaveValue(
-    /<li><a href="https:\/\/www\.gov\.uk\/visits"[^>]*>when<\/a> a decision will come<\/li>/,
+    /<li><a href="https:\/\/www\.gov\.uk\/visits"[^>]*>when<\/a> a decision will come<\/li>/u,
   );
   // A link shows its address and tools under it while the pointer rests on it, or while the caret
   // is in it, where Alt F10 reaches them.
@@ -234,7 +234,7 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
   await document.locator('a[href="https://www.gov.uk/visits"]').hover();
   await expect(linkTools.getByRole("link")).toHaveText("www.gov.uk/visits (opens in new tab)");
   await linkTools.getByRole("button", { name: "Unlink" }).click();
-  await expect(written).toHaveValue(/<li>when a decision will come<\/li>/);
+  await expect(written).toHaveValue(/<li>when a decision will come<\/li>/u);
   await expect(linkTools).toHaveCount(0);
   await caretAtEnd(document, "a", 0);
   await expect(linkTools.getByRole("link")).toHaveText("www.gov.uk (opens in new tab)");
@@ -250,15 +250,15 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
     .getByRole("button", { name: "Red", exact: true })
     .click();
   await expect(written).toHaveValue(
-    /<mark style="color: #ca3535"><strong>confirmed<\/strong><\/mark>/,
+    /<mark style="color: #ca3535"><strong>confirmed<\/strong><\/mark>/u,
   );
   // Code around words on one line is inline, and a quotation wraps the line the caret is in.
   await selectText(document, "li", 0, 3, 0);
   await toolbar.getByRole("button", { name: "Code", exact: true }).click();
-  await expect(written).toHaveValue(/<li><code>the<\/code> <a/);
+  await expect(written).toHaveValue(/<li><code>the<\/code> <a/u);
   await caretAtEnd(document, "p", 1);
   await toolbar.getByRole("button", { name: "Quotation" }).click();
-  await expect(written).toHaveValue(/<blockquote><p>In order to process/);
+  await expect(written).toHaveValue(/<blockquote><p>In order to process/u);
   await expect(toolbar.getByRole("button", { name: "Quotation" })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -268,7 +268,7 @@ test("the editor formats as Lexxy's toolbar and Markdown shortcuts say, and writ
   await page.keyboard.press("Enter");
   await page.keyboard.type("Say **this** and `that` ");
   await expect(written).toHaveValue(
-    /<p>Say <(b|strong)>this<\/(b|strong)> and <code>that<\/code> <\/p>/,
+    /<p>Say <(?:b|strong)>this<\/(?:b|strong)> and <code>that<\/code> <\/p>/u,
   );
 });
 
@@ -292,7 +292,7 @@ test("the editor holds tables, code coloured by its syntax and dividers, each wi
   await page.keyboard.press("Enter");
   await page.keyboard.type("Caseworker");
   await expect(written).toHaveValue(
-    /<table><tbody><tr><th><p>Name<\/p><\/th><th><p>Role<\/p><\/th><th>[\s\S]*<\/tr><tr><td>[^<]*(<p><br><\/p>)?<\/td><td><p>Caseworker<\/p><\/td>/,
+    /<table><tbody><tr><th><p>Name<\/p><\/th><th><p>Role<\/p><\/th><th>[\s\S]*<\/tr><tr><td>[^<]*(?:<p><br><\/p>)?<\/td><td><p>Caseworker<\/p><\/td>/u,
   );
   const tools = frame.getByRole("toolbar", { name: "Table" });
   await expect(tools.getByRole("button", { name: "3 rows" })).toBeVisible();
@@ -325,35 +325,35 @@ test("the editor holds tables, code coloured by its syntax and dividers, each wi
   await page.keyboard.type("```ts ");
   await page.keyboard.type('const fee = "free";');
   await expect(document.locator(".x-govuk-ui-code-keyword")).toHaveText("const");
-  await expect(written).toHaveValue(/<pre data-language="ts">const fee = "free";<\/pre>/);
+  await expect(written).toHaveValue(/<pre data-language="ts">const fee = "free";<\/pre>/u);
   const language = frame.getByRole("combobox", { name: "Language" });
   await expect(language).toHaveValue("typescript");
   // Enter on an empty last line leaves the block.
   await page.keyboard.press("Enter");
   await page.keyboard.press("Enter");
   await page.keyboard.type("After the code");
-  await expect(written).toHaveValue(/<\/pre><p>After the code<\/p>/);
+  await expect(written).toHaveValue(/<\/pre><p>After the code<\/p>/u);
   await expect(language).toHaveCount(0);
   // Three dashes make a divider, and the divider control makes another.
   await page.keyboard.press("Enter");
   await page.keyboard.type("--- ");
-  await expect(written).toHaveValue(/<p>After the code<\/p><hr>/);
+  await expect(written).toHaveValue(/<p>After the code<\/p><hr>/u);
   await toolbar.getByRole("button", { name: "Insert a divider" }).click();
   await expect(document.locator("hr")).toHaveCount(2);
   // Typing with a divider selected types after it, and one Undo removes all that was typed.
   await document.locator("hr").last().click();
   await page.keyboard.type("Next");
-  await expect(written).toHaveValue(/<hr><p>Next<\/p>/);
+  await expect(written).toHaveValue(/<hr><p>Next<\/p>/u);
   await page.keyboard.press("ControlOrMeta+z");
-  await expect(written).not.toHaveValue(/Next/);
+  await expect(written).not.toHaveValue(/Next/u);
   // A list item in a nested list lifts with Shift Tab, and the caret indents with Tab.
   await caretAtEnd(document, "li", 1);
   await page.keyboard.press("Tab");
   await expect(written).toHaveValue(
-    /eligibility rules<\/a><ul><li>when a decision will come<\/li><\/ul><\/li><\/ul>/,
+    /eligibility rules<\/a><ul><li>when a decision will come<\/li><\/ul><\/li><\/ul>/u,
   );
   await page.keyboard.press("Shift+Tab");
-  await expect(written).toHaveValue(/<li>when a decision will come<\/li><\/ul>/);
+  await expect(written).toHaveValue(/<li>when a decision will come<\/li><\/ul>/u);
 });
 
 test("the editor keeps dividers, tables and lists whole as blocks change around them", async ({
@@ -440,14 +440,14 @@ test("the editor keeps dividers, tables and lists whole as blocks change around 
   await caretAtEnd(document, "li", 1);
   await addImage("first.png");
   await expect(written).toHaveValue(
-    /^<blockquote><p>Lead<\/p><ul><li>One<\/li><li>Two<\/li><\/ul><\/blockquote><figure[^>]*data-filename="first\.png"[^>]*><img[^>]*><\/figure><p>After<\/p>$/,
+    /^<blockquote><p>Lead<\/p><ul><li>One<\/li><li>Two<\/li><\/ul><\/blockquote><figure[^>]*data-filename="first\.png"[^>]*><img[^>]*><\/figure><p>After<\/p>$/u,
   );
   await writeSource(frame, "<blockquote><ul><li>One</li></ul></blockquote><p>After</p>");
   await caretAtEnd(document, "li");
   await page.keyboard.press("Enter");
   await addImage("second.png");
   await expect(written).toHaveValue(
-    /^<blockquote><ul><li>One<\/li><\/ul><\/blockquote><figure[^>]*data-filename="second\.png"[^>]*><img[^>]*><\/figure><p>After<\/p>$/,
+    /^<blockquote><ul><li>One<\/li><\/ul><\/blockquote><figure[^>]*data-filename="second\.png"[^>]*><img[^>]*><\/figure><p>After<\/p>$/u,
   );
 });
 
@@ -476,7 +476,7 @@ test("the editor takes images and files: stored as they go in, in a gallery, wit
   await expect(document.locator(".x-govuk-ui-editor-gallery figure")).toHaveCount(2);
   await expect(document.locator("figure progress")).toHaveCount(0, { timeout: 5000 });
   await expect(written).toHaveValue(
-    /<div data-gallery=""><figure data-attachment="" data-content-type="image\/png" data-filename="front\.png"[^>]*><img src="data:image\/png;base64,[^"]+" alt="" width="8" height="8"><\/figure><figure[^>]*data-filename="back\.png"/,
+    /<div data-gallery=""><figure data-attachment="" data-content-type="image\/png" data-filename="front\.png"[^>]*><img src="data:image\/png;base64,[^"]+" alt="" width="8" height="8"><\/figure><figure[^>]*data-filename="back\.png"/u,
   );
   // A file of another kind goes in as its type, name and size.
   await caretAtEnd(document, "p", 1);
@@ -487,7 +487,7 @@ test("the editor takes images and files: stored as they go in, in a gallery, wit
   ]);
   await expect(document.locator('figure[data-kind="file"]')).toContainText("report.pdf");
   await expect(written).toHaveValue(
-    /<figure data-attachment="" data-content-type="application\/pdf" data-filename="report\.pdf" data-filesize="8"><a href="data:application\/pdf;base64,[^"]+">report\.pdf<\/a><\/figure>/,
+    /<figure data-attachment="" data-content-type="application\/pdf" data-filename="report\.pdf" data-filesize="8"><a href="data:application\/pdf;base64,[^"]+">report\.pdf<\/a><\/figure>/u,
   );
   // A selected image has its tools, and Tab writes its caption, outside the document.
   await document.locator("figure img").first().click();
@@ -498,7 +498,7 @@ test("the editor takes images and files: stored as they go in, in a gallery, wit
   await page.keyboard.type("The front of the form");
   await page.keyboard.press("Enter");
   await expect(written).toHaveValue(
-    /alt="" width="8" height="8"><figcaption>The front of the form<\/figcaption><\/figure>/,
+    /alt="" width="8" height="8"><figcaption>The front of the form<\/figcaption><\/figure>/u,
   );
   // Its description is written in a popover beneath it.
   await document.locator("figure img").first().click();
@@ -506,7 +506,7 @@ test("the editor takes images and files: stored as they go in, in a gallery, wit
   await page.getByRole("textbox", { name: "Alternative text" }).fill("A filled-in form");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(written).toHaveValue(
-    /alt="A filled-in form" width="8" height="8"><figcaption>The front of the form/,
+    /alt="A filled-in form" width="8" height="8"><figcaption>The front of the form/u,
   );
   // Focus returns to the image, selected, as the popover closes.
   await expect(document).toBeFocused();
@@ -515,16 +515,16 @@ test("the editor takes images and files: stored as they go in, in a gallery, wit
   await document.getByText("please provide the evidence").click();
   await page.keyboard.type("[seen]");
   await expect(written).toHaveValue(
-    /<p>In order to process the claim, [^<]*\[seen\][^<]*by Friday\.<\/p>/,
+    /<p>In order to process the claim, [^<]*\[seen\][^<]*by Friday\.<\/p>/u,
   );
   // Alt, Shift and the arrows move it along its gallery, then out of it, and screen readers hear
   // the move.
   await document.locator("figure img").first().click();
   await page.keyboard.press("Alt+Shift+ArrowRight");
-  await expect(written).toHaveValue(/data-filename="back\.png"[\s\S]*data-filename="front\.png"/);
+  await expect(written).toHaveValue(/data-filename="back\.png"[\s\S]*data-filename="front\.png"/u);
   await page.keyboard.press("Alt+Shift+ArrowDown");
   await expect(document.locator(".x-govuk-ui-editor-gallery")).toHaveCount(0);
-  await expect(written).toHaveValue(/back\.png[\s\S]*<\/figure><figure[^>]*front\.png/);
+  await expect(written).toHaveValue(/back\.png[\s\S]*<\/figure><figure[^>]*front\.png/u);
   // Remove takes it away, and Undo brings it back with its address, not its upload.
   await tools.getByRole("button", { name: "Remove" }).click();
   await expect(document.locator("figure img")).toHaveCount(1);
@@ -534,13 +534,13 @@ test("the editor takes images and files: stored as they go in, in a gallery, wit
   // Typing with an image selected types after it, on a line of its own.
   await document.locator("figure img").first().click();
   await page.keyboard.type("Both sides");
-  await expect(written).toHaveValue(/<\/figure><p>Both sides<\/p><figure/);
+  await expect(written).toHaveValue(/<\/figure><p>Both sides<\/p><figure/u);
   // A caret put in the text without a press leaves the image selected. Typing therefore still goes
   // after it, and nothing goes in at the document's start, where Lexical would put it.
   await document.locator("figure img").last().click();
   await caretAtEnd(document, "li", 0);
   await page.keyboard.type("!");
-  await expect(written).toHaveValue(/^<h2>Visit on 4 October<\/h2>[\s\S]*<\/figure><p>!<\/p>/);
+  await expect(written).toHaveValue(/^<h2>Visit on 4 October<\/h2>[\s\S]*<\/figure><p>!<\/p>/u);
 });
 
 test("the editor's tip follows Source behind More as the window narrows, and back, with no resize loop", async ({
@@ -717,7 +717,7 @@ test("the editor takes part in a Form: its popovers send nothing, it waits for f
   await toolbar.getByRole("button", { name: "Link", exact: true }).click();
   await page.getByRole("textbox", { name: "Web address" }).fill("www.gov.uk");
   await page.keyboard.press("Enter");
-  await expect(written).toHaveValue(/<a href="https:\/\/www\.gov\.uk"[^>]*>applicant<\/a>/);
+  await expect(written).toHaveValue(/<a href="https:\/\/www\.gov\.uk"[^>]*>applicant<\/a>/u);
   await expect(saved).toHaveText("");
   // While a file is uploading, the Form waits, and the field says why.
   await caretAtEnd(document, "p", 1);
@@ -742,15 +742,15 @@ test("the editor takes part in a Form: its popovers send nothing, it waits for f
   await page.keyboard.press("ControlOrMeta+z");
   await expect(document.locator("figure")).toHaveCount(2);
   await expect(document.locator("figure progress")).toHaveCount(0, { timeout: 5000 });
-  await expect(written).toHaveValue(/data-filename="back\.png"[^>]*><img src="data:image\/png/);
+  await expect(written).toHaveValue(/data-filename="back\.png"[^>]*><img src="data:image\/png/u);
   // Undo past an upload that has since finished brings back the image with the upload's result.
   await caretAtEnd(document, "p", 1);
   await addImage("side.png");
   await page.keyboard.type("Side");
   await expect(document.locator("figure progress")).toHaveCount(0, { timeout: 5000 });
   await page.keyboard.press("ControlOrMeta+z");
-  await expect(document.locator("figure img").first()).toHaveAttribute("src", /^data:image\/png/);
-  await expect(written).toHaveValue(/data-filename="side\.png"[^>]*><img src="data:image\/png/);
+  await expect(document.locator("figure img").first()).toHaveAttribute("src", /^data:image\/png/u);
+  await expect(written).toHaveValue(/data-filename="side\.png"[^>]*><img src="data:image\/png/u);
   // The form's data has the current document, though it is written out a frame later.
   const form = frame.locator("form");
   await caretAtEnd(document, "h2", 0);
@@ -765,13 +765,13 @@ test("the editor takes part in a Form: its popovers send nothing, it waits for f
   const line = (await last.boundingBox())!;
   await last.click({ position: { x: line.width - 24, y: line.height / 2 } });
   await page.keyboard.type(" Typed.");
-  await expect(written).toHaveValue(/Typed\.<\/p>/);
+  await expect(written).toHaveValue(/Typed\.<\/p>/u);
   await frame.getByRole("button", { name: "Start again" }).click();
-  await expect(written).toHaveValue(/by Friday\.<\/p>$/);
+  await expect(written).toHaveValue(/by Friday\.<\/p>$/u);
   await expect(document.locator("figure")).toHaveCount(0);
   await caretAtEnd(document, "p", 1);
   await page.keyboard.type(" Again.");
-  await expect(written).toHaveValue(/by Friday\. Again\.<\/p>$/);
+  await expect(written).toHaveValue(/by Friday\. Again\.<\/p>$/u);
   // Disabled, the editor shows none of its floating tools.
   await caretAtEnd(document, "a", 0);
   const linkTools = frame.getByRole("toolbar", { name: "Link", exact: true });
@@ -802,7 +802,7 @@ test("the editor's prompt mentions a member of the team, and pasted Markdown and
   await page.keyboard.type(" Ask @le");
   const team = page.getByRole("listbox", { name: "Team members" });
   await expect(team.getByRole("option")).toHaveText(["Stanley Baldwin team leader"]);
-  await expect(document).toHaveAttribute("aria-activedescendant", /.+/);
+  await expect(document).toHaveAttribute("aria-activedescendant", /.+/u);
   await page.keyboard.press("Backspace");
   await page.keyboard.press("Backspace");
   await expect(team.getByRole("option")).toHaveCount(4);
@@ -812,13 +812,13 @@ test("the editor's prompt mentions a member of the team, and pasted Markdown and
   await expect(team).toHaveCount(0);
   await page.keyboard.type("about it.");
   await expect(written).toHaveValue(
-    /Ask <span data-mention="person" data-value="baldwin">Stanley Baldwin<\/span> about it\.<\/p>/,
+    /Ask <span data-mention="person" data-value="baldwin">Stanley Baldwin<\/span> about it\.<\/p>/u,
   );
   await expect(document.locator(".x-govuk-ui-editor-mention")).toHaveText("Stanley Baldwin");
   // Typing with a mention selected types after it, in its line.
   await document.locator(".x-govuk-ui-editor-mention").click();
   await page.keyboard.type(",");
-  await expect(written).toHaveValue(/Stanley Baldwin<\/span>, about it\./);
+  await expect(written).toHaveValue(/Stanley Baldwin<\/span>, about it\./u);
   // Escape closes the menu, and the trigger stays as typed.
   await page.keyboard.type(" @");
   await expect(team).toBeVisible();
@@ -837,19 +837,19 @@ test("the editor's prompt mentions a member of the team, and pasted Markdown and
     "👎 Thumbs down",
   ]);
   await page.keyboard.press("Enter");
-  await expect(written).toHaveValue(/@ 👍 about it\./);
+  await expect(written).toHaveValue(/@ 👍 about it\./u);
   // Pasted plain text is read as Markdown, and a bare web address as a link.
   await caretAtEnd(document, "p", 1);
   await page.keyboard.press("Enter");
   await paste(document, { "text/plain": "## Next steps\n\n- one\n- **two**" });
   await expect(written).toHaveValue(
-    /<h2>Next steps<\/h2><ul><li>one<\/li><li><strong>two<\/strong><\/li><\/ul>$/,
+    /<h2>Next steps<\/h2><ul><li>one<\/li><li><strong>two<\/strong><\/li><\/ul>$/u,
   );
   await page.keyboard.press("Enter");
   await page.keyboard.press("Enter");
   await paste(document, { "text/plain": "https://www.gov.uk/browse" });
   await expect(written).toHaveValue(
-    /<p><a href="https:\/\/www\.gov\.uk\/browse">https:\/\/www\.gov\.uk\/browse<\/a><\/p>$/,
+    /<p><a href="https:\/\/www\.gov\.uk\/browse">https:\/\/www\.gov\.uk\/browse<\/a><\/p>$/u,
   );
   // Word's paragraphs of bullets become a list again, whether or not the editor takes
   // attachments.
@@ -860,12 +860,12 @@ test("the editor's prompt mentions a member of the team, and pasted Markdown and
   };
   await page.keyboard.press("Enter");
   await paste(document, word);
-  await expect(written).toHaveValue(/<ul><li>First<\/li><li>Second<\/li><\/ul>$/);
+  await expect(written).toHaveValue(/<ul><li>First<\/li><li>Second<\/li><\/ul>$/u);
   await playground.set("attachments", false);
   await caretAtEnd(document, "p", 1);
   await page.keyboard.press("Enter");
   await paste(document, word);
-  await expect(written).toHaveValue(/<ul><li>First<\/li><li>Second<\/li><\/ul>$/);
+  await expect(written).toHaveValue(/<ul><li>First<\/li><li>Second<\/li><\/ul>$/u);
 });
 
 test("the editor reads pasted and written HTML as meant, in quotations and code blocks", async ({
@@ -961,7 +961,7 @@ test("the editor offers a model's suggestions for selected text, held as it is w
   const evidence = sentence.indexOf("evidence");
   await selectText(document, "p", evidence, evidence + "evidence".length, 1);
   await page.keyboard.press("ControlOrMeta+b");
-  await expect(written).toHaveValue(/the <strong>evidence<\/strong> by Friday/);
+  await expect(written).toHaveValue(/the <strong>evidence<\/strong> by Friday/u);
   await selectWhole(document, "p", 1);
   await expect(toolbar).toBeVisible();
   await expect(toolbar.getByText("12 words")).toBeVisible();
@@ -979,7 +979,7 @@ test("the editor offers a model's suggestions for selected text, held as it is w
   );
   await toolbar.getByRole("button", { name: "Replace" }).click();
   await expect(written).toHaveValue(
-    /<p>Note: To process the claim, provide the <strong>evidence<\/strong> by Friday\.<\/p>/,
+    /<p>Note: To process the claim, provide the <strong>evidence<\/strong> by Friday\.<\/p>/u,
   );
   expect(await highlighted("x-govuk-ui-editor-inserted")).toEqual([
     "To process the claim, provide the evidence by Friday.",
@@ -1032,7 +1032,7 @@ test("the editor keeps its toolbar to a row, edits its source, writes Markdown a
   expect(Math.abs(showing.height - standing.height)).toBeLessThan(2);
   expect(showing.width).toBe(standing.width);
   await expect(source).toHaveValue(
-    /^<h2>Visit on 4 October<\/h2>\n<p>The applicant [^\n]*<\/p>\n<ul>\n {2}<li>the <a href/,
+    /^<h2>Visit on 4 October<\/h2>\n<p>The applicant [^\n]*<\/p>\n<ul>\n {2}<li>the <a href/u,
   );
   await expect(frame.locator(".x-govuk-ui-editor-source .x-govuk-ui-code-line-number")).toHaveCount(
     7,
@@ -1091,7 +1091,7 @@ test("the editor keeps its toolbar to a row, edits its source, writes Markdown a
   await caretAtEnd(document, "p", 1);
   await page.keyboard.type(" Done.");
   await expect(written).toHaveValue(
-    /^## Visit on 4 October\n\nThe applicant \*\*confirmed\*\*[\s\S]*\n\n- the \[eligibility rules\]\(https:\/\/www\.gov\.uk\/\)\n- when a decision will come\n\nIn order to process the claim, please provide the evidence by Friday\. Done\.$/,
+    /^## Visit on 4 October\n\nThe applicant \*\*confirmed\*\*[\s\S]*\n\n- the \[eligibility rules\]\(https:\/\/www\.gov\.uk\/\)\n- when a decision will come\n\nIn order to process the claim, please provide the evidence by Friday\. Done\.$/u,
   );
   // One line takes no Enter.
   await playground.set("multiLine", false);
@@ -1121,7 +1121,7 @@ test("the editor keeps its toolbar to a row, edits its source, writes Markdown a
   await phone.getByRole("textbox", { name: "Web address" }).fill("www.gov.uk");
   await page.keyboard.press("Enter");
   await expect(phone.locator('input[name="notes"]')).toHaveValue(
-    /\[Visit\]\(https:\/\/www\.gov\.uk\)/,
+    /\[Visit\]\(https:\/\/www\.gov\.uk\)/u,
   );
 });
 
@@ -1183,7 +1183,7 @@ test("choices are chosen by their letter or number, and a last row takes any oth
   await playground.set("markers", "Numbers");
   await frame.getByRole("radio", { name: "Email" }).focus();
   await page.keyboard.press("2");
-  await expect(frame.getByRole("radio", { name: /Text message/ })).toBeChecked();
+  await expect(frame.getByRole("radio", { name: /Text message/u })).toBeChecked();
 });
 
 test("a date input fills its fields from its calendar, by keyboard", async ({
@@ -1237,7 +1237,7 @@ test("a calendar chooses a date by its keys, a range across two months, and seve
   // Enter chooses the focused day, which the example writes out, without its year.
   const chosen = await one.locator(".x-govuk-ui-calendar-day:focus").getAttribute("aria-label");
   await page.keyboard.press("Enter");
-  await expect(status).toHaveText(`You chose ${chosen?.replace(",", "").replace(/ \d{4}$/, "")}.`);
+  await expect(status).toHaveText(`You chose ${chosen?.replace(",", "").replace(/ \d{4}$/u, "")}.`);
   await expect(one.locator('[aria-selected="true"]')).toHaveCount(1);
   // A range across two months: its first and last days, and the days between filled.
   await playground.set("mode", "A range");
@@ -1248,7 +1248,7 @@ test("a calendar chooses a date by its keys, a range across two months, and seve
   await grids.nth(0).getByRole("button").nth(19).click();
   await expect(status).toHaveText("Now choose the last day.");
   await grids.nth(1).getByRole("button").nth(4).click();
-  await expect(status).toHaveText(/^From .+ to .+\.$/);
+  await expect(status).toHaveText(/^From .+ to .+\.$/u);
   await expect(range.locator("[data-in-range]").first()).toBeVisible();
   // Several dates: each day pressed is chosen, and pressed again, let go.
   await playground.set("mode", "Several dates");
@@ -1307,7 +1307,7 @@ test("a long list's highlight follows the keys and the wheel, never against them
   await page.evaluate(() => {
     const mark = document.querySelector(".x-govuk-ui-select-highlight")!;
     let scroller = mark.parentElement;
-    while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY))
+    while (scroller && !/auto|scroll/u.test(getComputedStyle(scroller).overflowY))
       scroller = scroller.parentElement;
     const frames: Frame[] = [];
     Object.assign(window, { frames_: frames, scroller_: scroller, phase_: "down" });
@@ -1528,7 +1528,7 @@ test("a combobox narrows as people type, or shows what a search of the service's
     "SwedenStarts with what you typed",
     "SwitzerlandStarts with what you typed",
   ]);
-  await page.getByRole("option", { name: /Switzerland/ }).click();
+  await page.getByRole("option", { name: /Switzerland/u }).click();
   await expect(frame.getByRole("status")).toHaveText("You chose Switzerland.");
   await expect(field).toHaveValue("Switzerland");
   // Typing over the choice keeps what is typed, though each result comes again as a new object.
@@ -1741,8 +1741,8 @@ test("a tree select finds an organisation by its name or abbreviation, and choos
   await search.fill("apha");
   await expect(popup.getByRole("status")).toHaveText("1 result");
   await expect(tree.getByRole("treeitem")).toHaveText([
-    /^Department for Environment/,
-    /^Animal and Plant Health Agency/,
+    /^Department for Environment/u,
+    /^Animal and Plant Health Agency/u,
   ]);
   const defra = item("Department for Environment, Food & Rural Affairs");
   await expect(defra).toHaveAttribute("aria-expanded", "true");
@@ -1814,7 +1814,7 @@ test("filter chips filter, keep their width, and share one shape behind chosen n
   open,
 }) => {
   await open("filter-chips");
-  const approved = frame.getByRole("button", { name: /^Approved/ });
+  const approved = frame.getByRole("button", { name: /^Approved/u });
   const width = (await approved.boundingBox())!.width;
   await approved.click();
   await expect(approved).toHaveAttribute("aria-pressed", "true");
@@ -1823,8 +1823,8 @@ test("filter chips filter, keep their width, and share one shape behind chosen n
   expect((await approved.boundingBox())!.width).toBe(width);
   // Chosen neighbours share one shape behind them on each row they take, and the chips never move.
   // How many rows they take depends on the typeface's widths, which differ between systems.
-  const inReview = frame.getByRole("button", { name: /^In review/ });
-  const waiting = frame.getByRole("button", { name: /^Waiting for evidence/ });
+  const inReview = frame.getByRole("button", { name: /^In review/u });
+  const waiting = frame.getByRole("button", { name: /^Waiting for evidence/u });
   const left = (await waiting.boundingBox())!.x;
   const tracks = frame.locator(".x-govuk-ui-filter-chips-track");
   await waiting.click();

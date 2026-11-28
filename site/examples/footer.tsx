@@ -36,7 +36,7 @@ const government = [
 
 const support = ["Help", "Cookies", "Contact", "Terms and conditions"];
 
-const anchor = (name: string) => `#${name.toLowerCase().replaceAll(/[^a-z]+/g, "-")}`;
+const anchor = (name: string) => `#${name.toLowerCase().replaceAll(/[^a-z]+/gu, "-")}`;
 
 /** GOV.UK's own footer, with its topics in two columns beside the government's sections. */
 export default function FooterExample({ crown = true, sections = true }: Props) {

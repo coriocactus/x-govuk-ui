@@ -62,7 +62,7 @@ test("overlay triggers say what they open", () => {
       <HoverCardTrigger href="#winston">Winston Churchill</HoverCardTrigger>
     </HoverCard>,
   );
-  expect(card).toMatch(/<a [^>]*href="#winston"/);
+  expect(card).toMatch(/<a [^>]*href="#winston"/u);
 });
 
 test("shortcuts show each key, and tooltips leave the trigger's own name in place", () => {
@@ -163,8 +163,8 @@ test("a trigger given another element opens its overlay from it, with none of th
   for (const [name, element] of Object.entries(triggers)) {
     const html = renderToStaticMarkup(element);
     const plain =
-      /<button[^>]*class="row mine"[^>]*>Open<\/button>/.test(html) &&
-      !/x-govuk-ui-(button|chevron|dropdown-trigger|command-menu-trigger|callout-trigger)/.test(
+      /<button[^>]*class="row mine"[^>]*>Open<\/button>/u.test(html) &&
+      !/x-govuk-ui-(?:button|chevron|dropdown-trigger|command-menu-trigger|callout-trigger)/u.test(
         html,
       );
     expect(`${name}: ${plain}`).toBe(`${name}: true`);
@@ -184,7 +184,7 @@ test("a trigger given another element opens its overlay from it, with none of th
         />
       </CommandMenu>,
     ),
-  ).toMatch(/<button[^>]*>Open<\/button>/);
+  ).toMatch(/<button[^>]*>Open<\/button>/u);
   // Without one, each is the library's Button.
   const button = renderToStaticMarkup(
     <DropdownMenu>
@@ -215,9 +215,9 @@ test("a link or an area given another element keeps its own class on it", () => 
       </Menubar>
     </>,
   );
-  expect(html).toMatch(/<a [^>]*class="x-govuk-ui-hover-card-trigger"[^>]*data-router=""/);
-  expect(html).toMatch(/<section [^>]*x-govuk-ui-context-menu-trigger/);
-  expect(html).toMatch(/<button [^>]*x-govuk-ui-menubar-trigger/);
+  expect(html).toMatch(/<a [^>]*class="x-govuk-ui-hover-card-trigger"[^>]*data-router=""/u);
+  expect(html).toMatch(/<section [^>]*x-govuk-ui-context-menu-trigger/u);
+  expect(html).toMatch(/<button [^>]*x-govuk-ui-menubar-trigger/u);
 });
 
 test("a callout's words are one map, on its root, for its help button and its ×", () => {

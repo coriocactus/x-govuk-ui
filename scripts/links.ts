@@ -21,10 +21,10 @@ const sources = [
 // own, a domain kept for examples, and one built from a value in the source, which is built below
 // if it is ours.
 const notFollowed = [
-  /^http:\/\/www\.w3\.org\//,
-  /\/\/(localhost|127\.0\.0\.1)[:/]/,
-  /\.(invalid|example)\b/,
-  /\$\{/,
+  /^http:\/\/www\.w3\.org\//u,
+  /\/\/(?:localhost|127\.0\.0\.1)[:/]/u,
+  /\.(?:invalid|example)\b/u,
+  /\$\{/u,
 ];
 // A name that says who is asking, with where to find out more, as Wikimedia asks scripts to send.
 const headers = {
@@ -39,16 +39,16 @@ const note = (address: string, where: string) =>
 
 for (const pattern of sources)
   for await (const path of new Bun.Glob(pattern).scan({ onlyFiles: true })) {
-    if (/(^|\/)(node_modules|dist)\//.test(path)) continue;
+    if (/(?:^|\/)(?:node_modules|dist)\//u.test(path)) continue;
     const lines = (await Bun.file(path).text()).split("\n");
     for (const [index, line] of lines.entries())
-      for (const [match] of line.matchAll(/https?:\/\/[^\s"'`<>\]\\]+/g)) {
+      for (const [match] of line.matchAll(/https?:\/\/[^\s"'`<>\]\\]+/gu)) {
         // A full stop or comma after an address belongs to the sentence. A closing bracket whose
         // pair opens before the address does too, as a Markdown link's does. An address's own
         // brackets pair, as in a photo's file name such as The_Shard_(cropped).jpg.
-        let address = match.replace(/[.,;:]+$/, "");
+        let address = match.replace(/[.,;:]+$/u, "");
         while (address.endsWith(")") && address.split("(").length < address.split(")").length)
-          address = address.slice(0, -1).replace(/[.,;:]+$/, "");
+          address = address.slice(0, -1).replace(/[.,;:]+$/u, "");
         if (!notFollowed.some((pattern) => pattern.test(address)))
           note(address, `${path}:${index + 1}`);
       }
@@ -67,7 +67,7 @@ type Verdict =
 // slash or a fragment.
 const same = (address: string) => {
   const url = new URL(address);
-  return `${url.hostname.replace(/^www\./, "")}${url.pathname.replace(/\/$/, "")}${url.search}`;
+  return `${url.hostname.replace(/^www\./u, "")}${url.pathname.replace(/\/$/u, "")}${url.search}`;
 };
 // Where an address has moved to, if it has. A site's home leading to a page of the same site, such
 // as its main page, is the site's entrance, not a move.
@@ -79,7 +79,7 @@ const movedTo = (address: string, to: string) => {
 
 // npmjs.com answers every script with 403, so a package's page is checked by asking npm's registry
 // for the package. The registry answers 404 for a package that does not exist.
-const npmPage = /^https:\/\/www\.npmjs\.com\/package\/((?:@[^/]+\/)?[^/?#]+)$/;
+const npmPage = /^https:\/\/www\.npmjs\.com\/package\/(?<name>(?:@[^/]+\/)?[^/?#]+)$/u;
 
 /**
  * Where an address leads. A page that is not found, or a site that does not exist, is gone. A site
@@ -87,7 +87,7 @@ const npmPage = /^https:\/\/www\.npmjs\.com\/package\/((?:@[^/]+\/)?[^/?#]+)$/;
  * more. Then it is left for a person to try, because it may well be there.
  */
 async function follow(address: string): Promise<Verdict> {
-  const asked = address.replace(npmPage, "https://registry.npmjs.org/$1");
+  const asked = address.replace(npmPage, "https://registry.npmjs.org/$<name>");
   let why = "";
   for (const attempt of [1, 2]) {
     try {

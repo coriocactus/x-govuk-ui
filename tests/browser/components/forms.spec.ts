@@ -7,13 +7,13 @@ test("the error summary takes focus and its links focus their fields", async ({ 
   await expect(summary).toBeFocused();
   // Fixing an answer removes its line, and sending again focuses the summary again.
   await frame.getByRole("textbox", { name: "Email address" }).fill("name@example.com");
-  await expect(frame.getByRole("link", { name: /Enter an email address/ })).toHaveCount(0);
+  await expect(frame.getByRole("link", { name: /Enter an email address/u })).toHaveCount(0);
   await frame.getByRole("textbox", { name: "Email address" }).fill("");
   await frame.getByRole("button", { name: "Continue" }).click();
   await expect(summary).toBeFocused();
-  await frame.getByRole("link", { name: /Enter an email address/ }).click();
+  await frame.getByRole("link", { name: /Enter an email address/u }).click();
   await expect(frame.getByRole("textbox", { name: "Email address" })).toBeFocused();
-  await frame.getByRole("link", { name: /Select how/ }).click();
+  await frame.getByRole("link", { name: /Select how/u }).click();
   await expect(frame.getByRole("radio", { name: "Email" })).toBeFocused();
 });
 
@@ -44,7 +44,7 @@ test("a form checks every answer when sent, and its date can come from the calen
       return Math.round((await heading.boundingBox())!.y - (above.y + above.height));
     })
     .toBe(30);
-  await expect(page).toHaveTitle(/^Error: Form/);
+  await expect(page).toHaveTitle(/^Error: Form/u);
   await expect(summary.getByRole("link")).toHaveText([
     "Enter an email address in the correct format, like name@example.com",
     "Enter your date of birth",
@@ -75,14 +75,14 @@ test("a form checks every answer when sent, and its date can come from the calen
   await page.getByRole("option", { name: "March" }).click();
   // The arrows either side of the Selects still turn the month.
   await page.getByRole("button", { name: "Next month" }).click();
-  await expect(page.getByRole("combobox", { name: "Month" })).toHaveText(/April/);
+  await expect(page.getByRole("combobox", { name: "Month" })).toHaveText(/April/u);
   await page.getByRole("button", { name: "Previous month" }).click();
-  await expect(page.getByRole("combobox", { name: "Month" })).toHaveText(/March/);
-  await page.getByRole("button", { name: /27 March 1985/ }).click();
+  await expect(page.getByRole("combobox", { name: "Month" })).toHaveText(/March/u);
+  await page.getByRole("button", { name: /27 March 1985/u }).click();
   await expect(frame.getByRole("textbox", { name: "Day" })).toHaveValue("27");
   await frame.getByRole("button", { name: "Continue" }).click();
   await expect(summary).toBeHidden();
-  await expect(page).toHaveTitle(/^Form/);
+  await expect(page).toHaveTitle(/^Form/u);
   await expect(frame.getByRole("status")).toHaveText("Your answers are ready. Nothing was sent.");
   // Once the summary has folded away, the heading is back where it started.
   await expect.poll(async () => Math.abs((await offset()) - before)).toBeLessThan(1);
@@ -142,7 +142,7 @@ test("a form in stages saves as it goes, shows server errors, reveals follow-ups
   // and is disabled until it is set.
   const back = playground.switch("back");
   await expect(back).toHaveCount(0);
-  await playground.set("example", /In stages/);
+  await playground.set("example", /In stages/u);
   await expect(back).toBeEnabled();
   await expect(playground.switch("titlePrefix")).toBeDisabled();
   await expect(page.locator(".prop-needs[data-unmet]").first()).toContainText(
@@ -211,7 +211,7 @@ test("a form in stages saves as it goes, shows server errors, reveals follow-ups
     "Not answered",
   ]);
   await review
-    .getByRole("button", { name: /Change your answer to Overall, how satisfied/ })
+    .getByRole("button", { name: /Change your answer to Overall, how satisfied/u })
     .click();
   await expect(frame.getByRole("radio", { name: "Dissatisfied", exact: true })).toBeFocused();
   await frame.getByRole("radio", { name: "Very satisfied" }).check();
@@ -239,7 +239,7 @@ test("check your answers lists every kind of field, links an error to an answer 
   playground,
 }) => {
   await open("form");
-  await playground.set("example", /In stages/);
+  await playground.set("example", /In stages/u);
   await playground.set("layout", "Page");
   for (const name of ["checkAnswers", "history", "moreKinds"]) await playground.set(name, true);
   await frame.getByRole("radio", { name: "Satisfied", exact: true }).check();
@@ -305,7 +305,7 @@ test("a survey that starts on a step in a wrapper goes back to it from Check you
   playground,
 }) => {
   await open("form");
-  await playground.set("example", /In stages/);
+  await playground.set("example", /In stages/u);
   await playground.set("layout", "Page");
   for (const name of ["checkAnswers", "history", "moreKinds", "fromVisit"])
     await playground.set(name, true);
@@ -327,7 +327,7 @@ test("in a card, a step's chosen answer takes focus as it comes, such as a switc
   playground,
 }) => {
   await open("form");
-  await playground.set("example", /In stages/);
+  await playground.set("example", /In stages/u);
   await playground.set("moreKinds", true);
   await frame.getByRole("radio", { name: "Satisfied", exact: true }).check();
   await frame.getByRole("button", { name: "Submit and continue" }).click();
@@ -345,7 +345,7 @@ test("check your answers leaves out the answers of a step that applies no longer
   playground,
 }) => {
   await open("form");
-  await playground.set("example", /In stages/);
+  await playground.set("example", /In stages/u);
   await playground.set("layout", "Page");
   for (const name of ["checkAnswers", "moreKinds", "fromVisit"]) await playground.set(name, true);
   // The tablet step applies only to those who used a tablet.
@@ -361,7 +361,7 @@ test("check your answers leaves out the answers of a step that applies no longer
   const review = frame.locator(".x-govuk-ui-form-steps-summary");
   await expect(review.locator(".x-govuk-ui-summary-list-value")).toContainText(["A small one"]);
   // Once a phone is chosen, the step no longer applies, and its answer is left out.
-  await review.getByRole("button", { name: /Change your answer to What did you use\?/ }).click();
+  await review.getByRole("button", { name: /Change your answer to What did you use\?/u }).click();
   await frame.getByRole("button", { name: "Phone" }).click();
   await frame.getByRole("button", { name: "Continue" }).click();
   await expect(review.locator(".x-govuk-ui-summary-list-key")).not.toContainText([
@@ -449,7 +449,7 @@ test("an application in pages takes its Back link, buttons and answers where it 
   await expect(frame.getByText("Step 1 of 3")).toHaveCount(0);
   // Change asks the question again, then comes back.
   await frame
-    .getByRole("button", { name: /Change your answer to What is your email address/ })
+    .getByRole("button", { name: /Change your answer to What is your email address/u })
     .click();
   await expect(email).toBeFocused();
   await email.fill("jo@example.org");

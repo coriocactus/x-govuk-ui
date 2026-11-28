@@ -17,7 +17,8 @@ const packages = [
 
 // Node resolves a module's imports only with their extensions, and TypeScript emits them as they
 // were written, without. Bundlers accept either.
-const relative = /(from\s+|import\s*\(\s*)(["'])(\.{1,2}\/[^"']+?)\2/g;
+const relative =
+  /(?<lead>from\s+|import\s*\(\s*)(?<quote>["'])(?<specifier>\.{1,2}\/[^"']+?)\k<quote>/gu;
 
 for (const name of packages) {
   const root = `packages/${name}`;
@@ -35,7 +36,7 @@ for (const name of packages) {
     await Bun.write(
       file,
       code.replace(relative, (whole, lead: string, quote: string, specifier: string) =>
-        /\.(js|json|css)$/.test(specifier) ? whole : `${lead}${quote}${specifier}.js${quote}`,
+        /\.(?:js|json|css)$/u.test(specifier) ? whole : `${lead}${quote}${specifier}.js${quote}`,
       ),
     );
   }

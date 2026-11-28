@@ -134,7 +134,7 @@ test("conversation parts name each speaker, and the thinking status is plain for
     </Conversation>,
   );
   expect(message).toMatch(
-    /<div class="x-govuk-ui-conversation-message-row mine"[^>]*data-turn="1"|<div data-turn="1"[^>]*class="x-govuk-ui-conversation-message-row mine"/,
+    /<div class="x-govuk-ui-conversation-message-row mine"[^>]*data-turn="1"|<div data-turn="1"[^>]*class="x-govuk-ui-conversation-message-row mine"/u,
   );
   expect(message).toContain('<article class="x-govuk-ui-conversation-message"');
 });
@@ -167,7 +167,7 @@ test("the Editor's suggestions are composed from parts, and wait for a selection
     </Editor>,
   );
   // It is the Editor's field. The label names the document, and the instructions are there.
-  expect(html).toMatch(/<label[^>]*class="x-govuk-ui-label[^>]*>Summary<\/label>/);
+  expect(html).toMatch(/<label[^>]*class="x-govuk-ui-label[^>]*>Summary<\/label>/u);
   expect(html).toContain("Select text to show editing suggestions.");
   // The toolbar waits for a selection.
   expect(html).not.toContain('aria-label="Suggest an edit"');
@@ -218,7 +218,7 @@ test("message suggestions are a named list of outline buttons, which take a clas
     '<ul aria-label="Suggested questions" class="x-govuk-ui-message-suggestions mine">',
   );
   expect(html).toMatch(
-    /<li class="x-govuk-ui-message-suggestion"><button[^>]*x-govuk-ui-button--outline x-govuk-ui-button--small/,
+    /<li class="x-govuk-ui-message-suggestion"><button[^>]*x-govuk-ui-button--outline x-govuk-ui-button--small/u,
   );
   expect(html).toContain("x-govuk-ui-message-suggestion-button ask");
   expect(
@@ -238,9 +238,9 @@ test("a streaming message hides its content from screen readers and says a reply
       </ConversationMessage>
     </Conversation>,
   );
-  expect(html).toMatch(/<article [^>]*aria-busy="true"/);
+  expect(html).toMatch(/<article [^>]*aria-busy="true"/u);
   expect(html).toContain('role="status">Benefits assistant is writing a reply</span>');
-  expect(html).toMatch(/class="x-govuk-ui-conversation-content" aria-hidden="true"/);
+  expect(html).toMatch(/class="x-govuk-ui-conversation-content" aria-hidden="true"/u);
 });
 
 test("a conversation's messages are headed at the level it is given, and a quiet note is muted text", () => {
@@ -267,7 +267,7 @@ test("an empty conversation shows its start beside the log, not in it, with the 
       {[]}
     </Conversation>,
   );
-  expect(html).toMatch(/class="x-govuk-ui-conversation" data-empty="true" data-start="true"/);
+  expect(html).toMatch(/class="x-govuk-ui-conversation" data-empty="true" data-start="true"/u);
   const log = html.slice(
     html.indexOf('role="log"'),
     html.indexOf("x-govuk-ui-message-scroller-spacer"),

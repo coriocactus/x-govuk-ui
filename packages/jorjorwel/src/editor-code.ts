@@ -29,7 +29,7 @@ import { EscapingCodeNode } from "./editor-nodes";
 function $tokenNodes(code: string, language: string | null | undefined) {
   const nodes: LexicalNode[] = [];
   for (const [kind, text] of codeTokens(code, language)) {
-    for (const part of text.split(/(\n|\t)/)) {
+    for (const part of text.split(/(?<breakOrTab>\n|\t)/u)) {
       if (part === "\n") nodes.push($createLineBreakNode());
       else if (part === "\t") nodes.push($createTabNode());
       else if (part) nodes.push($createCodeHighlightNode(part, kind ?? undefined));

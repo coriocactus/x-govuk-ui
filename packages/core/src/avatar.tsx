@@ -23,7 +23,7 @@ export type AvatarProps = ComponentPropsWithRef<"span"> & {
 const tints = ["blue", "teal", "purple", "green", "magenta", "red"];
 const initialsOf = (name: string) =>
   name
-    .split(/\s+/)
+    .split(/\s+/u)
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase())
     .slice(0, 2)

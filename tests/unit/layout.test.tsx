@@ -76,7 +76,7 @@ test("accordion parts render headings, summaries and Show all on the server", ()
     </Accordion>,
   );
   for (const item of accordionItems) expect(html).toContain(item.title);
-  expect(html.match(/<h2 /g)).toHaveLength(2);
+  expect(html.match(/<h2 /gu)).toHaveLength(2);
   expect(html).toContain('class="x-govuk-ui-accordion-summary">About before</span>');
   expect(html).toContain('aria-expanded="false"');
   expect(html).toContain('aria-expanded="true"');
@@ -90,7 +90,7 @@ test("details, tabs and separator render their roles on the server", () => {
   expect(details).toContain('aria-expanded="false"');
   expect(details).toContain("Help with nationality");
   // Details are their parts, so details composed from them match, apart from Base UI's ids.
-  const ids = (html: string) => html.replace(/base-ui-[^"]*/g, "id");
+  const ids = (html: string) => html.replace(/base-ui-[^"]*/gu, "id");
   expect(ids(details)).toBe(
     ids(
       renderToStaticMarkup(
@@ -115,7 +115,7 @@ test("details, tabs and separator render their roles on the server", () => {
   );
   expect(tabs).toContain('role="tablist"');
   expect(tabs).toContain('aria-label="Cases closed"');
-  expect(tabs).toMatch(/aria-selected="true"[^>]*>(<span[^>]*>)+Past day</);
+  expect(tabs).toMatch(/aria-selected="true"[^>]*>(?:<span[^>]*>)+Past day</u);
   // The hidden bold copy that keeps each tab's width is left out of the tab's name.
   expect(tabs).toContain(
     '<span class="x-govuk-ui-tabs-label-room" aria-hidden="true">Past day</span>',
@@ -200,7 +200,7 @@ test("tiles render react-mosaic's board on the server, each tile a bar with its 
   // react-mosaic places each tile by percentages of the board from each edge.
   expect(html).toContain('style="top:0%;right:60%;bottom:0%;left:0%"');
   expect(html).toContain('data-tile-id="notes"');
-  expect(html).toMatch(/<h3 id="[^"]+" class="x-govuk-ui-tile-heading">Case<\/h3>/);
+  expect(html).toMatch(/<h3 id="[^"]+" class="x-govuk-ui-tile-heading">Case<\/h3>/u);
   expect(html).toContain('aria-label="Options for Case"');
   expect(html).toContain('aria-label="Maximise Case"');
   expect(html).toContain('aria-pressed="false"');
@@ -326,7 +326,7 @@ test("the dock lists the tiles not open, each a button that opens it, in a group
       <TilesDock />
     </Tiles>,
   );
-  expect(html).toMatch(/role="group" aria-labelledby="[^"]+" class="x-govuk-ui-tiles-dock"/);
+  expect(html).toMatch(/role="group" aria-labelledby="[^"]+" class="x-govuk-ui-tiles-dock"/u);
   expect(html).toContain(">Closed tiles</span>");
   expect(html).toContain('aria-label="Open Map of the river"');
   expect(html).not.toContain('aria-label="Open Case"');
@@ -372,7 +372,7 @@ test("react-mosaic renders the elements the Tiles' stylesheet reaches, so an upg
     <Tiles defaultValue={desk} renderTile={(id) => <Tile title={id}>{id}</Tile>} />,
   );
   expect(html).toMatch(
-    /<div class="x-govuk-ui-tiles-mosaic mosaic mosaic-drop-target"><div class="mosaic-root"><div class="mosaic-tile" style="top:[\d.]+%;right:[\d.]+%;bottom:[\d.]+%;left:[\d.]+%"><div class="mosaic-window mosaic-drop-target"><div class="mosaic-window-toolbar"><span><\/span><\/div><div class="mosaic-window-body"><div id="[^"]+" class="x-govuk-ui-tile"/,
+    /<div class="x-govuk-ui-tiles-mosaic mosaic mosaic-drop-target"><div class="mosaic-root"><div class="mosaic-tile" style="top:[\d.]+%;right:[\d.]+%;bottom:[\d.]+%;left:[\d.]+%"><div class="mosaic-window mosaic-drop-target"><div class="mosaic-window-toolbar"><span><\/span><\/div><div class="mosaic-window-body"><div id="[^"]+" class="x-govuk-ui-tile"/u,
   );
   expect(html).toContain(
     '<div class="drop-target-container"><div class="drop-target top"></div><div class="drop-target bottom"></div><div class="drop-target left"></div><div class="drop-target right"></div></div>',
@@ -494,10 +494,12 @@ test("a tile's id in the page keeps ids apart that differ only in their spaces a
       renderTile={(id) => <Tile title={id}>{id}</Tile>}
     />,
   );
-  const ids = [...html.matchAll(/id="([^"]+)" class="x-govuk-ui-tile"/g)].map(([, id]) => id);
+  const ids = [...html.matchAll(/id="(?<id>[^"]+)" class="x-govuk-ui-tile"/gu)].map(
+    ({ groups }) => groups!.id,
+  );
   expect(ids).toHaveLength(2);
   expect(new Set(ids).size).toBe(2);
-  expect(ids.every((id) => !/\s/.test(id ?? ""))).toBe(true);
+  expect(ids.every((id) => !/\s/u.test(id ?? ""))).toBe(true);
 });
 
 test("tiles take their words from a labels provider, and their own labels come first", () => {
@@ -540,7 +542,7 @@ test("a side panel is named, resizable and closable, and its trigger names the p
   expect(markup).toContain('class="x-govuk-ui-side-panel-layout body" data-open="true"');
   expect(markup).toContain('<div tabindex="-1" class="x-govuk-ui-side-panel-layout body"');
   // The width is the panel's own, so a drag restyles the panel, not the work beside it.
-  expect(markup).toMatch(/<aside [^>]*style="--x-govuk-ui-side-panel-width:320px"/);
+  expect(markup).toMatch(/<aside [^>]*style="--x-govuk-ui-side-panel-width:320px"/u);
   expect(markup).toContain('aria-label="Resize Case notes"');
   expect(markup).toContain(
     '<aside aria-label="Case notes" tabindex="-1" id="notes" class="x-govuk-ui-side-panel notes"',
@@ -563,6 +565,7 @@ test("a side panel is named, resizable and closable, and its trigger names the p
   expect(closed).not.toContain("data-open");
   expect(closed).toContain('inert=""');
   // The trigger is a button that names the panel it controls.
-  const id = closed.match(/<aside aria-label="Case notes" tabindex="-1" id="([^"]+)"/)?.[1];
+  const aside = /<aside aria-label="Case notes" tabindex="-1" id="(?<id>[^"]+)"/u.exec(closed);
+  const id = aside?.groups?.id;
   expect(closed).toContain(`<button type="button" aria-controls="${id}">Show notes</button>`);
 });

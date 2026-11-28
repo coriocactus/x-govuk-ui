@@ -81,7 +81,7 @@ export type ChartLabels = {
 
 /** A heading as it is set in a sentence, so "Month" becomes "month", but "NHS trust" stays. */
 const inSentence = (text: string) =>
-  /^[A-Z][a-z]/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
+  /^[A-Z][a-z]/u.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
 
 /** The charts' own words, in British English. */
 export const defaultChartLabels: ChartLabels = {

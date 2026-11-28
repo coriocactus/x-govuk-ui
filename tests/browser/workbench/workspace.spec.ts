@@ -12,7 +12,7 @@ test("the workspace opens on its overview, its sidebar leads to the parts, and t
   await expect(page).toHaveTitle("Overview · Fishing licences");
   const sidebar = page.locator(".x-govuk-ui-sidebar");
   // The parts still to come say so, and lead back.
-  await sidebar.getByRole("button", { name: /^Applications/ }).click();
+  await sidebar.getByRole("button", { name: /^Applications/u }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Applications" })).toBeVisible();
   await expect(page.getByText("Applications is still to come.")).toBeVisible();
   await page.getByRole("button", { name: "Back to the overview" }).click();
@@ -45,7 +45,7 @@ test("the workspace opens on its overview, its sidebar leads to the parts, and t
   const menu = page.locator(".workspace-user-menu");
   await expect(menu.getByText("Licensing team")).toBeVisible();
   // Their name heads the menu, as the label of the group of their items.
-  await expect(menu.getByRole("group", { name: /Andy Burnham/ })).toBeVisible();
+  await expect(menu.getByRole("group", { name: /Andy Burnham/u })).toBeVisible();
   await expect(menu.locator(".x-govuk-ui-menu-header")).toHaveCSS("padding-left", "10px");
   // It opens over their name, just above the row. Once it has grown in, it spans the footer from
   // the row to the sounds and the theme.
@@ -69,7 +69,7 @@ test("the workspace opens on its overview, its sidebar leads to the parts, and t
   await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
   await page.getByRole("button", { name: "Andy Burnham" }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/$/u);
 });
 
 test("the overview is tiles: the table fills its tile and scrolls in it, the chart follows its tile, and the tiles move, close and come back as left", async ({
@@ -109,7 +109,7 @@ test("the overview is tiles: the table fills its tile and scrolls in it, the cha
   // browser's own. While it scrolls, it is a Tab stop named by the tile's heading, and the keys
   // take it to the last row.
   const applications = page.getByRole("region", { name: "Applications 8", exact: true });
-  await expect(applications).toHaveClass(/x-govuk-ui-scroll-area-viewport/);
+  await expect(applications).toHaveClass(/x-govuk-ui-scroll-area-viewport/u);
   expect(
     await applications.evaluate(
       (element: HTMLElement) => element.offsetWidth - element.clientWidth,
@@ -131,7 +131,7 @@ test("the overview is tiles: the table fills its tile and scrolls in it, the cha
   await page.keyboard.press("Shift+ArrowDown");
   await expect.poll(async () => (await plot.boundingBox())!.height).toBeGreaterThan(before + 10);
   // A band of applications folds its rows away.
-  const band = page.getByRole("button", { name: /Needs a decision/ });
+  const band = page.getByRole("button", { name: /Needs a decision/u });
   await expect(band).toHaveAttribute("aria-expanded", "true");
   await band.click();
   await expect(band).toHaveAttribute("aria-expanded", "false");
@@ -139,9 +139,9 @@ test("the overview is tiles: the table fills its tile and scrolls in it, the cha
   await band.click();
   await expect(page.getByText("Theresa May: check a date of birth")).toBeVisible();
   // The chart's figures are there as a table.
-  await expect(page.getByRole("img", { name: /Licences for 1 day and 8 days/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Licences for 1 day and 8 days/u })).toBeVisible();
   await page.getByText("Show the figures as a table").click();
-  await expect(page.getByRole("row", { name: /w\/c 29 Sep/ })).toContainText("460");
+  await expect(page.getByRole("row", { name: /w\/c 29 Sep/u })).toContainText("460");
   // The recent activity moves beside the applications from its menu, and stays there in this
   // browser.
   await page.getByRole("button", { name: "Options for Recent activity" }).click();
@@ -217,7 +217,7 @@ test("Piscine Assist copies, resizes, answers, floats its message box, closes wi
   await assist.getByRole("button", { name: "Which concessions need proof?" }).click();
   await expect(assist.getByRole("button", { name: "Stop the reply" })).toBeVisible();
   // Streaming text is in the page twice, whole for screen readers, and word by word.
-  await expect(assist.getByText(/Blue Badge/).first()).toBeVisible({ timeout: 10000 });
+  await expect(assist.getByText(/Blue Badge/u).first()).toBeVisible({ timeout: 10000 });
   await expect(assist.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 10000 });
   await expect(assist.getByRole("button", { name: "Which concessions need proof?" })).toHaveCount(
     0,
@@ -225,7 +225,9 @@ test("Piscine Assist copies, resizes, answers, floats its message box, closes wi
   // Anything else typed gets the demonstration's reply.
   await assist.getByRole("textbox", { name: "Message Piscine Assist" }).fill("Is there a quota?");
   await page.keyboard.press("Enter");
-  await expect(assist.getByText(/This is a demonstration/).first()).toBeVisible({ timeout: 10000 });
+  await expect(assist.getByText(/This is a demonstration/u).first()).toBeVisible({
+    timeout: 10000,
+  });
   // The message box floats over the log, with no band of its own, and the log's end stops above
   // it.
   await expect(assist.locator(".x-govuk-ui-message-scroller-footer")).toHaveCSS(
@@ -254,7 +256,7 @@ test("Piscine Assist copies, resizes, answers, floats its message box, closes wi
   // The fish brings it back with its conversation, gives its message box focus, and disappears.
   await fish.click();
   await expect(assist.getByRole("textbox", { name: "Message Piscine Assist" })).toBeFocused();
-  await expect(assist.getByText(/This is a demonstration/).first()).toBeInViewport();
+  await expect(assist.getByText(/This is a demonstration/u).first()).toBeInViewport();
   await expect(fish).toHaveCount(0);
   // Closed, it stays closed in this browser.
   await assist.getByRole("button", { name: "Close Piscine Assist" }).click();
@@ -272,7 +274,7 @@ test("Piscine Assist composes views of the work from the library's parts, in til
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto("/workspace");
   const assist = page.getByRole("complementary", { name: "Piscine Assist" });
-  const overview = page.getByRole("region", { name: /^Applications \d/ });
+  const overview = page.getByRole("region", { name: /^Applications \d/u });
   // A tile, by the heading in its bar.
   const tile = (title: string) =>
     page
@@ -283,7 +285,7 @@ test("Piscine Assist composes views of the work from the library's parts, in til
     return (await (rules ? builder.withRules(rules) : builder.withTags(wcag)).analyze()).violations;
   };
   const count = page.locator(".workspace-applications-count");
-  const badge = page.locator(".x-govuk-ui-sidebar").getByRole("button", { name: /^Applications/ });
+  const badge = page.locator(".x-govuk-ui-sidebar").getByRole("button", { name: /^Applications/u });
   await expect(count).toHaveText("8");
   await expect(badge).toContainText("8");
   // Asked for an application, it opens a tile and writes the view's JSX into it.
@@ -335,18 +337,18 @@ test("Piscine Assist composes views of the work from the library's parts, in til
   await send.click();
   await expect(refund.locator(".x-govuk-ui-error-summary")).toBeFocused();
   await expect(refund.getByRole("link", { name: "Select the payment to refund" })).toBeVisible();
-  await refund.getByRole("radio", { name: /10:04am/ }).check();
+  await refund.getByRole("radio", { name: /10:04am/u }).check();
   // Fixing the answer folds the summary away, which moves the button up. The fold starts two or
   // three frames after the answer changes. A press sent in those frames lands where the button
   // was. Once the summary has gone, Playwright sees the button move and waits for it to rest.
   await expect(refund.locator(".x-govuk-ui-error-summary")).toHaveCount(0);
   await send.click();
   await expect(refund.locator(".x-govuk-ui-notification-banner")).toBeFocused();
-  await expect(refund.getByText(/£24.50 is on its way to the card ending 4421/)).toBeVisible();
+  await expect(refund.getByText(/£24.50 is on its way to the card ending 4421/u)).toBeVisible();
   await expect(overview.getByText("Gordon Brown: refund sent")).toBeVisible();
   // The views, their banners and the replies that name their parts pass axe. The last view's
   // colours pass in the dark theme too, as the licences' do on a phone.
-  await expect(assist.getByText(/^Composed from Button, Form/)).toBeVisible({ timeout: 10000 });
+  await expect(assist.getByText(/^Composed from Button, Form/u)).toBeVisible({ timeout: 10000 });
   expect(await violations()).toEqual([]);
   await page.getByRole("button", { name: "Andy Burnham" }).click();
   await page.getByRole("menuitem", { name: "Switch to dark theme" }).click();
@@ -365,7 +367,7 @@ test("on a phone, a view Piscine Assist composes opens beneath the tiles, across
   await page.getByRole("button", { name: "Show Piscine Assist" }).click();
   const sheet = page.getByRole("dialog", { name: "Piscine Assist" });
   await sheet.getByRole("button", { name: "How are 12-month licences selling?" }).click();
-  await expect(sheet.getByText(/^Composed from Chart, Stack, Stat and Stats/)).toBeVisible({
+  await expect(sheet.getByText(/^Composed from Chart, Stack, Stat and Stats/u)).toBeVisible({
     timeout: 10000,
   });
   await page.keyboard.press("Escape");
@@ -447,12 +449,12 @@ test("the sidebar's parts can be pinned and hidden, from their menus or the comm
   const moved = (await badge.boundingBox())!;
   expect(moved.x + moved.width).toBeLessThanOrEqual(dots.x + 1);
   // Each part's dots open its menu, to pin it to the top.
-  await sidebar.getByRole("button", { name: /^Sales/ }).hover();
+  await sidebar.getByRole("button", { name: /^Sales/u }).hover();
   await sidebar.getByRole("button", { name: "Options for Sales" }).click();
   await page.getByRole("menuitem", { name: "Pin to the top" }).click();
   const pinned = sidebar.locator(".x-govuk-ui-sidebar-group").first();
   await expect(pinned).toContainText("Pinned");
-  await expect(pinned.getByRole("button", { name: /^Sales/ })).toBeVisible();
+  await expect(pinned.getByRole("button", { name: /^Sales/u })).toBeVisible();
   // Command-K finds Customise the sidebar, a sheet of switches for every part.
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox").fill("customise");
@@ -464,7 +466,7 @@ test("the sidebar's parts can be pinned and hidden, from their menus or the comm
   // it has closed.
   await sheet.getByRole("button", { name: "Done" }).click();
   await expect(sheet).toBeHidden();
-  await expect(sidebar.getByRole("button", { name: /^Activity/ })).toHaveCount(0);
+  await expect(sidebar.getByRole("button", { name: /^Activity/u })).toHaveCount(0);
   // The command menu collapses the sidebar too.
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox").fill("collapse");
@@ -472,7 +474,7 @@ test("the sidebar's parts can be pinned and hidden, from their menus or the comm
   await expect(sidebar).toHaveAttribute("data-state", "collapsed");
   // The arrangement is kept in this browser, and Reset puts it back.
   await page.reload();
-  await expect(sidebar.getByRole("button", { name: /^Activity/ })).toHaveCount(0);
+  await expect(sidebar.getByRole("button", { name: /^Activity/u })).toHaveCount(0);
   await page.getByRole("button", { name: "Expand sidebar" }).click();
   await expect(sidebar.locator(".x-govuk-ui-sidebar-group").first()).toContainText("Pinned");
   await page.keyboard.press("ControlOrMeta+k");
@@ -481,7 +483,7 @@ test("the sidebar's parts can be pinned and hidden, from their menus or the comm
   await sheet.getByRole("button", { name: "Reset to the original" }).click();
   await sheet.getByRole("button", { name: "Done" }).click();
   await expect(sheet).toBeHidden();
-  await expect(sidebar.getByRole("button", { name: /^Activity/ })).toBeVisible();
+  await expect(sidebar.getByRole("button", { name: /^Activity/u })).toBeVisible();
   await expect(sidebar.getByText("Pinned", { exact: true })).toHaveCount(0);
 });
 

@@ -76,7 +76,7 @@ test("details open and close from their summary, and keep their text in the page
   await open("details");
   const summary = frame.getByRole("button", { name: "Help with nationality" });
   const panel = frame.locator(".x-govuk-ui-details-panel");
-  const text = frame.getByText(/We need to know your nationality/);
+  const text = frame.getByText(/We need to know your nationality/u);
   await expect(summary).toHaveAttribute("aria-expanded", "false");
   // Closed, the text stays in the page, hidden until found, so find in page can reach it. Whether
   // Playwright counts such text as visible differs by engine, so the panel's own state is checked.
@@ -212,7 +212,7 @@ test("tiles resize from their dividers, move by a drag or their menus, split, ma
   await page.getByRole("menuitem", { name: "Close" }).click();
   await expect(tile("note-2")).toHaveCount(0);
   await expect(live).toHaveText("Note 2 closed");
-  await expect(page.locator(":focus")).toHaveAccessibleName(/^Options for /);
+  await expect(page.locator(":focus")).toHaveAccessibleName(/^Options for /u);
   // What was closed waits in the dock, and a press there opens it again.
   await frame.getByRole("button", { name: "Close History" }).click();
   await frame.getByRole("button", { name: "Open History" }).click();
@@ -309,11 +309,11 @@ test("a tile dropped on the dock closes, one dragged from it opens where it land
   await page.mouse.move(handle.x + 40, handle.y + handle.height / 2);
   await page.mouse.down();
   await page.mouse.move(handle.x + 60, handle.y + 30, { steps: 3 });
-  await expect(mosaic).toHaveClass(/-dragging/);
+  await expect(mosaic).toHaveClass(/-dragging/u);
   const away = (await page.locator("#playground").boundingBox())!;
   await page.mouse.move(away.x + away.width / 2, away.y + 40, { steps: 6 });
   await page.mouse.up();
-  await expect(mosaic).not.toHaveClass(/-dragging/);
+  await expect(mosaic).not.toHaveClass(/-dragging/u);
   // Hidden as the drag began, it eases back to its own box, and so does its neighbour.
   const shape = ({ x, y, width, height }: typeof was) =>
     [x, y, width, height].map(Math.round).join();
@@ -341,7 +341,7 @@ test("a tile dropped on the dock closes, one dragged from it opens where it land
       const history = await box("history");
       return { x: history.x + 20, y: history.y + history.height / 2 };
     },
-    async () => /drop-target-hover/.test((await band.getAttribute("class")) ?? ""),
+    async () => /drop-target-hover/u.test((await band.getAttribute("class")) ?? ""),
   );
   await expect(live).toHaveText("Evidence opened");
   await expect

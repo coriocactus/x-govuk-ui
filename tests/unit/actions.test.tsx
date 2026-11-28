@@ -51,7 +51,7 @@ test("pending buttons preserve their name and prevent repeated activation", () =
       Start now
     </Button>,
   );
-  expect(start).toMatch(/^<a href="\/start" class="x-govuk-ui-button x-govuk-ui-button--primary"/);
+  expect(start).toMatch(/^<a href="\/start" class="x-govuk-ui-button x-govuk-ui-button--primary"/u);
   expect(start).not.toContain("type=");
   // A link cannot be disabled, so a disabled Button rendered as one is marked so, and does nothing.
   let followed = 0;
@@ -102,7 +102,7 @@ test("link parts render a router's link in place of their anchor", () => {
   const pages = renderToStaticMarkup(
     <Pagination page={2} pageCount={3} href={(page) => `?page=${page}`} render={router} />,
   );
-  expect(pages.match(/data-router=""/g)?.length).toBe(5);
+  expect(pages.match(/data-router=""/gu)?.length).toBe(5);
   expect(pages).toContain('href="?page=3"');
 });
 
@@ -116,11 +116,11 @@ test("a split button is a named group of a button and a chevron named for its me
     </SplitButton>,
   );
   expect(markup).toMatch(
-    /^<div role="group" aria-label="Save the view" class="x-govuk-ui-split-button save">/,
+    /^<div role="group" aria-label="Save the view" class="x-govuk-ui-split-button save">/u,
   );
   // The chevron matches the button's primary look, and says what its menu holds.
   expect(markup).toMatch(
-    /aria-label="More ways to save"[^>]*class="[^"]*x-govuk-ui-split-button-trigger/,
+    /aria-label="More ways to save"[^>]*class="[^"]*x-govuk-ui-split-button-trigger/u,
   );
   expect(markup).not.toContain("x-govuk-ui-button--secondary");
 });

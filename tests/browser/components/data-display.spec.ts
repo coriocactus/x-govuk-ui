@@ -177,11 +177,11 @@ test("a grouped table folds its bands, and gives way step by step as it narrows"
   const placed = await headings();
   expect(placed.length).toBeGreaterThan(1);
   // To do starts folded, and a band folds its rows away.
-  await expect(frame.getByRole("button", { name: /To do/ })).toHaveAttribute(
+  await expect(frame.getByRole("button", { name: /To do/u })).toHaveAttribute(
     "aria-expanded",
     "false",
   );
-  const band = frame.getByRole("button", { name: /In review/ });
+  const band = frame.getByRole("button", { name: /In review/u });
   await band.click();
   await expect(band).toHaveAttribute("aria-expanded", "false");
   await expect(frame.getByText("Show the licence price before payment")).toBeHidden();
@@ -189,7 +189,7 @@ test("a grouped table folds its bands, and gives way step by step as it narrows"
   await expect(frame.getByText("Show the licence price before payment")).toBeVisible();
   // Narrowed with every band folded, then widened, a band opens with its columns lined up again.
   const narrow = frame.getByRole("separator", { name: "Width of the table" });
-  const bands = [/In review/, /In progress/, /To do/].map((name) =>
+  const bands = [/In review/u, /In progress/u, /To do/u].map((name) =>
     frame.getByRole("button", { name }),
   );
   await narrow.focus();
@@ -410,7 +410,7 @@ test("a timeline highlights a run of events, loads earlier ones beneath and take
         const event = item.querySelector(".x-govuk-ui-timeline-event");
         const dashes = event && getComputedStyle(event, "::before");
         // Without dashes, the event's `::before` has no content. Engines write that as none or normal.
-        const drawn = dashes && !/^(none|normal)$/.test(dashes.content);
+        const drawn = dashes && !/^(?:none|normal)$/u.test(dashes.content);
         const length = drawn ? Number.parseFloat(dashes.height) : 0;
         return {
           highlighted: item.hasAttribute("data-highlighted"),
@@ -524,7 +524,7 @@ test("a relative time writes the time from now and keeps itself up to date", asy
   await open("relative-time");
   const times = frame.locator("time");
   await expect(times).toHaveText(["3 hours ago", "1 week ago", "in 5 days"]);
-  await expect(times.first()).toHaveAttribute("title", / at \d/);
+  await expect(times.first()).toHaveAttribute("title", / at \d/u);
   // An hour on, the clock has ticked, and the first time has moved on with it.
   await page.clock.runFor("01:00:00");
   await expect(times.first()).toHaveText("4 hours ago");
@@ -543,7 +543,7 @@ test("chips link to their pages, named once, and the count of the rest is not a 
   await expect(company).toHaveAttribute("href", "#tamar-valley-foundry");
   const contacts = frame.getByRole("list", { name: "Contacts at Tamar Valley Foundry" });
   await expect(contacts.getByRole("listitem")).toHaveCount(4);
-  await expect(contacts.getByRole("listitem").last()).toHaveText(/^\+2\s*and 2 more$/);
+  await expect(contacts.getByRole("listitem").last()).toHaveText(/^\+2\s*and 2 more$/u);
   // Tab goes from the company through each contact, and past the count, which is not a link.
   await company.focus();
   await expect(company).toHaveCSS("outline-style", "solid");
@@ -584,7 +584,7 @@ test("a selection bar floats over a table's rows, which make room for it, and gi
   const fifth = frame.getByRole("checkbox", { name: "Select RF-2045" });
   const clear = async (row: string) => {
     const [rowBox, above] = await Promise.all([
-      frame.getByRole("row", { name: new RegExp(row) }).boundingBox(),
+      frame.getByRole("row", { name: new RegExp(row, "u") }).boundingBox(),
       bar.boundingBox(),
     ]);
     return rowBox!.y + rowBox!.height <= above!.y;
@@ -606,7 +606,7 @@ test("a selection bar floats over a table's rows, which make room for it, and gi
   await page.keyboard.press("Enter");
   await expect(bar).toBeHidden();
   await expect(fifth).toBeFocused();
-  await expect(frame.getByRole("row", { name: /RF-2045/ })).toContainText("Approved");
+  await expect(frame.getByRole("row", { name: /RF-2045/u })).toContainText("Approved");
   expect(await table.boundingBox()).toEqual(box);
   await expect(table.locator(".x-govuk-ui-data-table-room")).toHaveCount(0);
   // The × clears it too.
@@ -626,7 +626,7 @@ test("a selection bar floats over a table's rows, which make room for it, and gi
   await expect(page.getByRole("menuitem", { name: "Ask for evidence" })).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(bar).toBeHidden();
-  await expect(frame.getByRole("row", { name: /RF-2045/ })).toContainText("Evidence asked for");
+  await expect(frame.getByRole("row", { name: /RF-2045/u })).toContainText("Evidence asked for");
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(fifth).toBeFocused();
 });
@@ -637,8 +637,8 @@ test("a board's card moves up, down or to another stage from its menu, keeps foc
   open,
 }) => {
   await open("board");
-  const meeting = frame.getByRole("group", { name: /^Meeting held/ });
-  const agreement = frame.getByRole("group", { name: /^Agreement drafted/ });
+  const meeting = frame.getByRole("group", { name: /^Meeting held/u });
+  const agreement = frame.getByRole("group", { name: /^Agreement drafted/u });
   await expect(meeting.getByRole("listitem")).toHaveCount(2);
   // From the keyboard, the card's menu moves it down its stage, as the first, or to another.
   const menu = meeting.getByRole("button", { name: "Move Tamar Valley Foundry" });
@@ -696,9 +696,9 @@ test("a board fills the preview, and its cards drag between others, in a stage o
   await open("board");
   const board = frame.locator(".x-govuk-ui-board");
   const viewport = frame.locator(".x-govuk-ui-board-scroll > .x-govuk-ui-scroll-area-viewport");
-  const introduced = frame.getByRole("group", { name: /^Introduced/ });
-  const meeting = frame.getByRole("group", { name: /^Meeting held/ });
-  const checks = frame.getByRole("group", { name: /^Checks done/ });
+  const introduced = frame.getByRole("group", { name: /^Introduced/u });
+  const meeting = frame.getByRole("group", { name: /^Meeting held/u });
+  const checks = frame.getByRole("group", { name: /^Checks done/u });
   // Given the preview's height, the stages reach the board's foot, whatever their cards.
   const foot = async (locator: typeof board) =>
     locator.evaluate((element) => Math.round(element.getBoundingClientRect().bottom));
@@ -818,7 +818,7 @@ test("a board fills the preview, and its cards drag between others, in a stage o
       ),
     )
     .toBe(true);
-  const live = frame.getByRole("group", { name: /^Live/ });
+  const live = frame.getByRole("group", { name: /^Live/u });
   await expect(live).toHaveAttribute("data-over", "");
   await page.mouse.up();
   await expect(live).toContainText("Solway Wind Services");

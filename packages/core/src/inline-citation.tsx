@@ -50,7 +50,7 @@ export type InlineCitationProps = ComponentPropsWithRef<"button"> & {
 
 const hostOf = (url: string) => {
   try {
-    return new URL(url).hostname.replace(/^www\./, "");
+    return new URL(url).hostname.replace(/^www\./u, "");
   } catch {
     return url;
   }

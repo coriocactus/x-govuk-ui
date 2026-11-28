@@ -19,13 +19,13 @@ export function parse(text: string): Entries[] {
   const versions: Entries[] = [];
   let section = "";
   for (const line of text.split("\n")) {
-    const version = line.match(/^## (.+)$/);
-    const heading = line.match(/^### (.+)$/);
+    const version = /^## (?<heading>.+)$/u.exec(line);
+    const heading = /^### (?<section>.+)$/u.exec(line);
     if (version) {
-      versions.push({ heading: version[1] ?? "", sections: new Map() });
+      versions.push({ heading: version.groups!.heading ?? "", sections: new Map() });
       section = "";
     } else if (heading && versions.length) {
-      section = heading[1] ?? "";
+      section = heading.groups!.section ?? "";
       versions.at(-1)?.sections.set(section, "");
     } else if (section && versions.length) {
       const sections = versions.at(-1)?.sections;
@@ -55,7 +55,7 @@ export function stamp(text: string, version: string, date: string) {
   const body = text.slice(start + "## [Unreleased]".length, end).trim();
   const entries = body || "No changes of its own.";
   return `${text.slice(0, start)}## [Unreleased]\n\n## [${version}] - ${date}\n\n${entries}\n\n${text.slice(end)}`.replace(
-    /\n{3,}/g,
+    /\n{3,}/gu,
     "\n\n",
   );
 }

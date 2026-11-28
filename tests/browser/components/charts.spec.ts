@@ -7,13 +7,15 @@ test("a chart shows its figures under the pointer, and as a table", async ({
   playground,
 }) => {
   await open("chart");
-  await expect(frame.getByRole("img", { name: /Sales of 1-day and 8-day licences/ })).toBeVisible();
+  await expect(
+    frame.getByRole("img", { name: /Sales of 1-day and 8-day licences/u }),
+  ).toBeVisible();
   // Moving over the plot shows each figure in a card.
   const plot = (await frame.locator(".x-govuk-ui-chart-plot").boundingBox())!;
   await page.mouse.move(plot.x + plot.width * 0.6, plot.y + plot.height / 2);
   await expect(frame.locator(".x-govuk-ui-chart-tooltip")).toBeVisible();
   await frame.getByText("Show the figures as a table").click();
-  await expect(frame.getByRole("row", { name: /^Aug/ })).toContainText("41k");
+  await expect(frame.getByRole("row", { name: /^Aug/u })).toContainText("41k");
   // Named on the plot, each line ends in its name, and the key is removed.
   await playground.set("direct", true);
   await expect(frame.locator(".x-govuk-ui-chart-line-label")).toHaveText([
@@ -47,11 +49,11 @@ test("a chart set out from its parts keeps their order and its name, and Rechart
   const chart = frame.locator(".x-govuk-ui-chart");
   await expect(chart).toHaveAccessibleName("Short licences peak in summer, yearly ones in spring");
   await expect(chart.locator("> *")).toHaveClass([
-    /x-govuk-ui-figure-caption/,
-    /x-govuk-ui-chart-drawing/,
-    /x-govuk-ui-chart-key/,
-    /x-govuk-ui-figure-source/,
-    /x-govuk-ui-figure-data/,
+    /x-govuk-ui-figure-caption/u,
+    /x-govuk-ui-chart-drawing/u,
+    /x-govuk-ui-chart-key/u,
+    /x-govuk-ui-figure-source/u,
+    /x-govuk-ui-figure-data/u,
   ]);
   // The stylesheets and the labels' spreading read Recharts' own classes, which a new version of
   // it could rename.
@@ -126,7 +128,7 @@ test("each kind of chart draws its own marks, and keeps its figures in a table",
   await expect(frame.locator(".x-govuk-ui-chart-candle[data-rose]")).toHaveCount(4);
   // A heat map is a table, with no picture and no second table.
   await playground.set("type", "Heat map");
-  await expect(frame.getByRole("row", { name: /^Friday/ })).toContainText("12.8k");
+  await expect(frame.getByRole("row", { name: /^Friday/u })).toContainText("12.8k");
   await expect(frame.getByRole("img")).toHaveCount(0);
   await expect(frame.getByText("Show the figures as a table")).toHaveCount(0);
   // A funnel names each step with its share of the first, and a donut has the whole in its middle.
@@ -150,9 +152,9 @@ test("a projection is a dashed line with a band, and a focus greys the rest", as
   await expect(frame.locator(".x-govuk-ui-chart-range path").first()).toBeVisible();
   await expect(frame.locator(".recharts-line-curve[stroke-dasharray]")).toHaveCount(1);
   await frame.getByText("Show the figures as a table").click();
-  await expect(frame.getByRole("row", { name: /^Dec/ })).toContainText("16k (7k to 25k)");
+  await expect(frame.getByRole("row", { name: /^Dec/u })).toContainText("16k (7k to 25k)");
   // The months to come have no actual figure, which the table says.
-  await expect(frame.getByRole("row", { name: /^Dec/ })).toContainText("No figure");
+  await expect(frame.getByRole("row", { name: /^Dec/u })).toContainText("No figure");
   await playground.set("projection", false);
   await playground.set("focus", true);
   await expect(frame.locator(".recharts-line-curve").last()).toHaveAttribute(
@@ -212,7 +214,7 @@ test("a calendar heat map shows a day's date and figure under the pointer", asyn
   );
   await expect(label).toHaveText("Sunday 17 August 2025");
   await frame.getByText("Show the figures as a table").click();
-  await expect(frame.getByRole("row", { name: /^22 December 2025/ })).toContainText("No figure");
+  await expect(frame.getByRole("row", { name: /^22 December 2025/u })).toContainText("No figure");
 });
 
 test("a treemap names the parts that have room, and shows each part's path under the pointer", async ({
@@ -260,7 +262,7 @@ test("a gauge is a meter that moves as its figure changes", async ({ frame, open
   await expect(meter).toHaveAttribute("aria-valuenow", "83");
   await expect(meter).toHaveAttribute(
     "aria-valuetext",
-    /^83%, from 0% to 100%, against a target of 90%$/,
+    /^83%, from 0% to 100%, against a target of 90%$/u,
   );
 });
 
@@ -294,7 +296,7 @@ test("a brush shows part of a long chart, a category at a time from the keyboard
       .first(),
   ).toHaveText("Mar");
   await frame.getByText("Show the figures as a table").click();
-  await expect(frame.getByRole("row", { name: /^Jan/ })).toBeVisible();
+  await expect(frame.getByRole("row", { name: /^Jan/u })).toBeVisible();
   // The first handle stops a month short of the last.
   for (let step = 0; step < 12; step++) await page.keyboard.press("ArrowLeft");
   await first.focus();
@@ -352,6 +354,6 @@ test("a choropleth map shows an area's figure under the pointer, and hatches one
   await frame.locator('[data-code="E12000007"]').hover();
   await expect(label).toHaveText("London");
   await playground.set("missing", true);
-  await expect(frame.locator('[data-code="E12000007"]')).toHaveAttribute("fill", /^url\(#/);
+  await expect(frame.locator('[data-code="E12000007"]')).toHaveAttribute("fill", /^url\(#/u);
   await expect(frame.locator(".x-govuk-ui-chart-key")).toContainText("No figure");
 });

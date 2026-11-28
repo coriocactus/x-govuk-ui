@@ -18,7 +18,7 @@ export const PEERS = ["@base-ui/react", "motion"];
  * Undefined for a range of another form, which the unit tests refuse.
  */
 export function floorOf(range: string) {
-  return range.match(/^(?:~|\^|>=)(\d+\.\d+\.\d+)(?:\s|$)/)?.[1];
+  return /^(?:~|\^|>=)(?<version>\d+\.\d+\.\d+)(?:\s|$)/u.exec(range)?.groups?.version;
 }
 
 /** The newest version npm has within a range, or undefined. */

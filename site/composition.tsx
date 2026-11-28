@@ -90,10 +90,14 @@ export function prefetch(name: string) {
 
 /** The parts a composition imports from the library and its extensions, in order. */
 export const partsOf = (source: string) =>
-  [...source.matchAll(/import\s*\{([^}]*)\}\s*from\s*"(?:x-govuk-ui|@x-govuk-ui\/[a-z]+)"/g)]
-    .flatMap(([, names]) => (names ?? "").split(","))
+  [
+    ...source.matchAll(
+      /import\s*\{(?<names>[^}]*)\}\s*from\s*"(?:x-govuk-ui|@x-govuk-ui\/[a-z]+)"/gu,
+    ),
+  ]
+    .flatMap(({ groups }) => (groups!.names ?? "").split(","))
     .map((name) => name.trim())
-    .filter((name) => /^[A-Z]\w*$/.test(name))
+    .filter((name) => /^[A-Z]\w*$/u.test(name))
     .sort();
 
 /** Shows what is in it, or what it is given for an error from what is in it. */

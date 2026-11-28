@@ -66,7 +66,7 @@ function birthError(data: FormData) {
 
 // Every answer is checked when the form is sent, as GOV.UK recommends.
 const validate = (data: FormData): FormErrors => ({
-  email: /^\S+@\S+\.\S+$/.test(answer(data, "email"))
+  email: /^\S+@\S+\.\S+$/u.test(answer(data, "email"))
     ? undefined
     : "Enter an email address in the correct format, like name@example.com",
   birth: birthError(data),
@@ -303,7 +303,7 @@ function Application() {
         </FormStep>
         <FormStep
           validate={(data): FormErrors => ({
-            email: /^\S+@\S+\.\S+$/.test(answer(data, "email"))
+            email: /^\S+@\S+\.\S+$/u.test(answer(data, "email"))
               ? undefined
               : "Enter an email address in the correct format, like name@example.com",
           })}

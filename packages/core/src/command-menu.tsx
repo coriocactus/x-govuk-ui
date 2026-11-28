@@ -82,7 +82,7 @@ function useMenu(part: string) {
  * command's name, description or keywords.
  */
 export function matchesCommand(search: string, command: CommandMenuCommand) {
-  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = search.toLowerCase().split(/\s+/u).filter(Boolean);
   const haystack = [command.name, command.description, ...command.keywords].join(" ").toLowerCase();
   return words.every((word) => haystack.includes(word));
 }
@@ -559,7 +559,7 @@ export function CommandMenuContent({
             ref={input}
             className="x-govuk-ui-command-menu-input"
             placeholder={current?.placeholder ?? placeholder}
-            aria-label={(current?.placeholder ?? placeholder).replace(/…$/, "")}
+            aria-label={(current?.placeholder ?? placeholder).replace(/…$/u, "")}
             onKeyDown={(event) => {
               if (event.key === "Backspace" && !query && stack.length) {
                 event.preventDefault();

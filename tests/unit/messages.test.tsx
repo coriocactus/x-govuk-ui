@@ -47,7 +47,7 @@ test("rich text draws the Editor's HTML on the server, with only what a document
       }
     />,
   );
-  expect(hostile).not.toMatch(/onclick|onerror|script|iframe|javascript|position/);
+  expect(hostile).not.toMatch(/onclick|onerror|script|iframe|javascript|position/u);
   expect(hostile).toContain("<a>link</a>");
   expect(hostile).toContain('<mark style="color:#ca3535">red</mark>');
   // An address is read as the browser reads it, which drops tabs and line breaks anywhere and
@@ -66,7 +66,7 @@ test("rich text draws the Editor's HTML on the server, with only what a document
       .join(""),
   );
   const kept = JSON.stringify(tree);
-  expect(kept).not.toMatch(/"(href|src|poster)"/);
+  expect(kept).not.toMatch(/"(?:href|src|poster)"/u);
   expect(safeAddress("https://www.gov.uk/x")).toBe("https://www.gov.uk/x");
   expect(safeAddress("/relative#part")).toBe("/relative#part");
   expect(safeAddress("data:image/svg+xml,<svg/>", { allow: "image" })).toBeNull();
@@ -103,7 +103,7 @@ test("status components carry their roles and are quiet where they should be", (
   expect(spinner).toContain("Loading results");
   expect(renderToStaticMarkup(<Spinner />)).not.toContain("role=");
   expect(
-    renderToStaticMarkup(<Skeleton lines={3} />).match(/x-govuk-ui-skeleton-line/g),
+    renderToStaticMarkup(<Skeleton lines={3} />).match(/x-govuk-ui-skeleton-line/gu),
   ).toHaveLength(3);
   expect(renderToStaticMarkup(<Skeleton />)).toContain('aria-hidden="true"');
   const progress = renderToStaticMarkup(<Progress label="Uploading" value={100} />);
@@ -123,7 +123,7 @@ test("status components carry their roles and are quiet where they should be", (
       <NotificationBanner id="notice" title="Deadline" titleLevel={3}>
         Seven days left
       </NotificationBanner>,
-    ).replace(/_R_[^"]*_/g, "title"),
+    ).replace(/_R_[^"]*_/gu, "title"),
   ).toBe(
     renderToStaticMarkup(
       <NotificationBannerRoot id="notice" titleId="title">
@@ -174,7 +174,7 @@ test("rich text draws chosen elements with parts, and moves its headings down th
   // A reply's top heading sits under the page's.
   expect(html).toContain("<h2>Your licence</h2>");
   // The link is the library's Link, and the code block a part given its code and its language.
-  expect(html).toMatch(/<a [^>]*href="https:\/\/www.gov.uk\/"[^>]*class="x-govuk-ui-link"/);
+  expect(html).toMatch(/<a [^>]*href="https:\/\/www.gov.uk\/"[^>]*class="x-govuk-ui-link"/u);
   expect(html).toContain('<output data-language="ts">const fee = 0;</output>');
   // A column Markdown aligns to the right keeps its alignment.
   expect(html).toContain('<td style="text-align:right">£0</td>');

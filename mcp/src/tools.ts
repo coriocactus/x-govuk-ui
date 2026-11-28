@@ -9,7 +9,7 @@ export type Entry = DocsIndex["components"][number];
 /**
  * A name without case, spaces or hyphens, so `Date input`, `date-input` and `DateInput` match.
  */
-const key = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+const key = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/gu, "");
 
 /** The component a name means, by its slug, its name or its export. */
 export function resolve(index: DocsIndex, name: string): Entry | undefined {
@@ -59,7 +59,7 @@ const headings: Record<Exclude<Section, "about">, string> = {
  * which is everything except the other sections.
  */
 export function section(markdown: string, name: Section): string | undefined {
-  const chunks = markdown.split(/^(?=## )/m);
+  const chunks = markdown.split(/^(?=## )/mu);
   if (name === "about")
     return chunks
       .filter(
@@ -84,8 +84,8 @@ export type Match = Entry & {
  * nothing.
  */
 export function search(index: DocsIndex, query: string, limit = 10): Match[] {
-  const terms = [...new Set(query.toLowerCase().split(/[^a-z0-9-]+/))].filter(
-    (term) => term.replace(/-/g, "").length > 1,
+  const terms = [...new Set(query.toLowerCase().split(/[^a-z0-9-]+/u))].filter(
+    (term) => term.replace(/-/gu, "").length > 1,
   );
   const scored = new Map<string, Match>();
   for (const term of terms) {
@@ -141,6 +141,6 @@ export function search(index: DocsIndex, query: string, limit = 10): Match[] {
  * `useLocale`. A component's own find their component in `search`.
  */
 export function sharedFunctions(index: DocsIndex, query: string) {
-  const terms = new Set(query.toLowerCase().split(/[^a-z0-9$_-]+/));
+  const terms = new Set(query.toLowerCase().split(/[^a-z0-9$_-]+/u));
   return (index.functions ?? []).filter(({ name }) => terms.has(name.toLowerCase()));
 }

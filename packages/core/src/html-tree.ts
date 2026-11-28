@@ -111,15 +111,15 @@ const allowed: Record<string, string[]> = {
 /** The schemes an address may have, once the browser has read it. */
 const schemes = new Set(["http:", "https:", "mailto:", "tel:"]);
 /** Images as data, in the formats that cannot contain a script, as SVG can. */
-const imageData = /^data:image\/(?:png|gif|jpe?g|webp|avif)[;,]/i;
+const imageData = /^data:image\/(?:png|gif|jpe?g|webp|avif)[;,]/iu;
 /** Data a file may be written as, other than markup and scripts, which could run. */
 const fileData =
-  /^data:(?!(?:text\/(?:html|xml|javascript)|application\/(?:xhtml\+xml|xml|javascript)|image\/svg\+xml)[;,])[\w.+-]+\/[\w.+-]+[;,]/i;
+  /^data:(?!(?:text\/(?:html|xml|javascript)|application\/(?:xhtml\+xml|xml|javascript)|image\/svg\+xml)[;,])[\w.+-]+\/[\w.+-]+[;,]/iu;
 
 /** An address without the characters a browser drops as it reads one, so both read it the same. */
 function asRead(value: string) {
   // Tabs and line breaks anywhere, and control characters and spaces at either end.
-  const text = value.replace(/[\t\n\r]/g, "");
+  const text = value.replace(/[\t\n\r]/gu, "");
   let start = 0;
   let end = text.length;
   while (start < end && text.charCodeAt(start) <= 0x20) start++;
@@ -135,7 +135,7 @@ function asRead(value: string) {
  */
 export function safeAddress(value: string, { allow }: { allow?: "image" | "file" } = {}) {
   const address = asRead(value);
-  if (allow && /^blob:/i.test(address)) return address;
+  if (allow && /^blob:/iu.test(address)) return address;
   if (allow === "image" && imageData.test(address)) return address;
   if (allow === "file" && (imageData.test(address) || fileData.test(address))) return address;
   try {
@@ -154,7 +154,7 @@ function safeStyle(style: string) {
     const value = rest.join(":").trim();
     if (
       (name === "color" || name === "background-color") &&
-      /^(#[0-9a-f]{3,8}|[a-z]+|(rgb|hsl)a?\([\d\s.,%/]+\))$/i.test(value)
+      /^(?:#[0-9a-f]{3,8}|[a-z]+|(?:rgb|hsl)a?\([\d\s.,%/]+\))$/iu.test(value)
     )
       kept.push(`${name}: ${value}`);
   }
@@ -185,7 +185,7 @@ const entities: Record<string, string> = {
 
 /** Text with its character references read, as the browser reads them. */
 function decodeEntities(text: string) {
-  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);?/gi, (whole, name: string) => {
+  return text.replace(/&(?<name>#x[0-9a-f]+|#\d+|[a-z]+);?/giu, (whole, name: string) => {
     if (name[0] === "#") {
       const code =
         name[1]?.toLowerCase() === "x"
@@ -203,10 +203,10 @@ function decodeEntities(text: string) {
 function readAttributes(source: string) {
   const attributes: Record<string, string> = {};
   for (const match of source.matchAll(
-    /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
+    /(?<name>[^\s"'<>/=]+)(?:\s*=\s*(?:"(?<doubleQuoted>[^"]*)"|'(?<singleQuoted>[^']*)'|(?<unquoted>[^\s"'=<>`]+)))?/gu,
   )) {
-    const name = (match[1] ?? "").toLowerCase();
-    attributes[name] = decodeEntities(match[2] ?? match[3] ?? match[4] ?? "");
+    const { name = "", doubleQuoted, singleQuoted, unquoted } = match.groups!;
+    attributes[name.toLowerCase()] = decodeEntities(doubleQuoted ?? singleQuoted ?? unquoted ?? "");
   }
   return attributes;
 }
@@ -230,12 +230,14 @@ function keep(tag: string, attributes: Record<string, string>) {
     kept[name] = value;
   }
   // Markdown names a code block's language in its code's class.
-  const language = tag === "code" && /\blanguage-([\w+#-]+)/.exec(attributes.class ?? "")?.[1];
+  const language =
+    tag === "code" &&
+    /\blanguage-(?<language>[\w+#-]+)/u.exec(attributes.class ?? "")?.groups?.language;
   if (language) kept["data-language"] = language;
   // A column's alignment is one of three words, and no other.
-  if (kept.align && !/^(left|center|right)$/.test(kept.align)) delete kept.align;
+  if (kept.align && !/^(?:left|center|right)$/u.test(kept.align)) delete kept.align;
   // Trix and Lexxy give a gallery a class that marks it as one.
-  if (tag === "div" && /\battachment-gallery\b/.test(attributes.class ?? ""))
+  if (tag === "div" && /\battachment-gallery\b/u.test(attributes.class ?? ""))
     kept["data-gallery"] = "";
   return kept;
 }
@@ -262,18 +264,19 @@ export function parseHtmlTree(html: string): HtmlNode[] {
     return root;
   };
   const pattern =
-    /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>|<\?[^>]*>|<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>|[^<]+|</g;
+    /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>|<\?[^>]*>|<(?<closing>\/?)(?<name>[a-zA-Z][a-zA-Z0-9-]*)(?<rest>(?:"[^"]*"|'[^']*'|[^'">])*)>|[^<]+|</gu;
   let match: RegExpExecArray | null;
   // biome-ignore lint/suspicious/noAssignInExpressions: The tokenizer reads one token a turn.
   while ((match = pattern.exec(html))) {
-    const [whole, closing, name, rest] = match;
+    const [whole] = match;
+    const { closing, name, rest } = match.groups!;
     if (name === undefined) {
       if (whole.startsWith("<!") || whole.startsWith("<?")) continue;
       if (top().dropping) continue;
       const text = decodeEntities(whole);
       const into = parent();
       // HTML's whitespace is these five characters, so a no-break space between cells is kept.
-      if (!text || (tableParts.has(into.tag) && /^[\t\n\f\r ]*$/.test(text))) continue;
+      if (!text || (tableParts.has(into.tag) && /^[\t\n\f\r ]*$/u.test(text))) continue;
       into.children.push({ type: "text", text });
       continue;
     }
@@ -289,7 +292,7 @@ export function parseHtmlTree(html: string): HtmlNode[] {
       continue;
     }
     // A paragraph ends where a block starts, and a list item, cell or row where the next does.
-    if (/^(p|div|h[1-6]|ul|ol|table|blockquote|pre|figure|hr)$/.test(tag)) {
+    if (/^(?:p|div|h[1-6]|ul|ol|table|blockquote|pre|figure|hr)$/u.test(tag)) {
       const open = lastIndex((entry) => entry.tag === "p");
       if (open > 0) stack.length = open;
     }

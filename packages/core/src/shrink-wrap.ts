@@ -105,7 +105,7 @@ export function useShrinkWrap(
       if (line.end.graphemeIndex === 0)
         for (let at = line.end.segmentIndex - 1; at >= line.start.segmentIndex; at--) {
           const segment = segments[at] ?? "";
-          if (!/^\s+$/.test(segment)) break;
+          if (!/^\s+$/u.test(segment)) break;
           hanging += measure(segment, font);
         }
       widest = Math.max(widest, line.width - hanging);

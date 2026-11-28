@@ -5,7 +5,7 @@ import { anyFree } from "./scripts/checkout";
 const viewport = { width: 1440, height: 1100 };
 // The sweep checks every page once, for accessibility and for text that fits. Everything else is
 // behaviour, which each engine does its own way, so it runs in all three.
-const sweep = /sweep\.spec\.ts$/;
+const sweep = /sweep\.spec\.ts$/u;
 // Each run serves the site on a free port the system gives it, so runs from any number of
 // checkouts, or anything else on the machine, never collide. It is chosen once, as the run starts,
 // and the workers, which read the config again, inherit it. When Node runs the config instead of

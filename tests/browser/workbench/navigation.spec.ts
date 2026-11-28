@@ -36,19 +36,19 @@ test("the site's front page leads to the workbench and the workspace, with the t
   // The workspace opens on its overview, in the same theme. Signing out, from the caseworker's
   // menu, leads home.
   await site.getByRole("link", { name: "workspace" }).click();
-  await expect(page).toHaveURL(/\/workspace$/);
+  await expect(page).toHaveURL(/\/workspace$/u);
   await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("button", { name: "Andy Burnham" }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/$/u);
   await page.getByRole("link", { name: "workbench" }).click();
-  await expect(page).toHaveURL(/\/workbench$/);
+  await expect(page).toHaveURL(/\/workbench$/u);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   // The workbench's brand leads back to the front page. It is a link, so its I has no dot.
   await expect(page.getByRole("link", { name: "Source on GitHub" })).toHaveCount(0);
   await page.getByRole("link", { name: "GOV/UK UI" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/$/u);
 });
 
 test("an address the site does not have shows a page that says so, with a way home", async ({
@@ -65,7 +65,7 @@ test("an address the site does not have shows a page that says so, with a way ho
     await expect(links.getByRole("button")).toHaveCount(0);
   }
   await page.getByRole("link", { name: "home" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/$/u);
 });
 
 test("the workbench's own page counts the components, says how to find one and draws each", async ({
@@ -90,7 +90,7 @@ test("the workbench's own page counts the components, says how to find one and d
   const experimental = frame.locator(".landing-tile:has(.landing-flask)");
   await expect(experimental).toHaveCount(flasks);
   if (flasks > 0) {
-    await expect(experimental.first()).toHaveAccessibleName(/ Experimental$/);
+    await expect(experimental.first()).toHaveAccessibleName(/ Experimental$/u);
     await expect(experimental.locator(".landing-name .sidebar-experimental")).toHaveCount(0);
     await expect(
       experimental.locator(".landing-figure > .landing-flask > .sidebar-experimental"),
@@ -100,7 +100,7 @@ test("the workbench's own page counts the components, says how to find one and d
     await expect(frame.locator(".landing-lead")).not.toContainText("experimental");
   }
   // The shortcut that finds one is the device's own, ⌘ K on a Mac or Ctrl K elsewhere.
-  await expect(frame.locator(".landing-lead kbd").first()).toHaveText(/^(⌘|Ctrl)\s*K$/);
+  await expect(frame.locator(".landing-lead kbd").first()).toHaveText(/^(?:⌘|Ctrl)\s*K$/u);
   // There are no props to show, so no playground, and nothing points at one.
   await expect(page.locator("#playground")).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -110,17 +110,17 @@ test("the workbench's own page counts the components, says how to find one and d
   await expect(overview).toHaveCount(0);
   // A drawing opens its component in place, with its code panel already open, and Back returns.
   await frame.getByRole("link", { name: "Tour" }).click();
-  await expect(page).toHaveURL(/\/workbench\/tour$/);
+  await expect(page).toHaveURL(/\/workbench\/tour$/u);
   await expect(page.locator("#playground")).toBeVisible();
   expect(
     await page.locator(".code-section").evaluate((panel) => getComputedStyle(panel).transform),
   ).toBe("none");
   await page.goBack();
-  await expect(page).toHaveURL(/\/workbench$/);
+  await expect(page).toHaveURL(/\/workbench$/u);
   await expect(frame.getByRole("link", { name: "Conversation" })).toBeVisible();
   // Overview, in the command menu, comes back here from any component.
   await frame.getByRole("link", { name: "Tour" }).click();
-  await expect(page).toHaveURL(/\/workbench\/tour$/);
+  await expect(page).toHaveURL(/\/workbench\/tour$/u);
   await page.keyboard.press("ControlOrMeta+k");
   // A component named as typed comes first, ahead of the group of Form controls that the search
   // names too, and is listed once.
@@ -136,17 +136,17 @@ test("the workbench's own page counts the components, says how to find one and d
   await expect(options.nth(1)).toHaveAttribute("data-highlighted");
   await search.fill("overview");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/workbench$/);
+  await expect(page).toHaveURL(/\/workbench$/u);
   await expect(frame.locator(".landing-number")).toBeVisible();
   // The toolbar's Overview does too, after Next, and focus waits at the start of the preview.
   await frame.getByRole("link", { name: "Tour" }).click();
   await overview.click();
-  await expect(page).toHaveURL(/\/workbench$/);
+  await expect(page).toHaveURL(/\/workbench$/u);
   await expect(overview).toHaveCount(0);
   await expect(page.locator(".preview-stage")).toBeFocused();
   // An old component address leads to its new one.
   await page.goto("/components/tag");
-  await expect(page).toHaveURL(/\/workbench\/tag$/);
+  await expect(page).toHaveURL(/\/workbench\/tag$/u);
 });
 
 test("the brand's Command-K button finds a component, which opens ready for Tab with its entry in view", async ({
@@ -161,7 +161,7 @@ test("the brand's Command-K button finds a component, which opens ready for Tab 
   const menu = page.getByRole("dialog");
   await menu.getByRole("combobox").fill("accordion");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/workbench\/accordion$/);
+  await expect(page).toHaveURL(/\/workbench\/accordion$/u);
   await expect(menu).toBeHidden();
   // After a component is chosen, focus rests unseen at the start of its preview, so Tab reaches
   // the example's first control. Its sidebar entry is scrolled to the middle of the list.
@@ -171,7 +171,7 @@ test("the brand's Command-K button finds a component, which opens ready for Tab 
   await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
   // The accordion's first control, Show all sections, takes focus.
   await expect(
-    page.locator(".preview-example").getByRole("button", { name: /Show all sections/ }),
+    page.locator(".preview-example").getByRole("button", { name: /Show all sections/u }),
   ).toBeFocused();
   await page.keyboard.press("ControlOrMeta+k");
   await menu.getByRole("combobox").fill("popover");
@@ -422,8 +422,8 @@ test("Customise the sidebar hides, moves and resets entries, and the arrangement
   await sheet.getByRole("button", { name: "Done" }).click();
   // Next follows the sidebar as arranged, so Input comes after the pinned Choices.
   await entry("Choices").click();
-  await page.getByRole("button", { name: /^Next: / }).click();
-  await expect(page).toHaveURL(/\/workbench\/input$/);
+  await page.getByRole("button", { name: /^Next: /u }).click();
+  await expect(page).toHaveURL(/\/workbench\/input$/u);
   // The arrangement is kept for the next visit, and Reset restores the sidebar.
   const kept = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("x-govuk-ui-sidebar-layout") ?? "null"),

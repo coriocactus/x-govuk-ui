@@ -24,7 +24,7 @@ beforeAll(async () => {
   const { functions, types, words, ...record } = button;
   await Promise.all([
     ...Object.entries(documents).map(([path, text]) =>
-      Bun.write(join(place, path.replace(/^docs\//, "")), text),
+      Bun.write(join(place, path.replace(/^docs\//u, "")), text),
     ),
     Bun.write(
       join(older, "index.json"),

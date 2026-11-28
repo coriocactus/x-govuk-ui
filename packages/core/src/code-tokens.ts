@@ -8,7 +8,7 @@ export type CodeToken = [kind: string | null, text: string];
 const plain = new Set(["identifier", "space", "break", "jsxliterals"]);
 
 function findLanguage(name: string) {
-  const wanted = name.trim().toLowerCase().replace(/^\./, "");
+  const wanted = name.trim().toLowerCase().replace(/^\./u, "");
   return languages.find(
     (language) =>
       language.id === wanted || language.extension === wanted || language.aliases.includes(wanted),

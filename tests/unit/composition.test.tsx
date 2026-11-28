@@ -37,7 +37,7 @@ for (const name of packages) own[name] = { ...(await import(name)) };
 /** Whether a function is a class that React does not render, such as one of Lexical's nodes. */
 const isOtherClass = (value: unknown) =>
   typeof value === "function" &&
-  /^class[\s{]/.test(Function.prototype.toString.call(value)) &&
+  /^class[\s{]/u.test(Function.prototype.toString.call(value)) &&
   !(value as { prototype?: { isReactComponent?: unknown } }).prototype?.isReactComponent;
 
 /**
@@ -46,7 +46,7 @@ const isOtherClass = (value: unknown) =>
  * React does not render, such as the Editor's MentionNode.
  */
 const isPart = (name: string, value: unknown) =>
-  /^[A-Z]/.test(name) &&
+  /^[A-Z]/u.test(name) &&
   !isOtherClass(value) &&
   (typeof value === "function" ||
     (typeof value === "object" &&
@@ -128,25 +128,28 @@ function rendered(element: Parameters<typeof renderToStaticMarkup>[0]) {
 /** What a part shows. A hidden element and an empty live region show nothing. */
 const shown = (html: string) =>
   html
-    .replace(/<template data-(?:from|to)="[^"]*"><\/template>/g, "")
-    .replace(/<(\w+)[^>]*?(?: hidden=""| role="status"| aria-live="\w+")[^>]*><\/\1>/g, "");
+    .replace(/<template data-(?:from|to)="[^"]*"><\/template>/gu, "")
+    .replace(
+      /<(?<tag>\w+)[^>]*?(?: hidden=""| role="status"| aria-live="\w+")[^>]*><\/\k<tag>>/gu,
+      "",
+    );
 
 /** The opening tag in the html that has the attribute, if one does. */
 const tagWith = (html: string, attribute: string) =>
-  html.match(new RegExp(`<[a-z][^>]* ${attribute}[^>]*>`))?.[0];
+  new RegExp(`<[a-z][^>]* ${attribute}[^>]*>`, "u").exec(html)?.[0];
 
 /**
  * Each part in the html that shows an element, with its mark and what it shows. A part that shows
  * nothing yet, such as a closed tour, has no element to give its marks to.
  */
 function* partsShown(html: string) {
-  for (const from of html.matchAll(/<template data-from="([^"]+)"><\/template>/g)) {
-    const mark = from[1] ?? "";
+  for (const from of html.matchAll(/<template data-from="(?<mark>[^"]+)"><\/template>/gu)) {
+    const mark = from.groups?.mark ?? "";
     const start = from.index + from[0].length;
     const end = html.indexOf(`<template data-to="${mark}"></template>`, start);
     if (end < 0) throw new Error(`The marks of ${mark} are not closed.`);
     const inside = shown(html.slice(start, end));
-    if (/<[a-z]/.test(inside)) yield { part: givenTo.get(mark) ?? mark, mark, inside };
+    if (/<[a-z]/u.test(inside)) yield { part: givenTo.get(mark) ?? mark, mark, inside };
   }
 }
 
@@ -154,7 +157,8 @@ function* partsShown(html: string) {
 function lost(html: string) {
   const problems: string[] = [];
   for (const { part, mark, inside } of partsShown(html)) {
-    const hasClass = (tag: string) => new RegExp(`class="(?:[^"]* )?${mark}(?: [^"]*)?"`).test(tag);
+    const hasClass = (tag: string) =>
+      new RegExp(`class="(?:[^"]* )?${mark}(?: [^"]*)?"`, "u").test(tag);
     const hasStyle = (tag: string) => styleFree.has(part) || tag.includes(`--${mark}:1`);
     const hasData = (tag: string) => tag.includes(`data-${mark}=""`);
     // A boxed part's class and style go on its box, and the rest on its control. Every other part

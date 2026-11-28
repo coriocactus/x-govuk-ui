@@ -37,13 +37,13 @@ test("button keeps its width and focus while saving, and takes the width on a ph
   await expect.poll(async () => (await button.boundingBox())!.width).toBeCloseTo(column, 0);
   // On a phone, the playground is a sheet, so the size is chosen on the wider screen.
   await page.setViewportSize(wide);
-  await playground.set("size", /^Small$/);
+  await playground.set("size", /^Small$/u);
   const small = (await button.boundingBox())!.width;
   expect(small).toBeLessThan(column);
   await page.setViewportSize({ width: 375, height: 700 });
   await expect.poll(async () => (await button.boundingBox())!.width).toBeCloseTo(small, 0);
   await page.setViewportSize(wide);
-  await playground.set("size", /^Medium$/);
+  await playground.set("size", /^Medium$/u);
   await expect.poll(async () => (await button.boundingBox())!.width).toBeCloseTo(fits, 0);
   // In a group that does not stack, it keeps its text width and its row on a phone, beside Cancel.
   await playground.set("group", true);
@@ -86,7 +86,7 @@ test("pressing Shift three times exits the page, here to the workbench's overvie
   await open("exit-this-page");
   await frame.locator(".preview-hint").click();
   for (let press = 0; press < 3; press++) await page.keyboard.press("Shift");
-  await expect(page).toHaveURL(/\/workbench$/);
+  await expect(page).toHaveURL(/\/workbench$/u);
   await expect(frame.locator(".landing-number")).toBeVisible();
 });
 

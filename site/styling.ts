@@ -114,8 +114,8 @@ function withoutComments(code: string) {
  */
 function varsIn(value: string): [string, string | undefined][] {
   const found: [string, string | undefined][] = [];
-  for (const match of value.matchAll(/var\((--x-govuk-ui-[\w-]+)\s*/g)) {
-    const name = match[1] ?? "";
+  for (const match of value.matchAll(/var\((?<property>--x-govuk-ui-[\w-]+)\s*/gu)) {
+    const name = match.groups!.property ?? "";
     let at = (match.index ?? 0) + match[0].length;
     if (value[at] !== ",") {
       found.push([name, undefined]);
@@ -161,8 +161,10 @@ type Tag = { name: string; classes: string[]; root: boolean; passes: boolean };
  */
 function classesIn(value: string) {
   // One made wholly from a value, such as `x-govuk-ui-${kind}`, names no class of its own.
-  return [...value.matchAll(/x-govuk-ui-[a-z0-9-]*(?:(?<=-)\$\{\s*([\w.]+)[^}]*\})?/g)]
-    .map(([whole, slot]) => (slot ? `${whole.slice(0, whole.indexOf("$"))}{${slot}}` : whole))
+  return [...value.matchAll(/x-govuk-ui-[a-z0-9-]*(?:(?<=-)\$\{\s*(?<slot>[\w.]+)[^}]*\})?/gu)]
+    .map(({ 0: whole, groups }) =>
+      groups!.slot ? `${whole.slice(0, whole.indexOf("$"))}{${groups!.slot}}` : whole,
+    )
     .filter((name) => !name.startsWith("x-govuk-ui-{") && name !== "x-govuk-ui-");
 }
 
@@ -173,7 +175,7 @@ function classesIn(value: string) {
  */
 function tags(body: string): Tag[] {
   const found: Tag[] = [];
-  for (const start of body.matchAll(/<([A-Za-z][\w.]*)/g)) {
+  for (const start of body.matchAll(/<(?<name>[A-Za-z][\w.]*)/gu)) {
     // The tag runs to the first `>` outside its braces and quotes.
     let index = (start.index ?? 0) + start[0].length;
     while (index < body.length && body[index] !== ">") {
@@ -184,23 +186,23 @@ function tags(body: string): Tag[] {
       else index += 1;
     }
     const tag = body.slice(start.index, index);
-    const className = tag.match(/\bclassName=(\{[\s\S]*|"[^"]*")/)?.[1] ?? "";
+    const className = /\bclassName=(?<value>\{[\s\S]*|"[^"]*")/u.exec(tag)?.groups?.value ?? "";
     const value = className.startsWith("{")
       ? className.slice(0, close(className, 0) + 1)
       : className;
     found.push({
-      name: start[1] ?? "",
+      name: start.groups!.name ?? "",
       classes: classesIn(value),
-      root: /\{[\s\S]*\bclassName\b/.test(value),
-      passes: /\{\s*\.\.\./.test(tag) || /\bclassName=\{\s*className\s*\}/.test(tag),
+      root: /\{[\s\S]*\bclassName\b/u.test(value),
+      passes: /\{\s*\.\.\./u.test(tag) || /\bclassName=\{\s*className\s*\}/u.test(tag),
     });
   }
-  for (const property of body.matchAll(/\bclassName:\s*(`(?:[^`\\]|\\.)*`|"[^"]*")/g)) {
-    const value = property[1] ?? "";
+  for (const property of body.matchAll(/\bclassName:\s*(?<value>`(?:[^`\\]|\\.)*`|"[^"]*")/gu)) {
+    const value = property.groups!.value ?? "";
     found.push({
       name: "",
       classes: classesIn(value),
-      root: /\bclassName\b/.test(value),
+      root: /\bclassName\b/u.test(value),
       passes: false,
     });
   }
@@ -228,13 +230,15 @@ async function readSources(): Promise<Source[]> {
   for (const index of new Bun.Glob("packages/*/src/index.ts").scanSync(".")) {
     const folder = index.slice(0, index.lastIndexOf("/"));
     const code = withoutComments(await Bun.file(index).text());
-    for (const [, names, from] of code.matchAll(/export\s*\{([^}]*)\}\s*from\s*"\.\/([\w-]+)"/g))
-      for (const name of (names ?? "").split(","))
-        if (!/^\s*type\s/.test(name) && name.trim())
+    for (const { groups } of code.matchAll(
+      /export\s*\{(?<names>[^}]*)\}\s*from\s*"\.\/(?<file>[\w-]+)"/gu,
+    ))
+      for (const name of (groups!.names ?? "").split(","))
+        if (!/^\s*type\s/u.test(name) && name.trim())
           published.add(
-            `${folder}/${from}.tsx:${name
+            `${folder}/${groups!.file}.tsx:${name
               .trim()
-              .split(/\s+as\s+/)
+              .split(/\s+as\s+/u)
               .at(-1)}`,
           );
   }
@@ -245,15 +249,15 @@ async function readSources(): Promise<Source[]> {
       // A function wrapped in React's memo, as `const Run = memo(function Run(…) {…})`, is a
       // component too, by the name it renders as.
       for (const match of code.matchAll(
-        /^(?:(export )?function ([A-Z]\w*)|const ([A-Z]\w*) = memo\(\s*function \3)\s*(?:<[^(]*>)?\(/gm,
+        /^(?:(?<exported>export )?function (?<name>[A-Z]\w*)|const (?<memoName>[A-Z]\w*) = memo\(\s*function \k<memoName>)\s*(?:<[^(]*>)?\(/gmu,
       )) {
         const params = (match.index ?? 0) + match[0].length - 1;
         const open = code.indexOf("{", close(code, params));
-        const name = match[2] ?? match[3] ?? "";
+        const name = match.groups!.name ?? match.groups!.memoName ?? "";
         functions.set(name, {
           body: code.slice(open, close(code, open) + 1),
-          exported: Boolean(match[1]) && published.has(`${file}:${name}`),
-          shared: Boolean(match[1]) && !published.has(`${file}:${name}`),
+          exported: Boolean(match.groups!.exported) && published.has(`${file}:${name}`),
+          shared: Boolean(match.groups!.exported) && !published.has(`${file}:${name}`),
         });
       }
       return { file, code, functions };
@@ -312,7 +316,7 @@ type Rule = { selectors: string[]; declarations: [string, string][]; file: strin
 /** The style rules in a stylesheet, inside any at-rule except keyframes and font faces. */
 function rules(css: string, file: string): Rule[] {
   const found: Rule[] = [];
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const text = css.replace(/\/\*[\s\S]*?\*\//gu, "");
   let index = 0;
   while (index < text.length) {
     const open = text.indexOf("{", index);
@@ -321,7 +325,7 @@ function rules(css: string, file: string): Rule[] {
     const end = close(text, open);
     const block = text.slice(open + 1, end);
     if (prelude.startsWith("@")) {
-      if (!/^@(keyframes|font-face|property)/.test(prelude)) found.push(...rules(block, file));
+      if (!/^@(?:keyframes|font-face|property)/u.test(prelude)) found.push(...rules(block, file));
     } else if (prelude) {
       found.push({
         selectors: split(prelude, ","),
@@ -371,7 +375,7 @@ function compounds(selector: string) {
     if (char === '"' || char === "'") index = skip(selector, index) - 1;
     else if (char === "(" || char === "[") depth += 1;
     else if (char === ")" || char === "]") depth -= 1;
-    else if (depth === 0 && /[\s>+~]/.test(char)) {
+    else if (depth === 0 && /[\s>+~]/u.test(char)) {
       list.push(selector.slice(from, index));
       from = index + 1;
     }
@@ -380,12 +384,14 @@ function compounds(selector: string) {
   return list
     .filter((part) => part.trim())
     .map((part) => {
-      const own = part.replace(/:has\((?:[^()]|\([^()]*\))*\)/g, "");
+      const own = part.replace(/:has\((?:[^()]|\([^()]*\))*\)/gu, "");
       return {
-        classes: [...own.matchAll(/\.(x-govuk-ui-[\w-]+)/g)].map(([, name]) => name ?? ""),
-        data: [...own.matchAll(/\[(data-[\w-]+)(?:[~^$|*]?="([^"]*)")?\]/g)].map(
-          ([, name, value]) => ({ name: name ?? "", value }),
+        classes: [...own.matchAll(/\.(?<className>x-govuk-ui-[\w-]+)/gu)].map(
+          ({ groups }) => groups!.className ?? "",
         ),
+        data: [
+          ...own.matchAll(/\[(?<attribute>data-[\w-]+)(?:[~^$|*]?="(?<value>[^"]*)")?\]/gu),
+        ].map(({ groups }) => ({ name: groups!.attribute ?? "", value: groups!.value })),
       };
     });
 }
@@ -396,14 +402,20 @@ function compounds(selector: string) {
 async function themeTokens(): Promise<Set<string>> {
   const base = await Bun.file("packages/core/src/styles/base.css").text();
   const scss = await Bun.file("packages/core/src/govuk-frontend.scss").text();
-  const tokens = new Set([...base.matchAll(/(--x-govuk-ui-[\w-]+)\s*:/g)].map(([, name]) => name));
+  const tokens = new Set(
+    [...base.matchAll(/(?<token>--x-govuk-ui-[\w-]+)\s*:/gu)].map(({ groups }) => groups!.token),
+  );
   tokens.add("--x-govuk-ui-font");
   tokens.add("--x-govuk-ui-white");
-  for (const [, colour, variants] of scss.matchAll(/"([a-z]+)":\s*\(([^)]*)\)/g))
-    for (const [, variant] of (variants ?? "").matchAll(/"([\w-]+)"/g))
+  for (const palette of scss.matchAll(/"(?<colour>[a-z]+)":\s*\((?<variants>[^)]*)\)/gu)) {
+    const { colour, variants } = palette.groups!;
+    for (const shade of (variants ?? "").matchAll(/"(?<variant>[\w-]+)"/gu)) {
+      const { variant } = shade.groups!;
       tokens.add(
         variant === "primary" ? `--x-govuk-ui-${colour}` : `--x-govuk-ui-${colour}-${variant}`,
       );
+    }
+  }
   return new Set([...tokens].filter((token): token is string => Boolean(token)));
 }
 
@@ -420,17 +432,21 @@ export async function stylingContracts(): Promise<Record<ComponentName, StylingC
     sources.map(({ file, code }) => [
       file,
       new Set([
-        ...[...code.matchAll(/[\s"'](data-[a-z-]+)["']?\s*[=:,)]/g)].map(([, name]) => name),
-        ...[...code.matchAll(/\.dataset\.(\w+)/g)].map(
-          ([, name]) =>
-            `data-${(name ?? "").replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`,
+        ...[...code.matchAll(/[\s"'](?<attribute>data-[a-z-]+)["']?\s*[=:,)]/gu)].map(
+          ({ groups }) => groups!.attribute,
+        ),
+        ...[...code.matchAll(/\.dataset\.(?<key>\w+)/gu)].map(
+          ({ groups }) =>
+            `data-${(groups!.key ?? "").replace(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`)}`,
         ),
       ]),
     ]),
   );
   const inline = new Set(
     sources.flatMap(({ code }) =>
-      [...code.matchAll(/["'`](--x-govuk-ui-[\w-]+)["'`]/g)].map(([, name]) => name),
+      [...code.matchAll(/["'`](?<property>--x-govuk-ui-[\w-]+)["'`]/gu)].map(
+        ({ groups }) => groups!.property,
+      ),
     ),
   );
 
@@ -460,10 +476,12 @@ export async function stylingContracts(): Promise<Record<ComponentName, StylingC
             new Set(
               [
                 ...(await Bun.file(`site/examples/${component}.tsx`).text()).matchAll(
-                  /import\s*\{([^}]*)\}\s*from\s*"(?:x-govuk-ui|@x-govuk-ui\/(?:jorjorwel|memetics|belsize))"/g,
+                  /import\s*\{(?<names>[^}]*)\}\s*from\s*"(?:x-govuk-ui|@x-govuk-ui\/(?:jorjorwel|memetics|belsize))"/gu,
                 ),
-              ].flatMap(([, names]) =>
-                (names ?? "").split(",").map((name) => name.replace(/^\s*type\s+/, "").trim()),
+              ].flatMap(({ groups }) =>
+                (groups!.names ?? "")
+                  .split(",")
+                  .map((name) => name.replace(/^\s*type\s+/u, "").trim()),
               ),
             ),
           ] as const,

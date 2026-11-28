@@ -1,6 +1,6 @@
 /** The modifier for shortcuts on this device, which is ⌘ on Apple devices and Ctrl elsewhere. */
 export function modifierKey() {
-  return typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent)
+  return typeof navigator !== "undefined" && /Mac|iPhone|iPad/u.test(navigator.userAgent)
     ? "⌘"
     : "Ctrl";
 }

@@ -171,7 +171,7 @@ function headingTransformer(headings: readonly HeadingTagType[]): ElementTransfo
 const DIVIDER: MultilineElementTransformer = {
   type: "multiline-element",
   dependencies: [HorizontalRuleNode],
-  regExpStart: /^-{3,}\s?$/,
+  regExpStart: /^-{3,}\s?$/u,
   export: (node) => ($isHorizontalRuleNode(node) ? "---" : null),
   replace: (parent, _children, _start, _end, _lines, isImport) => {
     const rule = $createHorizontalRuleNode();
@@ -394,7 +394,7 @@ function inlineParagraphSpacing(doc: Document) {
       const declaration = `${property}:${[...declared][0]}`;
       paragraph.setAttribute(
         "style",
-        style?.trim() ? `${style.replace(/;\s*$/, "")};${declaration}` : declaration,
+        style?.trim() ? `${style.replace(/;\s*$/u, "")};${declaration}` : declaration,
       );
     }
 }
@@ -406,8 +406,8 @@ function inlineParagraphSpacing(doc: Document) {
  */
 function rebuildOfficeLists(doc: Document) {
   const level = (element: Element) => {
-    const match = /mso-list:[^;"']*\blevel(\d+)/.exec(element.getAttribute("style") ?? "");
-    return match ? Number.parseInt(match[1] ?? "", 10) : null;
+    const match = /mso-list:[^;"']*\blevel(?<level>\d+)/u.exec(element.getAttribute("style") ?? "");
+    return match ? Number.parseInt(match.groups!.level ?? "", 10) : null;
   };
   const ignorable = (node: Node) =>
     node.nodeType === Node.COMMENT_NODE ||
@@ -438,7 +438,7 @@ function rebuildOfficeLists(doc: Document) {
       const depth = (levels[index] ?? base) - base + 1;
       const marker = paragraph.querySelector("[style*='mso-list:Ignore']")?.textContent ?? "";
       // A bare letter is Courier New's bullet. A counter has a stop or bracket after it.
-      const tag = /\d/.test(marker) || /^\(?[A-Za-z]+[.)]/.test(marker) ? "OL" : "UL";
+      const tag = /\d/u.test(marker) || /^\(?[A-Za-z]+[.)]/u.test(marker) ? "OL" : "UL";
       while (stack.length > depth) stack.pop();
       if (stack.length === depth && stack[depth - 1]?.tagName !== tag) stack.pop();
       while (stack.length < depth) {
@@ -472,11 +472,11 @@ const pasteMarked = new Marked({
   renderer: {
     html: ({ text }: Tokens.HTML | Tokens.Tag) =>
       text.replace(
-        /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/g,
-        (lexeme, _slash, name: string) =>
+        /<\/?(?<name>[a-zA-Z][a-zA-Z0-9-]*)(?:"[^"]*"|'[^']*'|[^'">])*>/gu,
+        (lexeme, name: string) =>
           knownElement(name)
             ? lexeme
-            : lexeme.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
+            : lexeme.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;"),
       ),
   },
 }).use({ tokenizer: { code: () => undefined } });
@@ -519,7 +519,7 @@ export function addBlockSpacing(doc: Document) {
 
 /** Whether text is a single web address, as a link pasted alone is. Other schemes stay text. */
 export function isAutolinkableUrl(text: string) {
-  return /^(?:https?:\/\/|www\.)[^\s]+$/i.test(text);
+  return /^(?:https?:\/\/|www\.)[^\s]+$/iu.test(text);
 }
 
 /** Whether the node is inside a code block. @internal */
@@ -542,9 +542,11 @@ export function formatHtml(html: string, indent = "  "): string {
   type Node = Element | string;
   const root: Element = { tag: "", open: "", close: "", children: [] };
   const stack = [root];
-  for (const [token, closing, name] of html.matchAll(
-    /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w-]*)(?:"[^"]*"|'[^']*'|[^'">])*>|[^<]+|</g,
+  for (const match of html.matchAll(
+    /<!--[\s\S]*?-->|<(?<closing>\/?)(?<name>[a-zA-Z][\w-]*)(?:"[^"]*"|'[^']*'|[^'">])*>|[^<]+|</gu,
   )) {
+    const [token] = match;
+    const { closing, name } = match.groups!;
     const top = stack[stack.length - 1] ?? root;
     if (!name) {
       top.children.push(token);

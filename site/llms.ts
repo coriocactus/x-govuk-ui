@@ -131,7 +131,7 @@ const cell = (text: string) => text.replaceAll("|", "\\|").replaceAll("\n", " ")
 const asCode = (text: string) => (text.includes("`") ? `\`\` ${text} \`\`` : `\`${text}\``);
 
 /** The first sentence of a JSDoc comment. */
-const firstSentence = (doc = "") => doc.match(/^.*?[.?!](?=\s|$)/s)?.[0] ?? doc;
+const firstSentence = (doc = "") => /^.*?[.?!](?=\s|$)/su.exec(doc)?.[0] ?? doc;
 
 /** A type's members or a part's props, as a list beneath the item that has them. */
 const membersList = (members: readonly ApiMember[]) =>
@@ -218,7 +218,7 @@ function wordsMarkdown({ words }: DocWords) {
       const start =
         fallback === undefined
           ? ""
-          : asCode(written ? fallback.replace(/\s+/g, " ") : JSON.stringify(fallback));
+          : asCode(written ? fallback.replace(/\s+/gu, " ") : JSON.stringify(fallback));
       return `| \`${name}\` | ${cell(asCode(type))} | ${cell(start)} | ${cell(doc)} |`;
     }),
   ];
@@ -229,17 +229,17 @@ async function partDocs(): Promise<Map<string, string>> {
   const docs = new Map<string, string>();
   for (const file of [...new Bun.Glob("packages/*/src/*.tsx").scanSync(".")]) {
     const code = await Bun.file(file).text();
-    for (const [, comment, name] of code.matchAll(
-      /\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*export function (\w+)/g,
+    for (const match of code.matchAll(
+      /\/\*\*(?<comment>(?:(?!\*\/)[\s\S])*)\*\/\s*export function (?<name>\w+)/gu,
     ))
       docs.set(
-        name ?? "",
-        (comment ?? "")
+        match.groups!.name ?? "",
+        (match.groups!.comment ?? "")
           .split("\n")
-          .map((line) => line.replace(/^\s*\*\s?/, ""))
+          .map((line) => line.replace(/^\s*\*\s?/u, ""))
           .filter((line) => !line.startsWith("@"))
           .join(" ")
-          .replace(/\s+/g, " ")
+          .replace(/\s+/gu, " ")
           .trim(),
       );
   }
@@ -306,11 +306,11 @@ async function exportPackages(): Promise<Map<string, string>> {
   for (const manifest of new Bun.Glob("packages/*/package.json").scanSync(".")) {
     const { name } = await Bun.file(manifest).json();
     const index = await Bun.file(manifest.replace("package.json", "src/index.ts")).text();
-    for (const [, names] of index.matchAll(/export\s*\{([^}]*)\}\s*from/g))
-      for (const part of (names ?? "").split(","))
+    for (const match of index.matchAll(/export\s*\{(?<names>[^}]*)\}\s*from/gu))
+      for (const part of (match.groups!.names ?? "").split(","))
         owners.set(
           part
-            .replace(/^\s*type\s+/, "")
+            .replace(/^\s*type\s+/u, "")
             .split(" as ")
             .at(-1)
             ?.trim() ?? "",
@@ -505,7 +505,7 @@ export async function libraryDocs(
       // The types the page names, and the types those name in turn.
       const named = new Set<string>();
       const read = (texts: readonly (string | undefined)[]) => {
-        for (const name of texts.flatMap((text) => text?.match(/[\w$]+/g) ?? [])) {
+        for (const name of texts.flatMap((text) => text?.match(/[\w$]+/gu) ?? [])) {
           const type = types.get(name);
           if (!type || named.has(name)) continue;
           named.add(name);
@@ -663,7 +663,7 @@ export async function llmsDocuments(library?: LibraryDocs): Promise<Record<strin
     "",
     usage,
     "",
-    ...componentNames.map((name) => pages[name].replace(/^#/gm, "##")),
+    ...componentNames.map((name) => pages[name].replace(/^#/gmu, "##")),
   ].join("\n");
   return {
     "llms.txt": index,

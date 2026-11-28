@@ -15,9 +15,9 @@ import { packages } from "./stage";
 /** A package.json at the version, public, and with core as a peer at the same version. */
 export function releaseManifest(manifest: string, version: string) {
   return manifest
-    .replace(/^(\s*"version": )"[^"]*"/m, `$1"${version}"`)
-    .replace(/^\s*"private": true,\n/m, "")
-    .replace(/("x-govuk-ui": )"(?!workspace:)[^"]*"/g, `$1"${version}"`);
+    .replace(/^(?<key>\s*"version": )"[^"]*"/mu, `$<key>"${version}"`)
+    .replace(/^\s*"private": true,\n/mu, "")
+    .replace(/(?<key>"x-govuk-ui": )"(?!workspace:)[^"]*"/gu, `$<key>"${version}"`);
 }
 
 /** Whether going from one version to another changes only the patch, which must break nothing. */
@@ -52,7 +52,7 @@ function run(command: string[]) {
 if (import.meta.main) {
   const version = process.argv[2] ?? "";
   const { version: current } = await Bun.file("packages/core/package.json").json();
-  if (!/^\d+\.\d+\.\d+$/.test(version))
+  if (!/^\d+\.\d+\.\d+$/u.test(version))
     throw new Error("Give the version, with no prerelease, such as: bun run release 0.3.0");
   if (Bun.semver.order(version, current) <= 0)
     throw new Error(`${version} must come after ${current}`);

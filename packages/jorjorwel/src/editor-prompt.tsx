@@ -279,14 +279,14 @@ const normalise = (text: string) =>
   text
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+    .replace(/[\u0300-\u036f]/gu, "");
 
 /** Where a search starts a word in text, or -1 where it starts none. */
 export function matchPosition(text: string, query: string) {
   const wanted = normalise(query);
   if (!wanted) return 0;
   const match = normalise(text).match(
-    new RegExp(`(?<![\\p{L}\\p{N}])${wanted.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "u"),
+    new RegExp(`(?<![\\p{L}\\p{N}])${wanted.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}`, "u"),
   );
   return match?.index ?? -1;
 }
@@ -311,13 +311,13 @@ function $queryAt(trigger: string, spaces: boolean) {
   const start = before.lastIndexOf(trigger);
   if (start === -1) return null;
   const typed = before.slice(start + trigger.length);
-  if ((spaces ? /\n/ : /[ \n]/).test(typed)) return null;
+  if ((spaces ? /\n/u : /[ \n]/u).test(typed)) return null;
   // The search continues past the caret to the end of the word, so a trigger typed before a name
   // finds the name. Punctuation between letters, as in O'Connor, is part of the word.
   let end = offset;
   while (end < text.length) {
     const char = text[end] ?? "";
-    if (/\s/.test(char)) break;
+    if (/\s/u.test(char)) break;
     if (
       /\p{P}/u.test(char) &&
       !(/[\p{L}\p{N}]/u.test(text[end - 1] ?? "") && /[\p{L}\p{N}]/u.test(text[end + 1] ?? ""))

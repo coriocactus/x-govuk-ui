@@ -13,7 +13,7 @@ export const sources = Object.fromEntries(
 export const compositions = Object.fromEntries(
   [...new Bun.Glob("*.tsx").scanSync("site/compositions")]
     .sort()
-    .map((file) => [file.replace(/\.tsx$/, ""), `site/compositions/${file}`]),
+    .map((file) => [file.replace(/\.tsx$/u, ""), `site/compositions/${file}`]),
 );
 
 /**
@@ -37,7 +37,7 @@ export async function compiledComposition(path: string) {
       {
         name: "composable",
         setup(build) {
-          build.onResolve({ filter: /.*/ }, (args) => {
+          build.onResolve({ filter: /.*/u }, (args) => {
             if (args.kind === "entry-point-build") return undefined;
             if ((composable as readonly string[]).includes(args.path))
               return { path: args.path, external: true };
@@ -126,7 +126,7 @@ export async function fontFaces(mode: Mode) {
     .join("\n")
     .replaceAll("'Noto Sans Variable'", '"Noto Sans"')
     .replaceAll("font-display: swap", "font-display: fallback")
-    .replaceAll(/url\(\.\/files\/([^)]+)\)/g, 'url("/assets/fonts/$1")');
+    .replaceAll(/url\(\.\/files\/(?<file>[^)]+)\)/gu, 'url("/assets/fonts/$<file>")');
   if (!css.includes("/assets/fonts/noto-sans-latin-wght-normal.woff2"))
     throw new Error("Fontsource's Noto Sans no longer names its files as the workbench expects");
   return `${css}\n:root { --x-govuk-ui-font: "Noto Sans", Arial, sans-serif; }\n`;

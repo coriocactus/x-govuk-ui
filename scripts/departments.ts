@@ -13,7 +13,8 @@ const colours = await Bun.file(
 ).text();
 const colourOf = (brand: string | null) =>
   brand
-    ? colours.match(new RegExp(`"${brand}": \\(\\s*colour: (#[0-9a-f]{6})`, "i"))?.[1]
+    ? new RegExp(`"${brand}": \\(\\s*colour: (?<colour>#[0-9a-f]{6})`, "iu").exec(colours)?.groups
+        ?.colour
     : undefined;
 
 type Organisation = {
@@ -72,7 +73,7 @@ const field = (text: string) => {
   return text.trim();
 };
 // Some bodies give their whole name again as their abbreviation, sometimes after "The".
-const bare = (name: string) => name.replace(/^the /i, "").toLowerCase();
+const bare = (name: string) => name.replace(/^the /iu, "").toLowerCase();
 const write = (organisation: Organisation, depth: number) => {
   const { slug, abbreviation } = organisation.details;
   const title = field(organisation.title);

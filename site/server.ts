@@ -80,7 +80,7 @@ const server = Bun.serve({
     // Each component's styling contract, its parts' props and the documentation for language
     // models, read from the current source, so an edit shows on the next request.
     "/styling/:file": async (request) => {
-      const name = request.params.file.replace(/\.json$/, "") as ComponentName;
+      const name = request.params.file.replace(/\.json$/u, "") as ComponentName;
       const contract = componentNames.includes(name) && (await stylingContracts())[name];
       return contract ? Response.json(contract) : new Response("Not found", { status: 404 });
     },

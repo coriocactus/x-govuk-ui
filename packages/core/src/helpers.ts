@@ -72,7 +72,7 @@ export function pagesAround(page: number, pageCount: number, slots: 5 | 7 = 7): 
 /** How strong a password is, from 0 for too short to 4 for strong, by its length and variety. */
 export function passwordStrength(password: string) {
   if (password.length < 8) return 0;
-  const variety = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((kind) =>
+  const variety = [/[a-z]/u, /[A-Z]/u, /\d/u, /[^A-Za-z0-9]/u].filter((kind) =>
     kind.test(password),
   ).length;
   return Math.min(4, Math.max(1, variety - 1 + (password.length >= 12 ? 1 : 0)));

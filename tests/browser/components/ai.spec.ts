@@ -119,7 +119,7 @@ test("a reply streamed as Markdown is hidden from screen readers until it is don
   await expect(log).not.toHaveAttribute("aria-busy");
   await expect(content).not.toHaveAttribute("aria-hidden");
   await expect(content.getByRole("link", { name: "GOV.UK Design System" })).toHaveClass(
-    /x-govuk-ui-link/,
+    /x-govuk-ui-link/u,
   );
 });
 
@@ -186,7 +186,7 @@ test("a bubble is as wide as its longest line", async ({ page, frame, open }) =>
   const bubble = frame
     .locator('.x-govuk-ui-conversation-message[data-role="user"] .x-govuk-ui-conversation-content')
     .last();
-  await expect(bubble).toHaveAttribute("style", /width/);
+  await expect(bubble).toHaveAttribute("style", /width/u);
   // The bubble leaves no more than a few pixels beside its longest line, and breaks its lines just
   // where it would at its widest. Browsers differ in whether a space at a line's end counts. It is
   // measured in layout pixels, because the message grows in from a smaller scale. In a fresh WebKit
@@ -228,7 +228,7 @@ test("a message scroller anchors turns, loads earlier messages in place, and fol
   const tip = page.getByRole("dialog", { name: "Try it" });
   await expect(tip).toBeVisible();
   await expect(log).toBeHidden();
-  await frame.getByRole("button", { name: /messages$/ }).click();
+  await frame.getByRole("button", { name: /messages$/u }).click();
   await expect(tip).toHaveCount(0);
   await expect(log).toContainText("Keep it until then.");
   // A chosen question rises to near the top, with 64 pixels of the last reply peeking above it.
@@ -249,7 +249,7 @@ test("a message scroller anchors turns, loads earlier messages in place, and fol
   expect(await peek()).toBeLessThanOrEqual(before + 1);
   // The pinned question is among the earlier messages, which load above without moving the
   // reader, and it glows once the log reaches it.
-  await frame.getByRole("button", { name: /Pinned/ }).click();
+  await frame.getByRole("button", { name: /Pinned/u }).click();
   const found = frame.locator('[data-message-id="e3"]');
   await expect(found).toHaveAttribute("data-found", "");
   await expect(found).toBeInViewport();
@@ -271,7 +271,7 @@ test("a message scroller anchors turns, loads earlier messages in place, and fol
   // again where the reader was.
   await frame.getByRole("button", { name: "Fold the chat away" }).click();
   await expect(log).toBeHidden();
-  const unfold = frame.getByRole("button", { name: /messages$/ });
+  const unfold = frame.getByRole("button", { name: /messages$/u });
   await expect(unfold).toBeFocused();
   await unfold.click();
   await expect(log).toBeVisible();
@@ -409,17 +409,17 @@ test("a question card asks in turn, takes letters and dates, skips, and lets an 
   // One question at a time. Next without an answer shows GOV.UK's error message.
   const footer = frame.locator(".x-govuk-ui-question-card .x-govuk-ui-form-steps-footer");
   const foot = (await footer.boundingBox())!.y;
-  await frame.getByRole("button", { name: /^Next/ }).click();
+  await frame.getByRole("button", { name: /^Next/u }).click();
   await expect(frame.locator(".x-govuk-ui-question-card .x-govuk-ui-error")).toHaveText(
     "Error: Select an answer",
   );
   // Each answer's letter chooses it, and Command with Enter moves on.
-  await frame.getByRole("radio", { name: /12 High Street/ }).focus();
+  await frame.getByRole("radio", { name: /12 High Street/u }).focus();
   await page.keyboard.press("b");
-  await expect(frame.getByRole("radio", { name: /PO Box 34/ })).toBeChecked();
+  await expect(frame.getByRole("radio", { name: /PO Box 34/u })).toBeChecked();
   await page.keyboard.press("ControlOrMeta+Enter");
   // A question can ask for a date. One that need not be answered can be skipped.
-  await expect(frame.getByRole("group", { name: /When did you move/ })).toBeVisible();
+  await expect(frame.getByRole("group", { name: /When did you move/u })).toBeVisible();
   // The card keeps its foot still as it changes height, so the buttons stay under the pointer.
   await expect.poll(async () => Math.abs((await footer.boundingBox())!.y - foot)).toBeLessThan(1);
   // A move has already happened, so the calendar offers no future day, and a typed one is an
@@ -439,13 +439,13 @@ test("a question card asks in turn, takes letters and dates, skips, and lets an 
   await frame.getByRole("textbox", { name: "Day" }).fill("1");
   await frame.getByRole("textbox", { name: "Month" }).fill("1");
   await frame.getByRole("textbox", { name: "Year" }).fill("2099");
-  await frame.getByRole("button", { name: /^Next/ }).click();
+  await frame.getByRole("button", { name: /^Next/u }).click();
   await expect(frame.getByText("Error: The date must be today or in the past")).toBeVisible();
   await frame.getByRole("button", { name: "Skip" }).click();
   await expect(frame.getByRole("group", { name: "Which of these can you send me?" })).toBeVisible();
   await frame.getByRole("checkbox", { name: "Passport" }).check();
   await frame.getByRole("checkbox", { name: "Driving licence" }).check();
-  await frame.getByRole("button", { name: /^Next/ }).click();
+  await frame.getByRole("button", { name: /^Next/u }).click();
   await frame.getByRole("button", { name: "Skip" }).click();
   // The card waits for the agent to receive the answers, its button busy, before it lists them.
   const summary = frame.locator(".x-govuk-ui-form-steps-summary");
@@ -465,8 +465,8 @@ test("a question card asks in turn, takes letters and dates, skips, and lets an 
       name: "Change your answer to Which address should I send your licence to?",
     })
     .click();
-  await expect(frame.getByRole("radio", { name: /PO Box 34/ })).toBeFocused();
-  await expect(frame.getByRole("radio", { name: /PO Box 34/ })).toBeChecked();
+  await expect(frame.getByRole("radio", { name: /PO Box 34/u })).toBeFocused();
+  await expect(frame.getByRole("radio", { name: /PO Box 34/u })).toBeChecked();
 });
 
 test("a card's choices answer to their keys as soon as it shows, but not while someone types", async ({
@@ -477,18 +477,18 @@ test("a card's choices answer to their keys as soon as it shows, but not while s
   await open("question-card");
   // Nothing is focused yet, and the card is the only set of choices on show.
   await page.keyboard.press("b");
-  await expect(frame.getByRole("radio", { name: /PO Box 34/ })).toBeChecked();
+  await expect(frame.getByRole("radio", { name: /PO Box 34/u })).toBeChecked();
   // Typing in the other answer's field enters text, and does not choose.
   const other = frame.getByRole("textbox", { name: "A different address…" });
   await other.focus();
   await page.keyboard.type("a");
   await expect(other).toHaveValue("a");
-  await expect(frame.getByRole("radio", { name: /12 High Street/ })).not.toBeChecked();
+  await expect(frame.getByRole("radio", { name: /12 High Street/u })).not.toBeChecked();
   // Escape leaves the field, so the letters choose again.
   await page.keyboard.press("Escape");
   await expect(other).not.toBeFocused();
   await page.keyboard.press("a");
-  await expect(frame.getByRole("radio", { name: /12 High Street/ })).toBeChecked();
+  await expect(frame.getByRole("radio", { name: /12 High Street/u })).toBeChecked();
 });
 
 test("a file diff opens its folded lines, and can be accepted", async ({ frame, open }) => {
@@ -513,7 +513,7 @@ test("an image being made shows a mosaic until it arrives, then forms out of it"
   await expect(frame.getByRole("img")).toHaveCount(0);
   await expect(figure).toHaveAttribute("data-phase", "forming", { timeout: 15000 });
   await expect(figure).toHaveAttribute("data-phase", "made");
-  await expect(frame.getByRole("img", { name: /Battersea Power Station/ })).toBeVisible();
+  await expect(frame.getByRole("img", { name: /Battersea Power Station/u })).toBeVisible();
   await frame.getByRole("button", { name: "Create it again" }).click();
   await expect(figure).toHaveAttribute("data-phase", "breaking");
   await expect(figure).toHaveAttribute("data-phase", "making");
@@ -555,7 +555,8 @@ function cutOf(name: Locator) {
     const dot = whole.lastIndexOf(".");
     const extension = dot > 0 && whole.length - dot <= 6 ? whole.slice(dot) : "";
     const stem = whole.slice(0, whole.length - extension.length);
-    const fullEnd = (/[\s_-]([^\s_-]{1,10})$/.exec(stem)?.[1] ?? stem.slice(-8)) + extension;
+    const fullEnd =
+      (/[\s_-](?<word>[^\s_-]{1,10})$/u.exec(stem)?.groups?.word ?? stem.slice(-8)) + extension;
     const fullStart = whole.slice(0, whole.length - fullEnd.length);
     const inside = () =>
       end.getBoundingClientRect().right <= element.getBoundingClientRect().right + 1 / 64;
@@ -608,8 +609,8 @@ test("a chat input sends a service's chosen documents beside its files, in one l
   await playground.set("documents", true);
   const list = frame.getByRole("list", { name: "Sent with the message" });
   await expect(list.getByRole("listitem")).toHaveText([
-    /Rod fishing byelaws.*Document/,
-    /Fishing licence guidance.*Document/,
+    /Rod fishing byelaws.*Document/u,
+    /Fishing licence guidance.*Document/u,
   ]);
   // Taking one off puts focus back in the message.
   const message = frame.getByRole("textbox", { name: "Message" });
@@ -624,7 +625,7 @@ test("a chat input sends a service's chosen documents beside its files, in one l
     buffer: Buffer.alloc(512),
   };
   await frame.locator('.x-govuk-ui-chat-input input[type="file"]').setInputFiles([file]);
-  await expect(list.getByRole("listitem")).toHaveText([/Rod fishing byelaws/, /2026\.pdf.*File/]);
+  await expect(list.getByRole("listitem")).toHaveText([/Rod fishing byelaws/u, /2026\.pdf.*File/u]);
   // Its long name is cut as its chip pops in from smaller, and the cut is right once it has.
   const name = list.getByRole("listitem").nth(1).locator(".x-govuk-ui-file-chip-name");
   await expect(name).toHaveAttribute("data-cut", "");
@@ -640,7 +641,7 @@ test("a chat input sends a service's chosen documents beside its files, in one l
   await message.fill("Can I fish here?");
   await message.press("Enter");
   await expect(frame.getByRole("status")).toContainText("with 1 file");
-  await expect(list.getByRole("listitem")).toHaveText([/Rod fishing byelaws/]);
+  await expect(list.getByRole("listitem")).toHaveText([/Rod fishing byelaws/u]);
 });
 
 test("in a narrow box, the chat input's model picker takes a line of its own beneath Send", async ({
@@ -649,7 +650,7 @@ test("in a narrow box, the chat input's model picker takes a line of its own ben
 }) => {
   await open("chat-input");
   const input = frame.locator(".x-govuk-ui-chat-input");
-  const model = frame.getByRole("button", { name: /Atlas 2/ });
+  const model = frame.getByRole("button", { name: /Atlas 2/u });
   const send = frame.getByRole("button", { name: "Send" });
   const places = async () => {
     const [picker, sent, box] = await Promise.all([
@@ -710,14 +711,14 @@ test("pressing the chat input's box, anywhere that is not a control or a chip's 
   await page.mouse.down();
   await page.mouse.move(words.x + words.width - 2, words.y + words.height / 2, { steps: 4 });
   await page.mouse.up();
-  await expect.poll(selected).toMatch(/^Rod/);
+  await expect.poll(selected).toMatch(/^Rod/u);
   await expect(message).not.toBeFocused();
   await name.evaluate(() => getSelection()?.removeAllRanges());
   await name.dblclick();
   await expect.poll(selected).toBe(shown);
   await expect(message).not.toBeFocused();
   // The controls in the box keep their own presses.
-  await frame.getByRole("button", { name: /Atlas 2/ }).click();
+  await frame.getByRole("button", { name: /Atlas 2/u }).click();
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(message).not.toBeFocused();
 });
@@ -750,7 +751,7 @@ test("file chips list documents outside a chat input, link their names, and pass
   expect(first).toMatchObject({ cut: true, end: "2025.xlsx", tight: true, fits: true });
   expect(first.start.length).toBeGreaterThan(4);
   // The ellipsis follows a letter, never a space.
-  expect(first.start).toMatch(/\S…$/);
+  expect(first.start).toMatch(/\S…$/u);
   await expect(name).toHaveAttribute("data-cut", "");
   // A double or triple click on either part selects the whole name as shown, and copying all of it
   // copies the full name, not the cut.

@@ -733,7 +733,7 @@ export function registerProvisionalParagraphs(editor: LexicalEditor) {
  * separator inside text would survive nowhere else.
  */
 export function registerLineSeparators(editor: LexicalEditor) {
-  const separators = /\r\n|[\n\r\u2028\u2029]/;
+  const separators = /\r\n|[\n\r\u2028\u2029]/u;
   return editor.registerNodeTransform(TextNode, (node) => {
     if ($isCodeHighlightNode(node) || $getNearestNodeOfType(node, CodeNode)) return;
     const match = node.getTextContent().match(separators);

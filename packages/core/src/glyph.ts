@@ -48,7 +48,7 @@ export function isOneGlyph(children: ReactNode) {
     const props = node.props as { className?: unknown; children?: ReactNode };
     if (
       typeof props.className === "string" &&
-      /\bx-govuk-ui-visually-hidden\b/.test(props.className)
+      /\bx-govuk-ui-visually-hidden\b/u.test(props.className)
     )
       return;
     if (node.type === Fragment) visit(props.children);

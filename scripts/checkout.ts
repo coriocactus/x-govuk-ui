@@ -43,8 +43,8 @@ export function checkout(): { name: string; main: boolean } {
     "-T",
     "working_copies",
   ])
-    .split(/\s+/)[0]
-    ?.replace(/@$/, "");
+    .split(/\s+/u)[0]
+    ?.replace(/@$/u, "");
   if (workspace) return { name: workspace, main: workspace === "default" };
   const top = run(["git", "rev-parse", "--show-toplevel"]);
   if (top) {

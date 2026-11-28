@@ -381,8 +381,8 @@ function suggestionOf(response: EditorAIResponse): EditorAISuggestionValue {
   const text = typeof response === "string" ? response : response.text;
   return {
     text: text
-      .replace(/\r\n?/g, "\n")
-      .replace(/\n{3,}/g, "\n\n")
+      .replace(/\r\n?/gu, "\n")
+      .replace(/\n{3,}/gu, "\n\n")
       .trim(),
   };
 }
@@ -815,8 +815,8 @@ export function EditorAI({ onRequestEdit, disabled: off = false, children }: Edi
       return;
     }
     // Space at the selection's edges, which a model leaves out, stays as it was.
-    const lead = /^\s*/.exec(target.text)?.[0] ?? "";
-    const trail = /\S(\s*)$/.exec(target.text)?.[1] ?? "";
+    const lead = /^\s*/u.exec(target.text)?.[0] ?? "";
+    const trail = /\S(?<trail>\s*)$/u.exec(target.text)?.groups?.trail ?? "";
     const inner = { from: held.from + lead.length, to: held.to - trail.length };
     const { suggestion } = phase;
     let end = inner.from;

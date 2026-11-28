@@ -91,8 +91,8 @@ test("charts keep their figures in a table, and a set shares one key", () => {
     />,
   );
   expect(set).toContain("Show the figures as tables");
-  expect(set.match(/<caption/g)).toHaveLength(2);
-  expect(set.match(/x-govuk-ui-chart-key"/g)).toHaveLength(1);
+  expect(set.match(/<caption/gu)).toHaveLength(2);
+  expect(set.match(/x-govuk-ui-chart-key"/gu)).toHaveLength(1);
   expect(set).toContain('role="img" aria-label="North peaks in August."');
   expect(set).toContain("Every region peaks in August.");
 });
@@ -172,9 +172,9 @@ test("a heat map is its table, each cell shaded by the class its figure falls in
   // No picture and no second table. The figures are in the cells, described by the chart's point.
   expect(heat).not.toContain('role="img"');
   expect(heat).not.toContain("Show the figures");
-  expect(heat).toMatch(/aria-describedby="[^"]+"/);
-  expect(heat).toMatch(/data-step="5"[^>]*>10</);
-  expect(heat).toMatch(/data-step="2"[^>]*>2</);
+  expect(heat).toMatch(/aria-describedby="[^"]+"/u);
+  expect(heat).toMatch(/data-step="5"[^>]*>10</u);
+  expect(heat).toMatch(/data-step="2"[^>]*>2</u);
   expect(heat).toContain(">0 to 2</li>");
 });
 
@@ -197,7 +197,7 @@ test("the figures set alone say what they show in words", () => {
   );
   expect(gauge).toContain('role="meter"');
   expect(gauge).toContain('aria-valuetext="82%, from 0% to 100%, against a target of 90%"');
-  expect(gauge).toMatch(/aria-labelledby="([^"]+)"[\s\S]*id="\1"[^>]*>Decided in time</);
+  expect(gauge).toMatch(/aria-labelledby="(?<id>[^"]+)"[\s\S]*id="\k<id>"[^>]*>Decided in time</u);
   const bullet = renderToStaticMarkup(
     <BulletChart
       label="Sold"
@@ -222,13 +222,13 @@ test("the figures set alone say what they show in words", () => {
   );
   expect(waffle).toContain(">Online<");
   expect(waffle).toContain("(34%)");
-  expect(waffle.match(/data-empty="true"/g)).toHaveLength(44);
+  expect(waffle.match(/data-empty="true"/gu)).toHaveLength(44);
   const spark = renderToStaticMarkup(
     <Sparkline data={[1, null, 3, 2]} description="Sales rose." />,
   );
   expect(spark).toContain('role="img" aria-label="Sales rose."');
   // A gap breaks the line in two.
-  expect(spark.match(/M/g)?.length).toBeGreaterThanOrEqual(2);
+  expect(spark.match(/M/gu)?.length).toBeGreaterThanOrEqual(2);
 });
 
 test("a waffle's cells add up, and no part gains or loses more than one by rounding", () => {
@@ -303,8 +303,8 @@ test("a histogram counts its figures in bins of round width, and its table count
   // Each bin runs from its lower edge up to its upper, and the last includes its upper edge too.
   expect(html).toContain(">Days</th>");
   expect(html).toContain(">0 to 5</th>");
-  expect(html).toMatch(/>0 to 5<\/th><td[^>]*>4<\/td>/);
-  expect(html).toMatch(/>5 to 10<\/th><td[^>]*>2<\/td>/);
+  expect(html).toMatch(/>0 to 5<\/th><td[^>]*>4<\/td>/u);
+  expect(html).toMatch(/>5 to 10<\/th><td[^>]*>2<\/td>/u);
 });
 
 test("a beeswarm, a stream and a brush keep every figure in the table", () => {
@@ -333,7 +333,7 @@ test("a beeswarm, a stream and a brush keep every figure in the table", () => {
   expect(stream).toContain('aria-valuetext="Jan"');
   expect(stream).toContain('aria-label="Last month shown"');
   expect(stream).toContain('aria-valuetext="Apr"');
-  expect(stream.match(/scope="row"/g)).toHaveLength(4);
+  expect(stream.match(/scope="row"/gu)).toHaveLength(4);
   const swarm = renderToStaticMarkup(
     <Chart
       type="beeswarm"
@@ -380,9 +380,9 @@ test("a choropleth map shades each area by its class, and hatches one without a 
     />,
   );
   expect(html).toContain('role="img" aria-label="The west sells most."');
-  expect(html).toMatch(/data-code="W" data-step="5"/);
-  expect(html).toMatch(/data-code="E" data-step="1"/);
-  expect(html).toMatch(/data-code="N" fill="url\(#x-govuk-ui-hatch-/);
+  expect(html).toMatch(/data-code="W" data-step="5"/u);
+  expect(html).toMatch(/data-code="E" data-step="1"/u);
+  expect(html).toMatch(/data-code="N" fill="url\(#x-govuk-ui-hatch-/u);
   expect(html).toContain(">No figure</li>");
   expect(html).toContain(">Region</th>");
 });
@@ -476,7 +476,7 @@ test("a chart with no figures, one row or rows sharing a category still writes a
         // Two rows of one name are two rows of the table, each with its figure, as a waterfall's
         // second step is too, though its running total has moved on.
         if (name === "same" && type !== "heatmap")
-          expect(markup.match(/>\+?4<\/td>/g)?.length).toBeGreaterThanOrEqual(2);
+          expect(markup.match(/>\+?4<\/td>/gu)?.length).toBeGreaterThanOrEqual(2);
       }
     // A heat map with every figure missing hatches its cells and names them in its key.
     const empty = renderToStaticMarkup(
@@ -490,7 +490,7 @@ test("a chart with no figures, one row or rows sharing a category still writes a
       />,
     );
     expect(empty).toContain("data-missing");
-    expect(empty).toMatch(/x-govuk-ui-chart-key[\s\S]*No figure/);
+    expect(empty).toMatch(/x-govuk-ui-chart-key[\s\S]*No figure/u);
   } finally {
     console.error = error;
   }
@@ -523,7 +523,7 @@ test("a chart's parts can be set out as its children, and a set takes only chart
     </Chart>,
   );
   // Named by its caption's headline, and in the order its children give.
-  const title = composed.match(/aria-labelledby="([^"]+)"/)?.[1];
+  const title = /aria-labelledby="(?<id>[^"]+)"/u.exec(composed)?.groups?.id;
   expect(composed).toContain(`id="${title}" class="x-govuk-ui-figure-title">Sales rose<`);
   expect(composed.indexOf("x-govuk-ui-figure-source")).toBeLessThan(
     composed.indexOf("x-govuk-ui-chart-key own"),
@@ -602,7 +602,7 @@ test("a missing figure is said to be missing, and no figure is made up in its pl
     { month: "Mar", sold: 2 },
   ]);
   expect(steps).not.toContain("+0");
-  expect(steps.match(/No figure/g)).toHaveLength(3);
+  expect(steps.match(/No figure/gu)).toHaveLength(3);
   // A funnel whose first stage is missing gives no shares of it.
   const funnel = render("funnel", [
     { month: "Seen", sold: null },
@@ -643,7 +643,7 @@ test("children set a chart out even as nothing, and the parts take figures of a 
       ]}
     />,
   );
-  expect(key.match(/<li>/g)).toHaveLength(2);
+  expect(key.match(/<li>/gu)).toHaveLength(2);
 });
 
 test("a gauge keeps the figure it reports within its range, and a waffle writes its language", () => {

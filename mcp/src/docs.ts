@@ -56,7 +56,7 @@ export function openDocs(
   from = process.cwd(),
 ): Docs {
   const place = env.X_GOVUK_UI_DOCS || installed(from) || SITE_DOCS;
-  const remote = /^https?:\/\//.test(place);
+  const remote = /^https?:\/\//u.test(place);
   const read = async (path: string): Promise<unknown> => {
     if (!remote) return JSON.parse(await readFile(join(place, path), "utf8"));
     const response = await fetch(new URL(path, place.endsWith("/") ? place : `${place}/`));

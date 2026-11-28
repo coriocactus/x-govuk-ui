@@ -24,7 +24,7 @@ export function registerLeadingTags(editor: LexicalEditor, transformers: Transfo
       (transformer): transformer is TextFormatTransformer => transformer.type === "text-format",
     )
     .sort((a, b) => b.tag.length - a.tag.length);
-  const loose = /[^\w]/;
+  const loose = /[^\w]/u;
   return editor.registerUpdateListener(({ tags, dirtyLeaves, editorState, prevEditorState }) => {
     if (tags.has(HISTORIC_TAG) || tags.has(COLLABORATION_TAG) || editor.isComposing()) return;
     const selection = editorState.read($getSelection);

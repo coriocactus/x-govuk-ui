@@ -139,17 +139,17 @@ function upload(file: File, { signal, onProgress }: EditorUploadHelpers) {
 }
 
 const shorter: [RegExp, string][] = [
-  [/\bin order to\b/gi, "to"],
-  [/\bplease\s+/gi, ""],
-  [/\bat this point in time\b/gi, "now"],
-  [/\bregarding\b/gi, "about"],
+  [/\bin order to\b/giu, "to"],
+  [/\bplease\s+/giu, ""],
+  [/\bat this point in time\b/giu, "now"],
+  [/\bregarding\b/giu, "about"],
 ];
 const plainer: [RegExp, string][] = [
-  [/\butilise\b/gi, "use"],
-  [/\bprovide\b/gi, "give"],
-  [/\bregarding\b/gi, "about"],
-  [/\bcommence\b/gi, "start"],
-  [/\bprocess\b/gi, "deal with"],
+  [/\butilise\b/giu, "use"],
+  [/\bprovide\b/giu, "give"],
+  [/\bregarding\b/giu, "about"],
+  [/\bcommence\b/giu, "start"],
+  [/\bprocess\b/giu, "deal with"],
 ];
 
 /** Waits like a network request, and stops early if the request is aborted. */
@@ -172,15 +172,15 @@ function delay(ms: number, signal: AbortSignal) {
 async function suggest({ instruction, text, signal }: EditorAIRequest) {
   await delay(900, signal);
   let rules: [RegExp, string][] | null = null;
-  if (/short|concise|brief|fewer/i.test(instruction)) rules = shorter;
-  else if (/plain|simple|clear|easy/i.test(instruction)) rules = plainer;
+  if (/short|concise|brief|fewer/iu.test(instruction)) rules = shorter;
+  else if (/plain|simple|clear|easy/iu.test(instruction)) rules = plainer;
   if (!rules)
     throw new Error(
       "This example can only shorten text or use plain English. Try asking it to make the text shorter.",
     );
   let edited = text;
   for (const [pattern, replacement] of rules) edited = edited.replace(pattern, replacement);
-  if (/^[A-Z]/.test(text)) edited = edited.replace(/^./, (first) => first.toUpperCase());
+  if (/^[A-Z]/u.test(text)) edited = edited.replace(/^./u, (first) => first.toUpperCase());
   if (edited === text) throw new Error("There is nothing to change in this text.");
   return edited;
 }
@@ -215,7 +215,7 @@ function SourceTip() {
 /** A tool of your own, reading the selection through useEditorAI. */
 function WordCount() {
   const { selection } = useEditorAI();
-  const words = selection?.text.split(/\s+/).filter(Boolean).length ?? 0;
+  const words = selection?.text.split(/\s+/u).filter(Boolean).length ?? 0;
   return <span className="preview-word-count">{words === 1 ? "1 word" : `${words} words`}</span>;
 }
 

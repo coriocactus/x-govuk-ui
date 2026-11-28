@@ -12,7 +12,7 @@ test("the skip link moves focus to the content", async ({ page, frame, open }) =
 test("a menubar moves between its menus with the arrow keys", async ({ page, frame, open }) => {
   await open("menubar");
   await frame.getByRole("menuitem", { name: "File" }).click();
-  await expect(page.getByRole("menuitem", { name: /^Save/ })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /^Save/u })).toBeVisible();
   // The arrow key moves to the next menu. Chromium and WebKit open it at once, and Firefox opens it
   // on request, by Base UI's Menubar.
   await page.keyboard.press("ArrowRight");
@@ -20,10 +20,10 @@ test("a menubar moves between its menus with the arrow keys", async ({ page, fra
     "aria-haspopup",
     "menu",
   );
-  if (!(await page.getByRole("menuitem", { name: /^Undo/ }).isVisible()))
+  if (!(await page.getByRole("menuitem", { name: /^Undo/u }).isVisible()))
     await page.keyboard.press("ArrowDown");
-  await expect(page.getByRole("menuitem", { name: /^Undo/ })).toBeVisible();
-  await page.getByRole("menuitem", { name: /^Copy/ }).click();
+  await expect(page.getByRole("menuitem", { name: /^Undo/u })).toBeVisible();
+  await page.getByRole("menuitem", { name: /^Copy/u }).click();
   await expect(frame.getByRole("status")).toHaveText("You chose Copy.");
 });
 
@@ -168,7 +168,7 @@ test("words in a sidebar that narrows to its icons fit its open width at the foo
   const easing = await atFoot.evaluate((element) => {
     const style = getComputedStyle(element);
     // Lists split at the commas between their items, not those inside cubic-bezier().
-    const items = (list: string) => list.split(/,\s*(?![^(]*\))/);
+    const items = (list: string) => list.split(/,\s*(?![^(]*\))/u);
     const at = items(style.transitionProperty).indexOf("grid-template-rows");
     return `${items(style.transitionDuration)[at]} ${items(style.transitionTimingFunction)[at]}`;
   });
@@ -276,13 +276,13 @@ test("pagination changes page in place, fits a narrow page in one row of one wid
   await page.setViewportSize(wide);
   // Block pagination keeps its page's title still as Previous appears.
   await playground.set("block", true);
-  while (await frame.getByRole("link", { name: /^Previous/ }).count()) {
-    await frame.getByRole("link", { name: /^Previous/ }).click();
+  while (await frame.getByRole("link", { name: /^Previous/u }).count()) {
+    await frame.getByRole("link", { name: /^Previous/u }).click();
   }
   const title = frame.getByText("Overview", { exact: true });
   const titled = (await title.boundingBox())!.y;
-  await frame.getByRole("link", { name: /^Next/ }).click();
-  await expect(frame.getByRole("link", { name: /^Previous/ })).toBeVisible();
+  await frame.getByRole("link", { name: /^Next/u }).click();
+  await expect(frame.getByRole("link", { name: /^Previous/u })).toBeVisible();
   // In block mode, each page's title follows the link's name.
   await expect(
     frame.getByRole("link", { name: "Previous page Overview", exact: true }),
@@ -308,32 +308,32 @@ test("command menu groups commands, opens pages and goes back", async ({ page, f
   const search = popup.getByRole("combobox");
   await expect(popup.getByRole("group", { name: "Your application" })).toBeVisible();
   // A group that loads its commands once the menu opens shows them as they come.
-  await expect(popup.getByRole("option", { name: /Renew your fishing licence/ })).toHaveCount(1);
-  await expect(popup.getByRole("option", { name: /Renew your fishing licence/ })).toBeVisible();
+  await expect(popup.getByRole("option", { name: /Renew your fishing licence/u })).toHaveCount(1);
+  await expect(popup.getByRole("option", { name: /Renew your fishing licence/u })).toBeVisible();
   await search.fill("lang");
   await expect(popup.getByRole("group", { name: "Your application" })).toBeHidden();
   // The first match is highlighted as the search narrows, so Enter chooses it.
-  await expect(popup.getByRole("option", { name: /Change language/ })).toHaveAttribute(
+  await expect(popup.getByRole("option", { name: /Change language/u })).toHaveAttribute(
     "data-highlighted",
   );
   await search.press("Enter");
   await expect(popup.getByRole("option")).toHaveText(["English", "Cymraeg"]);
   await expect(search).toHaveAttribute("placeholder", "Search languages…");
   await search.press("Backspace");
-  await expect(popup.getByRole("option", { name: /Change language/ })).toBeVisible();
+  await expect(popup.getByRole("option", { name: /Change language/u })).toBeVisible();
   // The example's own empty state says what was searched for, and offers a way on.
   await search.fill("zzz");
   await expect(popup.getByText("No commands match “zzz”.")).toBeVisible();
   await popup.getByRole("button", { name: "Look for help" }).click();
   await expect(search).toHaveValue("help");
-  await expect(popup.getByRole("option", { name: /Get help/ })).toBeVisible();
+  await expect(popup.getByRole("option", { name: /Get help/u })).toBeVisible();
   // A command named as typed shows first, among the best matches, and only there.
   await search.fill("get");
   await expect(popup.getByRole("group", { name: "Best matches" })).toBeVisible();
-  await expect(popup.getByRole("option").first()).toHaveText(/^Get help/);
-  await expect(popup.getByRole("option", { name: /Get help/ })).toHaveCount(1);
+  await expect(popup.getByRole("option").first()).toHaveText(/^Get help/u);
+  await expect(popup.getByRole("option", { name: /Get help/u })).toHaveCount(1);
   await search.fill("save");
-  await expect(popup.getByRole("option", { name: /Save your progress/ })).toHaveAttribute(
+  await expect(popup.getByRole("option", { name: /Save your progress/u })).toHaveAttribute(
     "data-highlighted",
   );
   await search.press("Enter");
@@ -358,13 +358,13 @@ test("a command menu's best matches come first, keep each command's context, and
   await expect(best.getByRole("option")).toHaveText([
     "Change language, now EnglishEnglish or Welsh.",
   ]);
-  await expect(popup.getByRole("option", { name: /Change language/ })).toHaveCount(1);
+  await expect(popup.getByRole("option", { name: /Change language/u })).toHaveCount(1);
   await search.press("Enter");
   await popup.getByRole("option", { name: "Cymraeg" }).click();
   await expect(frame.getByRole("status")).toContainText("You chose Cymraeg.");
   await frame.getByRole("button", { name: "Open command menu" }).click();
   await search.fill("change");
-  await expect(best.getByRole("option")).toHaveText([/now Cymraeg/]);
+  await expect(best.getByRole("option")).toHaveText([/now Cymraeg/u]);
   // By default, a description is no best match. A ranking of the service's own can make it one.
   await search.fill("check");
   await expect(best).toBeHidden();
@@ -372,7 +372,7 @@ test("a command menu's best matches come first, keep each command's context, and
   await playground.set("ownRank", true);
   await frame.getByRole("button", { name: "Open command menu" }).click();
   await search.fill("check");
-  await expect(best.getByRole("option")).toHaveText([/^Review your details/]);
+  await expect(best.getByRole("option")).toHaveText([/^Review your details/u]);
   await expect(popup.getByRole("option").first()).toHaveAttribute("data-highlighted");
 });
 
@@ -404,7 +404,7 @@ test("a navigation menu opens a panel of links from its trigger, and Escape clos
   await expect(services).toHaveAttribute("aria-expanded", "false");
   await services.click();
   await expect(services).toHaveAttribute("aria-expanded", "true");
-  const benefits = page.getByRole("link", { name: /Benefits/ });
+  const benefits = page.getByRole("link", { name: /Benefits/u });
   await expect(benefits).toBeVisible();
   await expect(benefits).toContainText("Find out what support you can get.");
   await page.keyboard.press("Escape");

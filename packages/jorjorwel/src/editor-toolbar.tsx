@@ -836,11 +836,11 @@ function ColourControl({ label, blocked, className, ...props }: ChoiceControlPro
 function normaliseAddress(text: string) {
   const address = text.trim();
   if (!address) return null;
-  if (/^(https?:\/\/|mailto:|tel:|\/|#)/i.test(address)) return address;
-  if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(address)) return `https://${address}`;
+  if (/^(?:https?:\/\/|mailto:|tel:|\/|#)/iu.test(address)) return address;
+  if (/^[\w-]+(?:\.[\w-]+)+(?:\/\S*)?$/u.test(address)) return `https://${address}`;
   try {
     const url = new URL(address);
-    return /^(https?|mailto|tel):$/.test(url.protocol) ? address : null;
+    return /^(?:https?|mailto|tel):$/u.test(url.protocol) ? address : null;
   } catch {
     return null;
   }

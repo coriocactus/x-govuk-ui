@@ -36,7 +36,7 @@ type Change = (prop: PropDoc, value: unknown) => void;
 function withCode(text: string): ReactNode {
   // Each name's key is where it starts, because JSDoc can give one name twice.
   let at = 0;
-  return text.split(/`([^`]+)`/).map((part, index) => {
+  return text.split(/`(?<code>[^`]+)`/u).map((part, index) => {
     const start = at;
     at += part.length;
     return index % 2 ? <code key={start}>{part}</code> : part;

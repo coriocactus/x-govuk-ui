@@ -101,7 +101,7 @@ export function StreamingText({
 }: StreamingTextProps) {
   const { reduced } = useMotionTiming();
   // Each word keeps the spaces after it, so paragraphs stay as they were written.
-  const words = useMemo(() => text.match(/\s*\S+\s*/g) ?? [], [text]);
+  const words = useMemo(() => text.match(/\s*\S+\s*/gu) ?? [], [text]);
   const skip = instant || reduced;
   const [shown, setShown] = useState(skip ? words.length : 0);
   const [mountedInstant] = useState(skip);

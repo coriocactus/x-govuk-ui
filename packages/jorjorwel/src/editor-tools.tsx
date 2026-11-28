@@ -556,7 +556,7 @@ const LEAVE_MS = 250;
 
 /** An address as the link's tools show it, without its scheme or a trailing slash. */
 const shownAddress = (url: string) =>
-  url.replace(/^(https?:\/\/|mailto:|tel:)/i, "").replace(/\/$/, "");
+  url.replace(/^(?:https?:\/\/|mailto:|tel:)/iu, "").replace(/\/$/u, "");
 
 /**
  * The link's tools, under a link the pointer rests on, or the caret is in, so the keyboard reaches

@@ -29,7 +29,7 @@ test("carousel parts announce each slide's place and start at the first", () => 
   expect(html).toContain('aria-label="1 of 2: One"');
   expect(html).toContain('aria-label="2 of 2: Two"');
   expect(html).toMatch(
-    /aria-label="Previous slide"[^>]*disabled=""|disabled=""[^>]*aria-label="Previous slide"/,
+    /aria-label="Previous slide"[^>]*disabled=""|disabled=""[^>]*aria-label="Previous slide"/u,
   );
 });
 
@@ -46,7 +46,7 @@ test("an organisation's name sits beside a bar of its colour, under the Royal Ar
     </OrganisationName>,
   );
   expect(html).toMatch(
-    /^<a href="\/government\/organisations\/[^"]+" class="x-govuk-ui-organisation-name"/,
+    /^<a href="\/government\/organisations\/[^"]+" class="x-govuk-ui-organisation-name"/u,
   );
   expect(html).toContain('data-crest=""');
   expect(html).toContain('data-size="medium"');

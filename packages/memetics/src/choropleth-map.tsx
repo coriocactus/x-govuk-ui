@@ -174,7 +174,7 @@ function MapDrawing({
   // shade. The hatching's stripes are a ninetieth of the map's longer side apart, in the drawing's
   // own units. Each drawing has its own pattern, because a map shown twice has two drawings.
   const missing = areas.some((area) => data[area.code] === undefined);
-  const hatch = `x-govuk-ui-hatch-${useId().replace(/[^\w-]/g, "")}`;
+  const hatch = `x-govuk-ui-hatch-${useId().replace(/[^\w-]/gu, "")}`;
   const stripe = Math.max(wide, tall) / 90;
   const plot = useRef<HTMLDivElement>(null);
   const { shown, show, hide, card } = useHoverCard(

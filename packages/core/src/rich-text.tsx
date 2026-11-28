@@ -19,7 +19,9 @@ function styleObject(style: string): CSSProperties {
   const result: Record<string, string> = {};
   for (const declaration of style.split(";")) {
     const [property = "", ...rest] = declaration.split(":");
-    const name = property.trim().replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
+    const name = property
+      .trim()
+      .replace(/-(?<letter>[a-z])/gu, (_, letter: string) => letter.toUpperCase());
     if (name) result[name] = rest.join(":").trim();
   }
   return result as CSSProperties;
@@ -98,7 +100,7 @@ type DrawOptions = { components?: RichTextComponents; headingOffset?: number };
 
 /** A heading's tag once moved down the page's outline by the offset, stopping at h6. */
 function headingAt(tag: string, offset = 0) {
-  const level = /^h([1-6])$/.exec(tag)?.[1];
+  const level = /^h(?<level>[1-6])$/u.exec(tag)?.groups?.level;
   return level && offset ? `h${Math.min(6, Number(level) + offset)}` : tag;
 }
 
@@ -123,7 +125,7 @@ function draw(node: HtmlNode, key: string, options: DrawOptions): ReactNode {
     if (tag === "pre")
       partProps = {
         attributes: { ...attributes, "data-language": languageOf(node) ?? "" },
-        text: partProps.text.replace(/\n$/, ""),
+        text: partProps.text.replace(/\n$/u, ""),
       };
     return createElement(
       part,
@@ -144,7 +146,7 @@ function draw(node: HtmlNode, key: string, options: DrawOptions): ReactNode {
     const language = languageOf(node);
     return (
       <pre key={key} data-language={language}>
-        <code>{colouredCode(treeText(children).replace(/\n$/, ""), language)}</code>
+        <code>{colouredCode(treeText(children).replace(/\n$/u, ""), language)}</code>
       </pre>
     );
   }

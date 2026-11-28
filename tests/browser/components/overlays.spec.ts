@@ -321,7 +321,7 @@ test("an overlay opened during a tour covers its step, as the one opened last is
   expect(await above()).toBe("step");
   await page.keyboard.press("ControlOrMeta+k");
   await expect(page.getByPlaceholder("Search components and actions…")).toBeFocused();
-  await expect.poll(above).toMatch(/x-govuk-ui-command-menu/);
+  await expect.poll(above).toMatch(/x-govuk-ui-command-menu/u);
 });
 
 test("a tour set to close on a press outside closes on the first one, and not when focus moves on", async ({
@@ -427,7 +427,7 @@ test("one tooltip names each button in turn, under the pointer or with focus, wi
   const tooltip = page.locator(".x-govuk-ui-tooltip");
   await frame.getByRole("button", { name: "Print this page" }).hover();
   await expect(tooltip).toContainText("Print this page");
-  await expect(tooltip).toContainText(/⌘\s*P/);
+  await expect(tooltip).toContainText(/⌘\s*P/u);
   // In a group, the one tooltip moves to the next button instead of a second one opening.
   await frame.getByRole("button", { name: "Download as a PDF" }).hover();
   await expect(tooltip).toContainText("Download as a PDF");

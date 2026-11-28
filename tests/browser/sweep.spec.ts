@@ -147,7 +147,7 @@ const contractClasses = (() => {
       if (own.length > 0) parts.push({ name: part.name, component, classes: own });
       for (const name of part.inner) inner[name] = [...(inner[name] ?? []), component];
       for (const name of [...part.classes, ...part.inner])
-        if (name.includes("{")) patterns.push(`^${name.replace(/\{\w+\}/g, "[a-z0-9-]+")}$`);
+        if (name.includes("{")) patterns.push(`^${name.replace(/\{\w+\}/gu, "[a-z0-9-]+")}$`);
     }
   }
   return { parts, inner, patterns };
@@ -174,7 +174,7 @@ const contractClasses = (() => {
 async function spaced(page: Page) {
   return page.evaluate(
     ({ parts, inner, patterns, allowed }) => {
-      const matchers = patterns.map((pattern) => new RegExp(pattern));
+      const matchers = patterns.map((pattern) => new RegExp(pattern, "u"));
       const named = new Set([...parts.flatMap(({ classes }) => classes), ...Object.keys(inner)]);
       const known = (element: Element) =>
         [...element.classList].filter(
@@ -300,7 +300,7 @@ async function overflowing(page: Page) {
         parent && parent !== stage;
         parent = parent.parentElement
       )
-        if (/auto|scroll|hidden|clip/.test(getComputedStyle(parent).overflowX)) kept = true;
+        if (/auto|scroll|hidden|clip/u.test(getComputedStyle(parent).overflowX)) kept = true;
       if (!kept)
         out.push(`${element.className || element.tagName} ${Math.round(box.right - edge)}px past`);
     }

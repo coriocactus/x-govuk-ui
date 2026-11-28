@@ -132,7 +132,7 @@ test("the usage code is the example's file, and copies, and the server answers f
       "export default function InputExample",
     );
   } else {
-    await expect(page.getByRole("button", { name: /^(Copied|Could not copy)$/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(?:Copied|Could not copy)$/u })).toBeVisible();
   }
   expect((await page.request.get("/source/not-a-file")).status()).toBe(404);
   expect((await page.request.get("/not-a-route")).status()).toBe(404);
@@ -174,17 +174,17 @@ test("the Props tab lists each part's own props that have no control, as the typ
   const props = page.getByRole("tabpanel", { name: "Props" });
   // Each part has a table named for it, with each prop's type, its JSDoc and its default.
   const dialog = props.getByRole("table", { name: "Dialog", exact: true });
-  await expect(dialog.getByRole("row", { name: /^onOpenChange/ })).toContainText(
+  await expect(dialog.getByRole("row", { name: /^onOpenChange/u })).toContainText(
     "(open: boolean) => void",
   );
-  await expect(dialog.getByRole("row", { name: /^children/ })).toContainText("Required");
+  await expect(dialog.getByRole("row", { name: /^children/u })).toContainText("Required");
   const content = props.getByRole("table", { name: "DialogContent", exact: true });
-  await expect(content.getByRole("row", { name: /^initialFocus/ })).toContainText(
+  await expect(content.getByRole("row", { name: /^initialFocus/u })).toContainText(
     "Where focus goes as it opens.",
   );
   // A prop with a control is not listed again, and a part with no props of its own has no table.
-  await expect(dialog.getByRole("row", { name: /^closeOnPressOutside/ })).toHaveCount(0);
-  await expect(content.getByRole("row", { name: /^closeButton/ })).toHaveCount(0);
+  await expect(dialog.getByRole("row", { name: /^closeOnPressOutside/u })).toHaveCount(0);
+  await expect(content.getByRole("row", { name: /^closeButton/u })).toHaveCount(0);
   await expect(props.getByRole("table", { name: "DialogTitle", exact: true })).toHaveCount(0);
   expect((await page.request.get("/props/not-a-component.json")).status()).toBe(404);
 });
@@ -222,12 +222,12 @@ test("the usage code's skeleton shows only when the code is slow to come", async
         (window as unknown as { sawSkeleton: () => void }).sawSkeleton();
     }).observe(document.body, { childList: true, subtree: true });
   });
-  await page.getByRole("button", { name: /^Next: / }).click();
+  await page.getByRole("button", { name: /^Next: /u }).click();
   await expect(page.locator(".code-panel")).toContainText("Progress");
   expect(flashed).toBe(false);
   // A slow one shows the skeleton once it has waited a moment.
   delay = 1500;
-  await page.getByRole("button", { name: /^Next: / }).click();
+  await page.getByRole("button", { name: /^Next: /u }).click();
   await expect(skeleton).toBeVisible();
   await expect(skeleton).toHaveCount(0, { timeout: 5000 });
 });
@@ -302,8 +302,8 @@ test("the phone preview shows the example in a frame as wide as a phone, which f
   // On again, and on to the next component, it is the same page, told what to show next.
   await toggle.click();
   await expect(phone.getByRole("button", { name: "Continue to payment" })).toBeVisible();
-  await page.getByRole("button", { name: /^Next: / }).click();
-  await expect(page).toHaveURL(/\/workbench\/split-button$/);
+  await page.getByRole("button", { name: /^Next: /u }).click();
+  await expect(page).toHaveURL(/\/workbench\/split-button$/u);
   await expect(phone.locator(".preview-stage")).toHaveAttribute("data-component", "split-button");
   expect(
     await frame.evaluate(

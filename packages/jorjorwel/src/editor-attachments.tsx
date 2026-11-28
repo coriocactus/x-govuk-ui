@@ -83,7 +83,7 @@ function $attachmentFrom(given: Partial<AttachmentData>): DOMConversionOutput {
   if (!permits(state, contentType)) return { node: null };
   // An image pasted as data, as Google Docs gives one, is stored, instead of being written into the
   // document whole.
-  if ($hasUpdateTag(PASTE_TAG) && /^data:image\/[^,]*;base64,/i.test(data.src ?? "")) {
+  if ($hasUpdateTag(PASTE_TAG) && /^data:image\/[^,]*;base64,/iu.test(data.src ?? "")) {
     const file = fileFromData(data.src ?? "");
     if (file && state.accept(file)) return { node: $createUploadNode(file) };
     return { node: null };
@@ -94,7 +94,8 @@ function $attachmentFrom(given: Partial<AttachmentData>): DOMConversionOutput {
 function fileFromData(uri: string) {
   try {
     const [header = "", body = ""] = uri.split(",");
-    const type = /^data:(image\/[A-Za-z0-9][A-Za-z0-9!#$&\-^_.+]*)/.exec(header)?.[1];
+    const type = /^data:(?<type>image\/[A-Za-z0-9][A-Za-z0-9!#$&\-^_.+]*)/u.exec(header)?.groups
+      ?.type;
     if (!type) return null;
     const bytes = Uint8Array.from(atob(body), (char) => char.charCodeAt(0));
     return new File([bytes], `pasted-image-${Date.now()}.${type.split("/")[1] ?? "png"}`, { type });

@@ -80,7 +80,7 @@ test("a lightbox opens, moves between photos with the keys and buttons, and retu
   open,
 }) => {
   await open("lightbox");
-  await frame.getByRole("button", { name: /^The Elizabeth Tower/ }).click();
+  await frame.getByRole("button", { name: /^The Elizabeth Tower/u }).click();
   const viewer = page.getByRole("dialog", { name: "Photos of London" });
   await expect(viewer.locator(".x-govuk-ui-lightbox-count")).toHaveText("2 of 20");
   // Focus is on Close as the viewer appears, so the arrow keys work at once.
@@ -96,22 +96,22 @@ test("a lightbox opens, moves between photos with the keys and buttons, and retu
   await expect(viewer.locator(".x-govuk-ui-lightbox-count")).toHaveText("1 of 20");
   await page.keyboard.press("Escape");
   await expect(viewer).toBeHidden();
-  await expect(frame.getByRole("button", { name: /^Tower Bridge over the Thames/ })).toBeFocused();
+  await expect(frame.getByRole("button", { name: /^Tower Bridge over the Thames/u })).toBeFocused();
   // A press anywhere outside the photo closes the viewer too.
-  await frame.getByRole("button", { name: /^Tower Bridge over the Thames/ }).click();
+  await frame.getByRole("button", { name: /^Tower Bridge over the Thames/u }).click();
   await expect(viewer).toBeVisible();
   await page.mouse.click(40, 450);
   await expect(viewer).toBeHidden();
   // Moving to a photo whose place is out of sight brings the gallery behind to it, so the photo
   // has somewhere to go back to.
-  await frame.getByRole("button", { name: /^Tower Bridge over the Thames/ }).click();
+  await frame.getByRole("button", { name: /^Tower Bridge over the Thames/u }).click();
   // Opened again, the viewer has focus, and the arrow keys work.
   await expect(page.locator(".x-govuk-ui-lightbox-viewer:focus-within")).toHaveCount(1);
   await page.keyboard.press("ArrowLeft");
   await expect(viewer.locator(".x-govuk-ui-lightbox-count")).toHaveText("20 of 20");
   await page.keyboard.press("Escape");
   await expect(viewer).toBeHidden();
-  const last = frame.getByRole("button", { name: /^Alexandra Palace/ });
+  const last = frame.getByRole("button", { name: /^Alexandra Palace/u });
   await expect(last).toBeFocused();
   await expect(last).toBeInViewport();
 });

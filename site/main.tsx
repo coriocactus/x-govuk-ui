@@ -7,8 +7,13 @@ import { Workbench } from "./workbench";
 import { Workspace } from "./workspace";
 
 // An old component address leads to its new one in the workbench.
-const old = location.pathname.match(/^\/components\/([^/]+)$/);
-if (old) history.replaceState(null, "", `/workbench/${old[1]}${location.search}${location.hash}`);
+const old = /^\/components\/(?<name>[^/]+)$/u.exec(location.pathname);
+if (old)
+  history.replaceState(
+    null,
+    "",
+    `/workbench/${old.groups!.name}${location.search}${location.hash}`,
+  );
 
 // The site has three parts, its front page, the workbench and the workspace, and a page for any
 // other address.

@@ -217,11 +217,14 @@ test("a bound field gives its parts and a control of your own their ids, and its
  */
 function normalised(html: string) {
   return html
-    .replace(/ data-id="base-ui-[^"]*"/g, "")
-    .replace(/<([a-z]+)((?: [^\s=>]+(?:="[^"]*")?)*)(\s*\/?)>/g, (_, tag, attributes, end) => {
-      const sorted = (attributes.match(/ [^\s=>]+(?:="[^"]*")?/g) ?? []).sort().join("");
-      return `<${tag}${sorted}${end}>`;
-    });
+    .replace(/ data-id="base-ui-[^"]*"/gu, "")
+    .replace(
+      /<(?<tag>[a-z]+)(?<attributes>(?: [^\s=>]+(?:="[^"]*")?)*)(?<end>\s*\/?)>/gu,
+      (_, tag, attributes, end) => {
+        const sorted = (attributes.match(/ [^\s=>]+(?:="[^"]*")?/gu) ?? []).sort().join("");
+        return `<${tag}${sorted}${end}>`;
+      },
+    );
 }
 
 test("input, textarea and select are their parts in a bound field, so a composed one matches", () => {
@@ -313,7 +316,7 @@ test("a fieldset is its parts in a bound field, so a composed one matches", () =
 
 test("date and time inputs are their parts in a bound field, so a composed one matches", () => {
   // Base UI numbers the calendar's trigger by its place in the tree, which composing changes.
-  const same = (html: string) => normalised(html).replace(/ id="base-ui-[^"]*"/g, "");
+  const same = (html: string) => normalised(html).replace(/ id="base-ui-[^"]*"/gu, "");
   const date = renderToStaticMarkup(
     <DateInput
       id="birth"
@@ -340,7 +343,7 @@ test("date and time inputs are their parts in a bound field, so a composed one m
   // The control takes its fields' ids and names from the field, and only the year shows the error.
   expect(composedDate).toContain('id="birth-day"');
   expect(composedDate).toContain('name="birth-year"');
-  expect(composedDate.match(/aria-invalid="true"/g)).toHaveLength(1);
+  expect(composedDate.match(/aria-invalid="true"/gu)).toHaveLength(1);
   const time = renderToStaticMarkup(
     <TimeInput id="start" name="start" legend="Start time" hourCycle={12} errorMessage="Enter" />,
   );
@@ -360,7 +363,7 @@ test("date and time inputs are their parts in a bound field, so a composed one m
 test("comboboxes, file uploads, one-time codes, sliders and the editor are their parts in a bound field, so a composed one matches", () => {
   // Base UI numbers its parts by their place in the tree, which composing changes.
   const same = (html: string) =>
-    normalised(html).replace(/ (?:id|aria-controls|aria-labelledby)="base-ui-[^"]*"/g, "");
+    normalised(html).replace(/ (?:id|aria-controls|aria-labelledby)="base-ui-[^"]*"/gu, "");
   const field = { name: "country", hasHint: true, errorMessage: "Choose one" };
   const words = (control: ReactNode) => (
     <Field controlId="country" {...field}>
@@ -451,8 +454,12 @@ test("comboboxes, file uploads, one-time codes, sliders and the editor are their
       {bare()}
     </>,
   );
-  const labels = [...two.matchAll(/<label[^>]* id="([^"]+)"/g)].map((match) => match[1]);
-  const named = [...two.matchAll(/aria-labelledby="([^"]+)"/g)].map((match) => match[1]);
+  const labels = [...two.matchAll(/<label[^>]* id="(?<id>[^"]+)"/gu)].map(
+    (match) => match.groups!.id,
+  );
+  const named = [...two.matchAll(/aria-labelledby="(?<id>[^"]+)"/gu)].map(
+    (match) => match.groups!.id,
+  );
   expect(labels).toHaveLength(2);
   expect(new Set(labels).size).toBe(2);
   for (const id of labels) expect(named).toContain(id);
@@ -603,7 +610,7 @@ test("a label takes a size, and as the page's heading it sits in the h1 and stil
     '<h1 class="x-govuk-ui-label-heading"><label id="notes-label" class="x-govuk-ui-label x-govuk-ui-label--large">Notes</label></h1>',
   );
   // The control takes neither prop.
-  expect(select).not.toMatch(/labelsize|pageheading/i);
+  expect(select).not.toMatch(/labelsize|pageheading/iu);
   expect(
     renderToStaticMarkup(<Input id="name" label="What is your name?" labelSize="medium" />),
   ).toContain(
@@ -626,8 +633,8 @@ test("a file upload, a combobox, a multi-select, a tree select and a code input 
     const html = renderToStaticMarkup(field);
     expect(html).toContain(heading(id));
     // The label's `for` is the id of the control, which takes neither prop.
-    expect(html).toMatch(new RegExp(`<(input|button) [^>]*id="${id}"`));
-    expect(html).not.toMatch(/labelsize|pageheading/i);
+    expect(html).toMatch(new RegExp(`<(input|button) [^>]*id="${id}"`, "u"));
+    expect(html).not.toMatch(/labelsize|pageheading/iu);
   }
   // With neither prop, each label is as it was.
   expect(renderToStaticMarkup(<InputOTP id="code" label="Code" />)).toContain(
@@ -641,7 +648,8 @@ test("a select given its items' labels shows the chosen label in the first HTML"
   function Orders() {
     return <SelectItem value="views">Most views</SelectItem>;
   }
-  const value = (html: string) => html.match(/x-govuk-ui-select-value[^>]*>([^<]*)</)?.[1];
+  const value = (html: string) =>
+    /x-govuk-ui-select-value[^>]*>(?<label>[^<]*)</u.exec(html)?.groups?.label;
   const read = renderToStaticMarkup(
     <Select label="Sort by" defaultValue="views">
       <Orders />
@@ -685,7 +693,9 @@ test("inputs generate distinct IDs and escape content during server rendering", 
       <Input label="Second field" />
     </>,
   );
-  const ids = [...html.matchAll(/<input[^>]* id="([^"]+)"/g)].map((match) => match[1]);
+  const ids = [...html.matchAll(/<input[^>]* id="(?<id>[^"]+)"/gu)].map(
+    (match) => match.groups!.id,
+  );
   expect(ids).toHaveLength(2);
   expect(new Set(ids).size).toBe(2);
   expect(html).toContain("&lt;script&gt;");
@@ -713,13 +723,13 @@ test("checkboxes and radios follow GOV.UK's ids and describe the group", () => {
     </Checkboxes>,
   );
   expect(checkboxes).toContain('aria-describedby="waste-hint waste-error"');
-  expect(checkboxes).toMatch(/id="waste"[^>]*value="carcasses"/);
-  expect(checkboxes).toMatch(/id="waste-2"[^>]*checked=""[^>]*value="mines"/);
+  expect(checkboxes).toMatch(/id="waste"[^>]*value="carcasses"/u);
+  expect(checkboxes).toMatch(/id="waste-2"[^>]*checked=""[^>]*value="mines"/u);
   expect(checkboxes).toContain('aria-describedby="waste-2-hint"');
   // The divider is not counted, so None is the third item.
-  expect(checkboxes).toMatch(/id="waste-3"[^>]*value="none"/);
+  expect(checkboxes).toMatch(/id="waste-3"[^>]*value="none"/u);
   expect(checkboxes).toContain('aria-controls="waste-3-conditional"');
-  expect(checkboxes).toMatch(/id="waste-3-conditional" inert=""/);
+  expect(checkboxes).toMatch(/id="waste-3-conditional" inert=""/u);
   const radios = renderToStaticMarkup(
     <Radios id="contact" name="contact" legend="Contact" inline defaultValue="phone">
       <Radio value="email">Email</Radio>
@@ -727,7 +737,7 @@ test("checkboxes and radios follow GOV.UK's ids and describe the group", () => {
     </Radios>,
   );
   expect(radios).toContain('data-kind="radio" data-inline="true"');
-  expect(radios).toMatch(/type="radio" id="contact-2"[^>]*checked=""[^>]*value="phone"/);
+  expect(radios).toMatch(/type="radio" id="contact-2"[^>]*checked=""[^>]*value="phone"/u);
 });
 
 test("an answer in a wrapper of your own takes an id of its own, never the first answer's", () => {
@@ -745,7 +755,9 @@ test("an answer in a wrapper of your own takes an id of its own, never the first
       </Radio>
     </Radios>,
   );
-  const ids = [...html.matchAll(/<input[^>]* id="([^"]+)"/g)].map((match) => match[1]);
+  const ids = [...html.matchAll(/<input[^>]* id="(?<id>[^"]+)"/gu)].map(
+    (match) => match.groups!.id,
+  );
   expect(ids).toHaveLength(4);
   expect(new Set(ids).size).toBe(4);
   // Direct children keep GOV.UK's ids, and an answer can still be given its own.
@@ -769,7 +781,9 @@ test("an answer in a wrapper of your own takes an id of its own, never the first
       </Radio>
     </Radios>,
   );
-  const inner = [...nested.matchAll(/<input[^>]* id="([^"]+)"/g)].map((match) => match[1]);
+  const inner = [...nested.matchAll(/<input[^>]* id="(?<id>[^"]+)"/gu)].map(
+    (match) => match.groups!.id,
+  );
   expect(inner).toHaveLength(3);
   expect(new Set(inner).size).toBe(3);
 });
@@ -823,7 +837,7 @@ test("radios and checkboxes are their parts, so a composed group matches, and an
   expect(normalised(shorthand)).toBe(normalised(composed));
   expect(shorthand).toContain('data-size="small"');
   expect(shorthand).toMatch(
-    /class="x-govuk-ui-choice" data-answer="email"|data-answer="email" class="x-govuk-ui-choice"/,
+    /class="x-govuk-ui-choice" data-answer="email"|data-answer="email" class="x-govuk-ui-choice"/u,
   );
   // A control takes an input's props, and its own descriptions come before its hint.
   const control = renderToStaticMarkup(
@@ -856,7 +870,7 @@ test("textarea, select, switch and fieldset connect their labels and hints", () 
   // The field is Base UI's trigger, named by the label and described by the hint.
   expect(select).toContain('for="sort"');
   expect(select).toMatch(
-    /<button[^>]*id="sort"[^>]*aria-describedby="sort-hint"|<button[^>]*aria-describedby="sort-hint"[^>]*id="sort"/,
+    /<button[^>]*id="sort"[^>]*aria-describedby="sort-hint"|<button[^>]*aria-describedby="sort-hint"[^>]*id="sort"/u,
   );
   expect(select).toContain(">Newest<");
   const toggle = renderToStaticMarkup(
@@ -895,7 +909,7 @@ test("the editor is a field whose label names its document, with Lexxy's toolbar
   expect(html).toContain('class="x-govuk-ui-editor" data-invalid="true"');
   // The document is a multi-line textbox, labelled and described, which Lexical fills in the
   // browser.
-  expect(html).toMatch(/role="textbox"/);
+  expect(html).toMatch(/role="textbox"/u);
   expect(html).toContain('id="notes"');
   expect(html).toContain('aria-labelledby="notes-label"');
   expect(html).toContain('aria-describedby="notes-hint notes-error notes-info"');
@@ -956,8 +970,12 @@ test("the editor is a field whose label names its document, with Lexxy's toolbar
       <EditorContent />
     </Editor>,
   );
-  const order = [...named.matchAll(/aria-label="([^"]+)"|x-govuk-ui-editor-(separator|spacer)/g)]
-    .map((match) => match[1] ?? match[2])
+  const order = [
+    ...named.matchAll(
+      /aria-label="(?<label>[^"]+)"|x-govuk-ui-editor-(?<divider>separator|spacer)/gu,
+    ),
+  ]
+    .map((match) => match.groups!.label ?? match.groups!.divider)
     .filter((each) => each !== "Formatting");
   expect(order).toEqual([
     "Bold",
@@ -981,7 +999,7 @@ test("the editor is a field whose label names its document, with Lexxy's toolbar
     </Editor>,
   );
   expect(custom).toMatch(
-    /aria-label="Shout"[^>]*aria-pressed="false"|aria-pressed="false"[^>]*aria-label="Shout"/,
+    /aria-label="Shout"[^>]*aria-pressed="false"|aria-pressed="false"[^>]*aria-label="Shout"/u,
   );
 });
 
@@ -1007,7 +1025,7 @@ test("what the editor takes from Lexical beyond its documented API is still ther
   expect(lexical.createEditor()._config).toBeObject();
   const { CodeHighlightNode } = await import(resolve("@lexical/code-core"));
   expect(typeof CodeHighlightNode.prototype.getHighlightType).toBe("function");
-  const source = await Bun.file(resolve("lexical").replace(/[^/]+$/, "Lexical.dev.js")).text();
+  const source = await Bun.file(resolve("lexical").replace(/[^/]+$/u, "Lexical.dev.js")).text();
   expect(source).toContain("FOCUS_TAG = 'focus'");
   expect(source).toContain("data-lexical-cursor");
 });
@@ -1037,7 +1055,7 @@ test("dates, passwords, counts, uploads, search and comboboxes follow GOV.UK's n
   expect(calendar).toContain('role="grid"');
   expect(calendar).toContain("October 2026");
   expect(calendar).toMatch(
-    /aria-selected="true"[^>]*><button[^>]*aria-label="Sunday 4 October 2026"|aria-selected="true"[^>]*><button[^>]*aria-label="Sunday, 4 October 2026"/,
+    /aria-selected="true"[^>]*><button[^>]*aria-label="Sunday 4 October 2026"|aria-selected="true"[^>]*><button[^>]*aria-label="Sunday, 4 October 2026"/u,
   );
   expect(passwordStrength("short")).toBe(0);
   expect(passwordStrength("Tr4velling-light")).toBe(4);
@@ -1076,7 +1094,7 @@ test("time inputs follow the date input's names and ids", () => {
   expect(html).toContain('aria-label="am or pm"');
   expect(html).toContain('type="hidden" name="start-period" value="am"');
   // The fields stay text fields, as GOV.UK's date fields are.
-  expect(html.match(/type="text"/g)).toHaveLength(2);
+  expect(html.match(/type="text"/gu)).toHaveLength(2);
   expect(html).not.toContain('role="spinbutton"');
   // The drum the values roll past on is for the eye only.
   expect(html).toContain('class="x-govuk-ui-dial-drum" aria-hidden="true"');
@@ -1098,7 +1116,7 @@ test("the error summary lists each error as a link to its field", () => {
 test("validateWith checks a form's answers with a Standard Schema, each message on its field", () => {
   const schema = z
     .object({
-      email: z.string().regex(/^\S+@\S+\.\S+$/, "Enter an email address in the correct format"),
+      email: z.string().regex(/^\S+@\S+\.\S+$/u, "Enter an email address in the correct format"),
       topics: z.array(z.string()).min(1, "Select at least one topic"),
       "birth-day": z.string(),
       "birth-month": z.string(),
@@ -1154,7 +1172,7 @@ test("validateWith checks a form's answers with a Standard Schema, each message 
   ).toEqual({});
   // A schema that waits cannot check answers as they change.
   const waits = z.object({ email: z.string().refine(async () => true) });
-  expect(() => validateWith(waits)(data([["email", "a@b.co"]]))).toThrow(/without waiting/);
+  expect(() => validateWith(waits)(data([["email", "a@b.co"]]))).toThrow(/without waiting/u);
 });
 
 test("validateWith's answers gives the answers as the schema types them, and throws when one needs fixing", () => {
@@ -1184,10 +1202,10 @@ test("validateWith's answers gives the answers as the schema types them, and thr
   data.set("age", "17");
   expect(check(data)).toEqual({ age: "You must be 18 or over" });
   expect(() => check.answers(data)).toThrow(TypeError);
-  expect(() => check.answers(data)).toThrow(/Check the answers first/);
+  expect(() => check.answers(data)).toThrow(/Check the answers first/u);
   // A schema that waits gives no answers either.
   const waits = validateWith(z.object({ age: z.string().refine(async () => true) }));
-  expect(() => waits.answers(data)).toThrow(/without waiting/);
+  expect(() => waits.answers(data)).toThrow(/without waiting/u);
 });
 
 test("an error under a part of a field belongs to the field", () => {
@@ -1306,7 +1324,7 @@ test("a toggle group and filter chips with a name send their chosen values with 
       <FilterChip value="closed">Closed</FilterChip>
     </FilterChips>,
   );
-  expect(chips.match(/<input type="hidden" name="status"/g)).toHaveLength(2);
+  expect(chips.match(/<input type="hidden" name="status"/gu)).toHaveLength(2);
   // A Form's kept answers start them, and a disabled group sends nothing.
   const restored = renderToStaticMarkup(
     <Form defaultValues={{ view: "list", status: ["closed"] }}>
@@ -1370,7 +1388,7 @@ test("a step takes a fieldset's props and the level of its title", () => {
     </FormSteps>,
   );
   expect(html).toMatch(
-    /<fieldset role="presentation" id="contact" style="margin-top:8px" data-step-name="contact" class="x-govuk-ui-form-step contact-step"/,
+    /<fieldset role="presentation" id="contact" style="margin-top:8px" data-step-name="contact" class="x-govuk-ui-form-step contact-step"/u,
   );
   expect(html).toContain('<h2 class="x-govuk-ui-form-step-title">How can we contact you?</h2>');
 });
@@ -1397,7 +1415,7 @@ test("a form in steps comes back with the steps users answered and skipped", () 
   );
   expect(html).toContain("<output>[[0],[1],2]</output>");
   // The card's ring counts both as the form comes back.
-  expect(html).toMatch(/role="progressbar"[^>]*aria-valuenow="2"/);
+  expect(html).toMatch(/role="progressbar"[^>]*aria-valuenow="2"/u);
 });
 
 test("a form in steps draws once each part a service places, and its buttons beside Continue", () => {
@@ -1414,10 +1432,10 @@ test("a form in steps draws once each part a service places, and its buttons bes
   );
   const html = renderToStaticMarkup(steps);
   // The progress placed among the steps is drawn once, in its place, with the service's class.
-  expect(html.match(/Question 1 of 2/g)).toHaveLength(1);
+  expect(html.match(/Question 1 of 2/gu)).toHaveLength(1);
   expect(html).toContain('<p class="x-govuk-ui-form-steps-progress own-progress">');
   // The form's own buttons come after Continue.
-  expect(html).toMatch(/Continue.*Save and come back later/s);
+  expect(html).toMatch(/Continue.*Save and come back later/su);
   // The first step has no way back, wherever the Back link is placed.
   const provided = renderToStaticMarkup(
     <FormStepsProvider>
@@ -1444,7 +1462,7 @@ test("the answers' summary shows only on Check your answers, with its heading at
     '<h2 class="x-govuk-ui-form-steps-review-title" tabindex="-1">Your details</h2>',
   );
   // The form lists no answers of its own beside it.
-  expect(review.match(/x-govuk-ui-form-steps-review[ "]/g)).toHaveLength(1);
+  expect(review.match(/x-govuk-ui-form-steps-review[ "]/gu)).toHaveLength(1);
   expect(review).not.toContain("Check your answers");
 });
 
@@ -1471,13 +1489,13 @@ test("a combobox starts with its chosen option's label in its input", () => {
   ];
   expect(
     renderToStaticMarkup(<Combobox label="Country" items={items} defaultValue="uk" />),
-  ).toMatch(/<input[^>]*value="United Kingdom"/);
+  ).toMatch(/<input[^>]*value="United Kingdom"/u);
   // Text of the service's own comes first.
   expect(
     renderToStaticMarkup(
       <Combobox label="Country" items={items} defaultValue="uk" defaultInputValue="Uni" />,
     ),
-  ).toMatch(/<input[^>]*value="Uni"/);
+  ).toMatch(/<input[^>]*value="Uni"/u);
 });
 
 test("a file upload starts from files given to it, and can leave their list to a service", () => {
@@ -1486,7 +1504,7 @@ test("a file upload starts from files given to it, and can leave their list to a
     <FileUpload label="Upload a floor plan" defaultFiles={[plan]} />,
   );
   expect(listed).toContain('<span class="x-govuk-ui-file-upload-name">floor-plan.pdf</span>');
-  expect(listed).toMatch(/aria-describedby="[^"]*-files"/);
+  expect(listed).toMatch(/aria-describedby="[^"]*-files"/u);
   const unlisted = renderToStaticMarkup(
     <FileUpload label="Upload a floor plan" defaultFiles={[plan]} list={false} />,
   );
@@ -1575,13 +1593,17 @@ test("a tree is WAI-ARIA's tree: named by its label, with one tab stop, open aro
       defaultValue="kennet"
     />,
   );
-  const items = [...html.matchAll(/<li ([^>]*)>/g)].map((match) => match[1] ?? "");
+  const items = [...html.matchAll(/<li (?<attributes>[^>]*)>/gu)].map(
+    (match) => match.groups?.attributes ?? "",
+  );
   const item = (label: string) => {
-    const id = html.match(new RegExp(`id="([^"]+)" class="x-govuk-ui-tree-label">${label}<`))?.[1];
+    const id = html.match(
+      new RegExp(`id="([^"]+)" class="x-govuk-ui-tree-label">${label}<`, "u"),
+    )?.[1];
     return items.find((attributes) => attributes.includes(`aria-labelledby="${id}"`)) ?? "";
   };
   expect(html).toContain('<label id="river-label" class="x-govuk-ui-label">');
-  const tree = html.match(/<ul [^>]*role="tree"[^>]*>/)?.[0] ?? "";
+  const tree = /<ul [^>]*role="tree"[^>]*>/u.exec(html)?.[0] ?? "";
   expect(tree).toContain('id="river"');
   expect(tree).toContain('aria-labelledby="river-label"');
   expect(tree).toContain('aria-describedby="river-hint"');
@@ -1591,7 +1613,7 @@ test("a tree is WAI-ARIA's tree: named by its label, with one tab stop, open aro
   ]);
   expect(item("Kennet")).toContain('aria-selected="true"');
   expect(item("Kennet")).not.toContain("aria-expanded");
-  expect(html.match(/aria-expanded="true"/g)).toHaveLength(2);
+  expect(html.match(/aria-expanded="true"/gu)).toHaveLength(2);
   expect(item("Severn")).toContain('aria-expanded="false"');
   // A district is a heading for its rivers, so it cannot be chosen, and a press opens it.
   expect(item("Severn")).not.toContain("aria-selected");
@@ -1605,7 +1627,7 @@ test("a tree is WAI-ARIA's tree: named by its label, with one tab stop, open aro
     renderToStaticMarkup(
       <TreeControl aria-label="Rivers" items={rivers} defaultValue="severn-district" />,
     ),
-  ).not.toMatch(/data-selected|aria-selected="true"|x-govuk-ui-tree-tick/);
+  ).not.toMatch(/data-selected|aria-selected="true"|x-govuk-ui-tree-tick/u);
   expect(html).toContain('<input type="hidden" name="river" value="kennet"/>');
   // Composed from its parts, it matches.
   expect(
@@ -1616,16 +1638,16 @@ test("a tree is WAI-ARIA's tree: named by its label, with one tab stop, open aro
         <ErrorMessage />
         <TreeControl items={rivers} defaultValue="kennet" />
       </Field>,
-    ).replace(/ (?:id|aria-labelledby|aria-describedby)="(?:_|base-ui-)[^"]*"/g, ""),
-  ).toBe(html.replace(/ (?:id|aria-labelledby|aria-describedby)="(?:_|base-ui-)[^"]*"/g, ""));
+    ).replace(/ (?:id|aria-labelledby|aria-describedby)="(?:_|base-ui-)[^"]*"/gu, ""),
+  ).toBe(html.replace(/ (?:id|aria-labelledby|aria-describedby)="(?:_|base-ui-)[^"]*"/gu, ""));
   // With nothing chosen, Tab reaches the first node. Where a branch can be chosen too, its chevron
   // is a button out of the tab order, named for a screen reader on a touch screen.
   const fresh = renderToStaticMarkup(
     <TreeControl aria-label="Rivers" items={rivers} choose="any" />,
   );
-  expect(fresh.match(/tabindex="0"/g)).toHaveLength(1);
+  expect(fresh.match(/tabindex="0"/gu)).toHaveLength(1);
   expect(fresh).toMatch(
-    /<li [^>]*aria-selected="false" tabindex="0"[^>]*><div class="x-govuk-ui-tree-row"><button type="button" tabindex="-1" class="x-govuk-ui-tree-toggle" aria-label="Expand Thames"/,
+    /<li [^>]*aria-selected="false" tabindex="0"[^>]*><div class="x-govuk-ui-tree-row"><button type="button" tabindex="-1" class="x-govuk-ui-tree-toggle" aria-label="Expand Thames"/u,
   );
   expect(fresh).toContain('aria-label="Rivers"');
   expect(fresh).not.toContain('aria-labelledby="undefined');
@@ -1646,12 +1668,12 @@ test("a tree's item takes a service's class and badge, and can be another part's
     </TreeControl>,
   );
   // The context menu's area is the item itself, with no element between it and its list.
-  expect(html).toMatch(/<ul [^>]*role="tree"[^>]*><li [^>]*role="treeitem"/);
+  expect(html).toMatch(/<ul [^>]*role="tree"[^>]*><li [^>]*role="treeitem"/u);
   expect(html).toMatch(
-    /<li [^>]*class="x-govuk-ui-tree-item mine x-govuk-ui-context-menu-trigger"/,
+    /<li [^>]*class="x-govuk-ui-tree-item mine x-govuk-ui-context-menu-trigger"/u,
   );
   expect(html).toMatch(
-    /aria-describedby="([^"]+)"[^>]*>.*<span id="\1" class="x-govuk-ui-tree-badge">1<\/span>/,
+    /aria-describedby="(?<id>[^"]+)"[^>]*>.*<span id="\k<id>" class="x-govuk-ui-tree-badge">1<\/span>/u,
   );
   // A name of the service's own takes the label's place.
   const named = renderToStaticMarkup(
@@ -1660,7 +1682,7 @@ test("a tree's item takes a service's class and badge, and can be another part's
     </TreeControl>,
   );
   expect(named).toContain('aria-label="The River Dee"');
-  expect(named).not.toMatch(/<li [^>]*aria-labelledby/);
+  expect(named).not.toMatch(/<li [^>]*aria-labelledby/u);
 });
 
 test("a tree select is its parts in a bound field, and its button shows the chosen node's label", () => {
@@ -1676,7 +1698,7 @@ test("a tree select is its parts in a bound field, and its button shows the chos
   );
   expect(html).toContain('<label for="river" class="x-govuk-ui-label">');
   expect(html).toMatch(
-    /<button [^>]*role="combobox"[^>]*id="river"|<button [^>]*id="river"[^>]*role="combobox"/,
+    /<button [^>]*role="combobox"[^>]*id="river"|<button [^>]*id="river"[^>]*role="combobox"/u,
   );
   expect(html).toContain('<span class="x-govuk-ui-select-value">Wye</span>');
   expect(html).toContain('<input type="hidden" name="river" value="wye"/>');

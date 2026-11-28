@@ -67,7 +67,7 @@ function nameParts(name: string): [string, string] {
   const dot = name.lastIndexOf(".");
   const extension = dot > 0 && name.length - dot <= 6 ? name.slice(dot) : "";
   const stem = name.slice(0, name.length - extension.length);
-  const word = /[\s_-]([^\s_-]{1,10})$/.exec(stem)?.[1] ?? stem.slice(-8);
+  const word = /[\s_-](?<word>[^\s_-]{1,10})$/u.exec(stem)?.groups?.word ?? stem.slice(-8);
   return [stem.slice(0, stem.length - word.length), word + extension];
 }
 
@@ -108,7 +108,7 @@ function showings(start: string, end: string): Showing[] {
   const starts = letterEnds(start);
   for (let index = starts.length - 2; index >= 0; index--) {
     const kept = starts[index]!;
-    if (index > 0 && /\s/.test(start.slice(starts[index - 1], kept))) continue;
+    if (index > 0 && /\s/u.test(start.slice(starts[index - 1], kept))) continue;
     // With no start, "…" and the end would be wider than the end alone.
     if (kept === 0 && start === "") continue;
     ways.push({ start: `${start.slice(0, kept)}…`, end, kept, dropped: 0 });

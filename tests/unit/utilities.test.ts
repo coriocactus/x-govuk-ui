@@ -11,7 +11,7 @@ test("every sound is in one family, and each draws as a ribbon a voice", () => {
   for (const cue of soundCues) {
     expect(durationOf(cue)).toBeGreaterThan(0);
     expect(durationOf(cue)).toBeLessThan(0.5);
-    for (const path of ribbonsOf(cue)) expect(path).toMatch(/^M[\d. L-]+Z$/);
+    for (const path of ribbonsOf(cue)) expect(path).toMatch(/^M[\d. L-]+Z$/u);
   }
 });
 

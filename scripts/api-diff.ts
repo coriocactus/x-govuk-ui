@@ -45,9 +45,9 @@ async function exportsOf(directory: string) {
   const file = Bun.file(join(directory, "dist/lib/index.d.ts"));
   if (!(await file.exists())) return new Set<string>();
   const names = new Set<string>();
-  for (const [, list] of (await file.text()).matchAll(/export \{([^}]*)\}/g))
-    for (const name of (list ?? "").split(","))
-      if (name.trim()) names.add(name.trim().replace(/^type /, ""));
+  for (const { groups } of (await file.text()).matchAll(/export \{(?<list>[^}]*)\}/gu))
+    for (const name of (groups!.list ?? "").split(","))
+      if (name.trim()) names.add(name.trim().replace(/^type /u, ""));
   return names;
 }
 
@@ -64,7 +64,7 @@ async function docsOf(core: string) {
 }
 
 /** A value written as itself, such as `"medium"`, `4000` or `true`. */
-const literal = /^(?:"[^"]*"|-?\d+(?:\.\d+)?|true|false|null)$/;
+const literal = /^(?:"[^"]*"|-?\d+(?:\.\d+)?|true|false|null)$/u;
 
 /** The choices of a type that is a union of literals, such as `"primary" | "secondary"`, or none. */
 function choices(type: string) {

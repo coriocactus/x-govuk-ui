@@ -67,7 +67,8 @@ await Promise.all([
 let notices = await Bun.file("THIRD_PARTY_NOTICES.txt").text();
 const dependencyRoots = new Set(
   Object.keys(result.metafile!.inputs).flatMap((path) => {
-    const root = path.replaceAll("\\", "/").match(/^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//)?.[1];
+    const root = /^(?<root>.*node_modules\/(?:@[^/]+\/)?[^/]+)\//u.exec(path.replaceAll("\\", "/"))
+      ?.groups?.root;
     return root ? [root] : [];
   }),
 );
@@ -97,7 +98,7 @@ for (const root of [...dependencyRoots].sort()) {
     ).scanSync(root),
   ];
   if (!licences.length) throw new Error(`Add a licence notice for ${root}`);
-  notices += `\n\n${root.replace(/^.*node_modules\//, "")}\n\n${await Bun.file(`${root}/${licences[0]}`).text()}`;
+  notices += `\n\n${root.replace(/^.*node_modules\//u, "")}\n\n${await Bun.file(`${root}/${licences[0]}`).text()}`;
 }
 // Noto Sans's files are served as assets instead of bundled, so its licence is added here.
 notices += `\n\nNoto Sans, from @fontsource-variable/noto-sans\n\n${await Bun.file("node_modules/@fontsource-variable/noto-sans/LICENSE").text()}`;

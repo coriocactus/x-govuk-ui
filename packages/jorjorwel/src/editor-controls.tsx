@@ -193,7 +193,7 @@ export const defaultEditorLabels: EditorLabels = {
   normal: "Normal",
   heading: (tag, index) =>
     ["Large heading", "Medium heading", "Small heading"][index] ??
-    `Heading ${tag.replace(/^h/, "")}`,
+    `Heading ${tag.replace(/^h/u, "")}`,
   colourText: "Text colour",
   colourBackground: "Background colour",
   colourRemove: "Remove all colouring",

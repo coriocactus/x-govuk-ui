@@ -56,8 +56,8 @@ test("page structure and navigation follow GOV.UK's markup", () => {
   // At the last page, Next stays in place, disabled.
   expect(
     renderToStaticMarkup(<Pagination page={3} pageCount={3} href={(page) => `?page=${page}`} />),
-  ).toMatch(/role="link" aria-disabled="true"><svg[\s\S]*?Next/);
-  expect(pagination).toMatch(/aria-label="Page 2" aria-current="page"/);
+  ).toMatch(/role="link" aria-disabled="true"><svg[\s\S]*?Next/u);
+  expect(pagination).toMatch(/aria-label="Page 2" aria-current="page"/u);
   const crumbs = renderToStaticMarkup(
     <Breadcrumbs>
       <BreadcrumbsItem href="/">Home</BreadcrumbsItem>
@@ -79,7 +79,7 @@ test("page structure and navigation follow GOV.UK's markup", () => {
   );
   expect(languages).toContain('aria-current="true" lang="en"');
   expect(languages).toMatch(
-    /href="\/cy" lang="cy" hrefLang="cy"|href="\/cy" lang="cy" hreflang="cy"/,
+    /href="\/cy" lang="cy" hrefLang="cy"|href="\/cy" lang="cy" hreflang="cy"/u,
   );
   expect(languages).toContain("> (Welsh)</span>");
   expect(renderToStaticMarkup(<SkipLink />)).toContain('href="#main-content"');
@@ -133,7 +133,7 @@ test("navigation menu parts mark the current page and keep top-level links in th
     </NavigationMenu>,
   );
   expect(html).toContain('aria-label="Service"');
-  expect(html).toMatch(/<li[^>]*><a[^>]*aria-current="page"[^>]*>/);
+  expect(html).toMatch(/<li[^>]*><a[^>]*aria-current="page"[^>]*>/u);
   expect(html).toContain('aria-expanded="false"');
 });
 
@@ -171,9 +171,9 @@ test("the sidebar names its groups and marks the current page", () => {
   expect(html).toContain('<nav aria-label="Account" class="x-govuk-ui-sidebar"');
   expect(html).toContain('data-state="expanded"');
   expect(html).toContain('data-collapsible="icon"');
-  const label = html.match(/class="x-govuk-ui-sidebar-group-label" id="([^"]+)"/)?.[1];
+  const label = /class="x-govuk-ui-sidebar-group-label" id="(?<id>[^"]+)"/u.exec(html)?.groups?.id;
   expect(html).toContain(`aria-labelledby="${label}"`);
-  const current = html.match(/<a [^>]*>/)?.[0] ?? "";
+  const current = /<a [^>]*>/u.exec(html)?.[0] ?? "";
   expect(current).toContain('href="/details"');
   expect(current).toContain('aria-current="page"');
   expect(html).toContain('<button type="button" class="x-govuk-ui-sidebar-item"');

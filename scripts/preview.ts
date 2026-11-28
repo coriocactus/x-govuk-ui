@@ -26,10 +26,12 @@ for (const path of [
 // became Tiles.
 const renamed: Record<string, string> = { resizable: "tiles" };
 const moved = (path: string) => {
-  const old = path.match(/^\/(components|workbench)\/([^/]+)$/);
-  const name = old && (renamed[old[2] ?? ""] ?? old[2] ?? "");
+  const old = /^\/(?<base>components|workbench)\/(?<name>[^/]+)$/u.exec(path);
+  const name = old && (renamed[old.groups!.name ?? ""] ?? old.groups!.name ?? "");
   if (!old || !name || !componentNames.includes(name)) return null;
-  return old[1] === "components" || name !== old[2] ? `/workbench/${name}` : null;
+  return old.groups!.base === "components" || name !== old.groups!.name
+    ? `/workbench/${name}`
+    : null;
 };
 
 // The page's two inline scripts, which set the theme and link the fonts before it paints, are
@@ -37,8 +39,8 @@ const moved = (path: string) => {
 // and Motion write style elements and attributes as they run.
 const hash = (code: string) =>
   `'sha256-${new Bun.CryptoHasher("sha256").update(code).digest("base64")}'`;
-const inline = [...(await index.text()).matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) =>
-  hash(code ?? ""),
+const inline = [...(await index.text()).matchAll(/<script>(?<code>[\s\S]*?)<\/script>/gu)].map(
+  ({ groups }) => hash(groups!.code ?? ""),
 );
 const security = {
   "Content-Security-Policy": [
@@ -66,7 +68,7 @@ const security = {
 // The bundler names its files by their contents, so they never change and are cached for good.
 // The page itself is checked every time, so a new release shows at once.
 const caching = (path: string) =>
-  /^\/[a-z]+-[a-z0-9]{8}\.(js|css|svg)$/.test(path)
+  /^\/[a-z]+-[a-z0-9]{8}\.(?:js|css|svg)$/u.test(path)
     ? "public, max-age=31536000, immutable"
     : path.startsWith("/assets/")
       ? "public, max-age=86400"
@@ -87,7 +89,7 @@ const listen = (port: number | string) =>
       // A missing file is a plain 404. Any other address gets the app's page for an address the
       // site does not have, with the same status.
       if (!file) {
-        if (/^\/(source|assets|styling|props|llms|docs|compositions)\//.test(path)) {
+        if (/^\/(?:source|assets|styling|props|llms|docs|compositions)\//u.test(path)) {
           return new Response("Not found", { status: 404, headers: security });
         }
         return new Response(Bun.file("dist/index.html"), {

@@ -49,7 +49,7 @@ test("pages follow GOV.UK's template, and forms leave validation to themselves",
   );
   // The skip link comes first and goes to the main content.
   expect(page).toMatch(
-    /^<div class="x-govuk-ui-page" style="--x-govuk-ui-page-width:1100px"><a href="#main-content"/,
+    /^<div class="x-govuk-ui-page" style="--x-govuk-ui-page-width:1100px"><a href="#main-content"/u,
   );
   // The main content and its column stack their parts, as a Stack does.
   expect(page).toContain(
@@ -70,7 +70,7 @@ test("pages follow GOV.UK's template, and forms leave validation to themselves",
     '<form aria-label="Search" class="x-govuk-ui-stack" data-gap="4"></form>',
   );
   // The header and footer keep their content in width containers, so they line up with the page.
-  expect(page.match(/x-govuk-ui-width-container/g)).toHaveLength(3);
+  expect(page.match(/x-govuk-ui-width-container/gu)).toHaveLength(3);
   // With something above the content, the main wrapper leaves GOV.UK's usual space.
   expect(
     renderToStaticMarkup(
@@ -90,7 +90,7 @@ test("pages follow GOV.UK's template, and forms leave validation to themselves",
     </Form>,
   );
   // The browser's own validation is off, as GOV.UK advises.
-  expect(form).toMatch(/^<form novalidate="" class="x-govuk-ui-form">/i);
+  expect(form).toMatch(/^<form novalidate="" class="x-govuk-ui-form">/iu);
   // Nothing is wrong until the form is sent.
   expect(form).not.toContain("x-govuk-ui-error-summary");
   expect(form).not.toContain("aria-invalid");
@@ -121,7 +121,7 @@ test("a service page puts the usual GOV.UK parts around its content", () => {
   expect(page).toContain("Accessibility statement");
   // Every link the page makes goes through the router: the header's, the service's name, the
   // feedback link and the Back link.
-  expect(page.match(/<a data-router=""/g)).toHaveLength(4);
+  expect(page.match(/<a data-router=""/gu)).toHaveLength(4);
   // Without links of its own, the footer has no placeholder support links, and the phase banner
   // no placeholder feedback link.
   const bare = renderToStaticMarkup(
@@ -175,7 +175,7 @@ test("links, cards, avatars and page parts follow GOV.UK and name themselves", (
   expect(organisation).toContain('aria-label="Tamar Valley Foundry"');
   expect(renderToStaticMarkup(<AvatarGroup more={3} />)).toContain("and 3 more");
   expect(renderToStaticMarkup(<Aside title="Related content" />)).toMatch(
-    /<aside class="x-govuk-ui-aside" aria-labelledby="([^"]+)"><h2 id="\1"/,
+    /<aside class="x-govuk-ui-aside" aria-labelledby="(?<id>[^"]+)"><h2 id="\k<id>"/u,
   );
   const attachment = renderToStaticMarkup(
     <Attachment
@@ -220,9 +220,9 @@ test("GOV.UK's marks are decorative unless named, and the workbench's own marks 
   expect(renderToStaticMarkup(<GOVUKCrown aria-label="GOV.UK" />)).toContain('role="img"');
   // The workbench's brand draws the same shapes as the files in site/assets/brand.
   const shapes = async (name: string) =>
-    [...(await Bun.file(`site/assets/brand/${name}.svg`).text()).matchAll(/ d="([^"]+)"/g)].map(
-      (match) => match[1],
-    );
+    [
+      ...(await Bun.file(`site/assets/brand/${name}.svg`).text()).matchAll(/ d="(?<path>[^"]+)"/gu),
+    ].map((match) => match.groups!.path);
   for (const colour of ["black", "white"]) {
     expect(await shapes(`x-govuk-ui-crown-${colour}`)).toEqual([brandPaths.crown]);
     expect(await shapes(`x-govuk-ui-wordmark-${colour}`)).toEqual([
@@ -280,15 +280,17 @@ test("a footer's copyright links to Crown copyright, to a service's own terms, o
     />,
   );
   expect(routed).toMatch(
-    /<a data-router="" class="x-govuk-ui-footer-link x-govuk-ui-footer-copyright" href="\/copyright">© Example Ltd<\/a>/,
+    /<a data-router="" class="x-govuk-ui-footer-link x-govuk-ui-footer-copyright" href="\/copyright">© Example Ltd<\/a>/u,
   );
 });
 
 test("a stack's spacing comes after the margins of the parts it holds", async () => {
   // Each part sets its own margin at the stack's specificity, so the stack's stylesheet is last.
   const imports = [
-    ...(await Bun.file("packages/core/src/styles.css").text()).matchAll(/@import "([^"]+)"/g),
-  ].map(([, path]) => path);
+    ...(await Bun.file("packages/core/src/styles.css").text()).matchAll(
+      /@import "(?<path>[^"]+)"/gu,
+    ),
+  ].map(({ groups }) => groups!.path);
   expect(imports.at(-1)).toBe("./styles/stack.css");
 });
 
@@ -300,7 +302,7 @@ test("a heading's level is its element, and its size follows the level unless on
     );
   }
   // Without a level it is the page's heading.
-  expect(renderToStaticMarkup(<Heading>Your details</Heading>)).toMatch(/^<h1 [^>]*large/);
+  expect(renderToStaticMarkup(<Heading>Your details</Heading>)).toMatch(/^<h1 [^>]*large/u);
   // A size of its own takes the level's place, and a service's attributes go on the heading.
   expect(
     renderToStaticMarkup(

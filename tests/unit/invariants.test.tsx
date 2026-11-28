@@ -37,7 +37,10 @@ test("the README's credits link every system the library owes, each to its own a
     readme.indexOf("\n## ", readme.indexOf("## Credits") + 1),
   );
   const links = new Map(
-    [...section.matchAll(/\[([^\]]+)\]\(([^)\s]+)\)/g)].map(([, name, href]) => [name, href]),
+    [...section.matchAll(/\[(?<name>[^\]]+)\]\((?<href>[^)\s]+)\)/gu)].map(({ groups }) => [
+      groups!.name,
+      groups!.href,
+    ]),
   );
   for (const { name, href } of everySystem()) expect(links.get(name), name).toBe(href);
 });
@@ -56,7 +59,7 @@ test("components use their own class names rather than GOV.UK Frontend's", () =>
     'class="x-govuk-ui-button x-govuk-ui-button--link x-govuk-ui-button--small"',
   );
   expect(html).toContain('<div class="x-govuk-ui-inset-text">Example</div>');
-  expect(html).not.toMatch(/class="[^"]*\bgovuk-(?!ui-)/);
+  expect(html).not.toMatch(/class="[^"]*\bgovuk-(?!ui-)/u);
 });
 
 test("every file that uses React's client-only API says it is client code", async () => {
@@ -83,8 +86,8 @@ test("every file that uses React's client-only API says it is client code", asyn
   const unmarked: string[] = [];
   for (const path of new Bun.Glob("packages/*/src/*.{ts,tsx}").scanSync(".")) {
     const code = await Bun.file(path).text();
-    const used = [...code.matchAll(/import \{([^}]*)\} from "react"/g)].flatMap((match) =>
-      (match[1] ?? "")
+    const used = [...code.matchAll(/import \{(?<names>[^}]*)\} from "react"/gu)].flatMap((match) =>
+      (match.groups?.names ?? "")
         .split(",")
         .map((name) => name.trim())
         .filter((name) => clientOnly.has(name)),
@@ -141,7 +144,7 @@ test("a page of navigation, fields, a table and buttons loads none of Motion", a
     );
     const motion = inputs
       .filter(([file]) =>
-        /\/node_modules\/(motion|motion-dom|motion-utils|framer-motion)\//.test(file),
+        /\/node_modules\/(?:motion|motion-dom|motion-utils|framer-motion)\//u.test(file),
       )
       .reduce((bytes, [, input]) => bytes + input.bytesInOutput, 0);
     expect(inputs.length).toBeGreaterThan(100);
@@ -161,7 +164,7 @@ test("a part keeps a latest value with useLatest, not by writing a ref as it ren
   for (const path of new Bun.Glob("packages/*/src/*.{ts,tsx}").scanSync(".")) {
     const lines = (await Bun.file(path).text()).split("\n");
     lines.forEach((line, index) => {
-      if (/^ {2}[\w$]+\.current\s*=[^=]/.test(line)) written.push(`${path}:${index + 1}`);
+      if (/^ {2}[\w$]+\.current\s*=[^=]/u.test(line)) written.push(`${path}:${index + 1}`);
     });
   }
   expect(written).toEqual([]);
@@ -173,15 +176,15 @@ test("every custom property the library declares starts x-govuk-ui-", async () =
   const declared: string[] = [];
   for (const path of new Bun.Glob("packages/*/src/styles/*.css").scanSync(".")) {
     const css = await Bun.file(path).text();
-    for (const match of css.matchAll(/^\s*(--[a-zA-Z][\w-]*)\s*:/gm))
-      declared.push(`${path}: ${match[1]}`);
+    for (const match of css.matchAll(/^\s*(?<property>--[a-zA-Z][\w-]*)\s*:/gmu))
+      declared.push(`${path}: ${match.groups!.property}`);
   }
   for (const path of new Bun.Glob("packages/*/src/*.{ts,tsx}").scanSync(".")) {
     const code = await Bun.file(path).text();
     for (const match of code.matchAll(
-      /(?:["']|setProperty\(\s*["'])(--[a-zA-Z][\w-]*)["']\s*[:,]/g,
+      /(?:["']|setProperty\(\s*["'])(?<property>--[a-zA-Z][\w-]*)["']\s*[:,]/gu,
     ))
-      declared.push(`${path}: ${match[1]}`);
+      declared.push(`${path}: ${match.groups!.property}`);
   }
   expect(declared.length).toBeGreaterThan(50);
   expect(declared.filter((entry) => !entry.includes(": --x-govuk-ui-"))).toEqual([]);
@@ -191,7 +194,7 @@ test("each extension declares the cascade layers in core's order, and puts its s
   // The first stylesheet to name a layer decides its place, so each must name them all the same
   // way.
   const text = (path: string) => Bun.file(`${import.meta.dir}/../../${path}`).text();
-  const order = async (path: string) => (await text(path)).match(/@layer [^;{]+;/)?.[0];
+  const order = async (path: string) => /@layer [^;{]+;/u.exec(await text(path))?.[0];
   const core = await order("packages/core/src/layers.css");
   expect(core).toBe("@layer reset, govuk-frontend, x-govuk-ui, x-govuk-ui-extensions;");
   const extensions = [...new Bun.Glob("packages/*/src/styles.css").scanSync(".")]
@@ -204,7 +207,7 @@ test("each extension declares the cascade layers in core's order, and puts its s
     // The order comes first, and every stylesheet after it is in the extensions' layer, so an
     // extension's rules overrule core's at the same specificity, whichever loads first.
     const imports = [
-      ...(await text(`packages/${name}/src/styles.css`)).matchAll(/@import [^;]+;/g),
+      ...(await text(`packages/${name}/src/styles.css`)).matchAll(/@import [^;]+;/gu),
     ].map(([line]) => line);
     expect(imports[0]).toBe('@import "./layers.css";');
     expect(imports.slice(1).every((line) => line.endsWith("layer(x-govuk-ui-extensions);"))).toBe(
@@ -225,16 +228,16 @@ test("everything that scrolls does so in a Scroll area, or is listed with the re
     patterns.flatMap((pattern) => [...new Bun.Glob(pattern).scanSync(".")]);
   const found = new Set<string>();
   for (const path of files(["packages/*/src/**/*.css", "site/*.css"])) {
-    const css = (await Bun.file(path).text()).replace(/\/\*[\s\S]*?\*\//g, "");
-    for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
-      if (/(?:^|[;\s])overflow(?:-[xy])?\s*:\s*(?:auto|scroll)/.test(body ?? ""))
-        found.add(`${path}: ${selector?.trim().replace(/\s+/g, " ")}`);
+    const css = (await Bun.file(path).text()).replace(/\/\*[\s\S]*?\*\//gu, "");
+    for (const { groups } of css.matchAll(/(?<selector>[^{}]+)\{(?<body>[^{}]*)\}/gu))
+      if (/(?:^|[;\s])overflow(?:-[xy])?\s*:\s*(?:auto|scroll)/u.test(groups?.body ?? ""))
+        found.add(`${path}: ${groups?.selector?.trim().replace(/\s+/gu, " ")}`);
   }
   // A style set in code scrolls the same way, so the file that sets it is listed.
   for (const path of files(["packages/*/src/**/*.tsx", "site/**/*.tsx"])) {
     const code = await Bun.file(path).text();
     if (
-      /overflow[XY]?\s*:\s*(?:["'](?:auto|scroll)["']|[^,}\n]*\?\s*["'](?:auto|scroll)["'])/.test(
+      /overflow[XY]?\s*:\s*(?:["'](?:auto|scroll)["']|[^,}\n]*\?\s*["'](?:auto|scroll)["'])/u.test(
         code,
       )
     )
@@ -250,8 +253,11 @@ test("the glide in CSS is the glide that Motion runs", async () => {
   const css = await Bun.file("packages/core/src/styles/base.css").text();
   // The curve's points, as numbers, since the formatter writes them its own way.
   const points = (curve: string) =>
-    (curve.match(/linear\(([^)]*)\)/)?.[1] ?? "").split(",").map((point) => Number(point));
-  const written = css.match(/--x-govuk-ui-ease-glide:\s*(linear\([^)]*\))/)?.[1] ?? "";
+    (/linear\((?<points>[^)]*)\)/u.exec(curve)?.groups?.points ?? "")
+      .split(",")
+      .map((point) => Number(point));
+  const written =
+    /--x-govuk-ui-ease-glide:\s*(?<curve>linear\([^)]*\))/u.exec(css)?.groups?.curve ?? "";
   expect(points(written)).toEqual(points(glideEasing.easing));
   expect(points(written).length).toBeGreaterThan(10);
   expect(css).toContain(`--x-govuk-ui-duration-glide: ${glideEasing.duration}ms;`);
@@ -412,7 +418,9 @@ test("each part's props are read from its types, with each prop's type, default 
     required: false,
     type: "boolean",
     default: "true",
-    doc: expect.stringMatching(/^Closes it when someone presses outside it, on the dimmed page\. /),
+    doc: expect.stringMatching(
+      /^Closes it when someone presses outside it, on the dimmed page\. /u,
+    ),
   });
   // Only a part's own props. Base UI's and the element's are left out.
   expect(part("dialog", "DialogContent")?.props).toEqual([
@@ -496,7 +504,7 @@ test("each page lists its words with their English defaults, and its hooks, func
     package: "x-govuk-ui",
     signature:
       "<Output>(schema: StandardSchema<Output>, { lists, root }?: ValidateWithOptions) => SchemaCheck<Output>",
-    doc: expect.stringMatching(/^Makes a Form's `validate` from a Standard Schema\. /),
+    doc: expect.stringMatching(/^Makes a Form's `validate` from a Standard Schema\. /u),
   });
   // A constant is given as a function is, with its type, where its file's parts are.
   expect(doc("toast")?.functions).toContainEqual({
@@ -561,7 +569,7 @@ test("each page gives the types it names, an object type by its members", async 
   expect(types("data-table").find((type) => type.name === "DataTableSort")).toEqual({
     name: "DataTableSort",
     package: "x-govuk-ui",
-    doc: expect.stringMatching(/^The column a Data table sorts by/),
+    doc: expect.stringMatching(/^The column a Data table sorts by/u),
     type: '{ id: string; direction: "ascending" | "descending"; } | null',
   });
   // A type declared in a file no part is in is on each page that names it, as Tree's `items` do.
@@ -606,7 +614,7 @@ test("a component the catalogue names for a page is a part of it, with its props
     name: "ResizableHandle",
     // Tiles comes from an extension, and the handle from core.
     package: "x-govuk-ui",
-    doc: expect.stringMatching(/^A line that resizes the panels on either side/),
+    doc: expect.stringMatching(/^A line that resizes the panels on either side/u),
     classes: ["x-govuk-ui-resizable-handle"],
     inner: ["x-govuk-ui-resizable-grip"],
     propsType: "ResizableHandleProps",
@@ -639,7 +647,7 @@ test("everything a package exports is on a component's page, or listed in what e
   );
   // What belongs to no one component, which what every component shares lists.
   const shared = [...all.parts, ...all.functions, ...all.types].map((one) => one.name);
-  for (const name of shared) expect(usage).toMatch(new RegExp(`^  - \`${name}[<\`]`, "m"));
+  for (const name of shared) expect(usage).toMatch(new RegExp(`^  - \`${name}[<\`]`, "mu"));
   expect(shared.filter((name) => onPage.has(name))).toEqual([]);
   expect(usage).toContain("- `useLocale`, from `x-govuk-ui`, is `() => string`. The language");
   expect(usage).toContain(
@@ -657,15 +665,15 @@ test("everything a package exports is on a component's page, or listed in what e
   // reading left out is found.
   const exported: string[] = [];
   for (const index of new Bun.Glob("packages/*/src/index.ts").scanSync(".")) {
-    const code = (await Bun.file(index).text()).replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "");
-    for (const [, names] of code.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}\s*from/g))
-      for (const name of (names ?? "").split(","))
+    const code = (await Bun.file(index).text()).replace(/\/\/.*|\/\*[\s\S]*?\*\//gu, "");
+    for (const { groups } of code.matchAll(/export\s+(?:type\s+)?\{(?<names>[^}]*)\}\s*from/gu))
+      for (const name of (groups?.names ?? "").split(","))
         if (name.trim())
           exported.push(
             name
               .trim()
-              .replace(/^type\s+/, "")
-              .split(/\s+as\s+/)
+              .replace(/^type\s+/u, "")
+              .split(/\s+as\s+/u)
               .at(-1) ?? "",
           );
   }
@@ -734,7 +742,7 @@ test("every part that takes a ref or a handler out of its props uses it", () => 
   const dropped: string[] = [];
   for (const file of new Bun.Glob("packages/*/src/*.tsx").scanSync(".")) {
     const code = transpiler.transformSync(readFileSync(file, "utf8"));
-    for (const found of code.matchAll(/export function ([A-Z]\w*)\s*\(/g)) {
+    for (const found of code.matchAll(/export function (?<name>[A-Z]\w*)\s*\(/gu)) {
       const open = found.index + found[0].length - 1;
       const end = closeOf(code, open);
       const params = code.slice(open + 1, end - 1).trim();
@@ -742,11 +750,11 @@ test("every part that takes a ref or a handler out of its props uses it", () => 
       let body = code.slice(bodyOpen, closeOf(code, bodyOpen));
       // The props are taken apart in the parameter, or in the body from the parameter.
       let pattern = params.startsWith("{") ? params.slice(0, closeOf(params, 0)) : undefined;
-      if (!pattern && /^\w+$/.test(params))
-        for (const taken of body.matchAll(/(?:const|let)\s*\{/g)) {
+      if (!pattern && /^\w+$/u.test(params))
+        for (const taken of body.matchAll(/(?:const|let)\s*\{/gu)) {
           const start = taken.index + taken[0].length - 1;
           const finish = closeOf(body, start);
-          if (new RegExp(`^\\s*=\\s*[^;]*\\b${params}\\b`).test(body.slice(finish))) {
+          if (new RegExp(`^\\s*=\\s*[^;]*\\b${params}\\b`, "u").test(body.slice(finish))) {
             pattern = body.slice(start, finish);
             body = body.slice(0, taken.index) + body.slice(finish);
             break;
@@ -754,10 +762,11 @@ test("every part that takes a ref or a handler out of its props uses it", () => 
         }
       for (const entry of pattern ? entriesOf(pattern) : []) {
         const [key = "", name] = (entry.split("=")[0] ?? "").split(":").map((side) => side.trim());
-        if (key !== "ref" && !/^on[A-Z]\w*$/.test(key)) continue;
-        const used = new RegExp(`\\b${name || key}\\b`).test(body);
-        const read = /^\w+$/.test(params) && new RegExp(`\\b${params}\\.${key}\\b`).test(body);
-        if (!used && !read) dropped.push(`${found[1]} drops ${key}`);
+        if (key !== "ref" && !/^on[A-Z]\w*$/u.test(key)) continue;
+        const used = new RegExp(`\\b${name || key}\\b`, "u").test(body);
+        const read =
+          /^\w+$/u.test(params) && new RegExp(`\\b${params}\\.${key}\\b`, "u").test(body);
+        if (!used && !read) dropped.push(`${found.groups!.name} drops ${key}`);
       }
     }
   }

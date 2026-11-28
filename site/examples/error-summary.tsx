@@ -5,7 +5,9 @@ type Problems = { email?: string; contact?: string };
 
 // The service checks every answer when the form is sent, as GOV.UK recommends.
 const check = (email: string, contact: string | null): Problems => ({
-  email: /^\S+@\S+\.\S+$/.test(email) ? undefined : "Enter an email address, like name@example.com",
+  email: /^\S+@\S+\.\S+$/u.test(email)
+    ? undefined
+    : "Enter an email address, like name@example.com",
   contact: contact ? undefined : "Select how you would like to be contacted",
 });
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useLabels } from "./labels";
 
 /** Counts the words in a text, as GOV.UK's character count does when it counts words. */
-export const countWords = (text: string) => text.match(/\S+/g)?.length ?? 0;
+export const countWords = (text: string) => text.match(/\S+/gu)?.length ?? 0;
 
 /**
  * The words a character count writes, for a number of characters or words, which a LabelsProvider

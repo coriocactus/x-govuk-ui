@@ -417,6 +417,6 @@ export class Mosaic {
 }
 
 function parse(colour: string): Colour {
-  const [red = 0, green = 0, blue = 0] = colour.match(/\d+/g)?.map(Number) ?? [];
+  const [red = 0, green = 0, blue = 0] = colour.match(/\d+/gu)?.map(Number) ?? [];
   return [red, green, blue];
 }

@@ -10,7 +10,7 @@ type Props = {
 };
 
 /** Whether a file is of a kind the service takes, as its own check would say. */
-const taken = (file: File) => /\.(jpe?g|png|pdf)$/i.test(file.name);
+const taken = (file: File) => /\.(?:jpe?g|png|pdf)$/iu.test(file.name);
 
 export default function FileUploadExample({
   label = "Upload a photo of your passport",

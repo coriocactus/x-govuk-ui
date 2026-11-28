@@ -75,7 +75,7 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
     let key: string | null = null;
     // An address that starts www. is a web page's address, as the browser would read it, not a
     // path.
-    const href = /^www\./i.test(url) ? `https://${url}` : url;
+    const href = /^www\./iu.test(url) ? `https://${url}` : url;
     editor.update(
       () => {
         key = $linkSelection(href, url);
@@ -89,7 +89,7 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
     editor.update(
       () => {
         const paragraph = $createParagraphNode();
-        text.split(/\r\n|\r|\n/).forEach((line, index) => {
+        text.split(/\r\n|\r|\n/u).forEach((line, index) => {
           if (index > 0) paragraph.append($createLineBreakNode());
           paragraph.append($createTextNode(line));
         });

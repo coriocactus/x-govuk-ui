@@ -110,7 +110,7 @@ export default function CodeBlockExample({
   const code = edited[sample] ?? (long ? lengthen(samples[language].code) : samples[language].code);
   // Without rows, the block is as tall as the short sample, with the empty line an editable
   // block keeps for the caret. A long sample scrolls in a box of that size.
-  const fit = samples[language].code.replace(/\n$/, "").split("\n").length + (editable ? 1 : 0);
+  const fit = samples[language].code.replace(/\n$/u, "").split("\n").length + (editable ? 1 : 0);
   return (
     <CodeBlock
       code={code}

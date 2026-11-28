@@ -195,8 +195,8 @@ export function FileDiff({
   const labels = useLabels("fileDiff", defaultFileDiffLabels, ownLabels);
   // The lines are compared and coloured only when the texts change, not when the context does.
   const { lines, added, removed, digits } = useMemo(() => {
-    const oldLines = before.replace(/\n$/, "").split("\n");
-    const newLines = after.replace(/\n$/, "").split("\n");
+    const oldLines = before.replace(/\n$/u, "").split("\n");
+    const newLines = after.replace(/\n$/u, "").split("\n");
     const oldCode = highlight(before, language);
     const newCode = highlight(after, language);
     const lines: Line[] = diffLines(oldLines, newLines).map((row) => ({

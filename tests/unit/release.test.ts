@@ -75,7 +75,10 @@ test("each package keeps a changelog that ships with it, with a section for its 
     expect(versions[0]?.heading).toBe("[Unreleased]");
     const released = versions
       .slice(1)
-      .map((version) => version.heading.match(/^\[(.+)\] - \d{4}-\d{2}-\d{2}$/)?.[1]);
+      .map(
+        (version) =>
+          /^\[(?<version>.+)\] - \d{4}-\d{2}-\d{2}$/u.exec(version.heading)?.groups?.version,
+      );
     expect(released).not.toContain(undefined);
     expect(released[0]).toBe(manifest.version);
     // Newest first.
@@ -104,9 +107,11 @@ test("each package's README, which npm shows as its page, links to every other p
       if (name !== own && !text.includes(`](https://www.npmjs.com/package/${name})`))
         missing.push(`${path} → ${name}`);
     // A link to a package that is not one of the five, such as a renamed one, leads nowhere.
-    for (const [, name = ""] of text.matchAll(/npmjs\.com\/package\/([^\s)]+)/g))
-      if (/^(@x-govuk-ui\/|x-govuk-ui)/.test(name) && !names.includes(name))
+    for (const { groups } of text.matchAll(/npmjs\.com\/package\/(?<name>[^\s)]+)/gu)) {
+      const name = groups?.name ?? "";
+      if (/^(?:@x-govuk-ui\/|x-govuk-ui)/u.test(name) && !names.includes(name))
         unknown.push(`${path} → ${name}`);
+    }
   }
   expect(missing).toEqual([]);
   expect(unknown).toEqual([]);

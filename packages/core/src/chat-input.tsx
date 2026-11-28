@@ -225,7 +225,7 @@ export function ChatInput({
     focus: () => area.current?.focus(),
     insert: (words) => {
       const before = latest.current;
-      set(before && !/\s$/.test(before) ? `${before} ${words}` : before + words);
+      set(before && !/\s$/u.test(before) ? `${before} ${words}` : before + words);
     },
     disabled,
   };

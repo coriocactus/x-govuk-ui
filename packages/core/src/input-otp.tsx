@@ -124,7 +124,7 @@ export function InputOTPControl(given: InputOTPControlProps) {
       autoComplete="one-time-code"
       inputMode="numeric"
       pattern={REGEXP_ONLY_DIGITS}
-      pasteTransformer={(value) => value.replace(/[\s-]/g, "")}
+      pasteTransformer={(value) => value.replace(/[\s-]/gu, "")}
       {...props}
       defaultValue={defaultValue}
       id={controlId}

@@ -87,9 +87,9 @@ test("tables give headings their scope and sortable headings a button", () => {
     </Table>,
   );
   expect(html).toContain('<th scope="col" aria-sort="ascending"');
-  expect(html).toMatch(/aria-sort="ascending"[^>]*><button type="button"/);
+  expect(html).toMatch(/aria-sort="ascending"[^>]*><button type="button"/u);
   expect(html).toContain('<th scope="row"');
-  expect(html).toMatch(/<td class="x-govuk-ui-table-cell" data-numeric="true">7,912/);
+  expect(html).toMatch(/<td class="x-govuk-ui-table-cell" data-numeric="true">7,912/u);
   expect(html).toContain("x-govuk-ui-table-caption--medium");
 });
 
@@ -102,7 +102,7 @@ test("code blocks colour code, number lines and copy", () => {
   expect(html).toContain('<span class="x-govuk-ui-code-keyword">const</span>');
   expect(html).toContain('<span class="x-govuk-ui-code-string">');
   // The final line break ends the only line.
-  expect(html.match(/x-govuk-ui-code-line-number/g)).toHaveLength(1);
+  expect(html.match(/x-govuk-ui-code-line-number/gu)).toHaveLength(1);
   expect(html).toContain("answer.ts</span>");
   expect(html).toContain('aria-label="Copy"');
   const plain = renderToStaticMarkup(<CodeBlock code="<b>" language="unknown" />);
@@ -114,10 +114,10 @@ test("an editable code block types in a named text box over colours hidden from 
   const html = renderToStaticMarkup(
     <CodeBlock defaultCode={"const a = 1;\n"} filename="a.ts" editable />,
   );
-  expect(html).toMatch(/<textarea aria-label="a.ts" spellcheck="false"[^>]*wrap="off"/i);
+  expect(html).toMatch(/<textarea aria-label="a.ts" spellcheck="false"[^>]*wrap="off"/iu);
   expect(html).toContain('<pre class="x-govuk-ui-code-block-code" aria-hidden="true">');
   // The line after the final break is where the caret stands, so it is numbered.
-  expect(html.match(/x-govuk-ui-code-line-number/g)).toHaveLength(2);
+  expect(html.match(/x-govuk-ui-code-line-number/gu)).toHaveLength(2);
   // The text box is the Tab stop, so the region is not named as one.
   expect(html).not.toContain('role="region"');
   const labelled = renderToStaticMarkup(
@@ -142,7 +142,7 @@ test("a key, a tag or a badge of one character or one icon is marked to be squar
   expect(isOneGlyph(["A", <span key="b">B</span>])).toBe(false);
   expect(isOneGlyph(<span>B</span>)).toBe(false);
   const keys = renderToStaticMarkup(<Kbd>Ctrl Shift P</Kbd>);
-  expect(keys.match(/data-single/g)).toHaveLength(1);
+  expect(keys.match(/data-single/gu)).toHaveLength(1);
   expect(renderToStaticMarkup(<Kbd>Esc</Kbd>)).not.toContain("data-single");
   expect(renderToStaticMarkup(<Kbd>?</Kbd>)).toContain('data-single="true"');
   expect(renderToStaticMarkup(<Tag>3</Tag>)).toContain('data-single="true"');
@@ -157,7 +157,7 @@ test("a key, a tag or a badge of one character or one icon is marked to be squar
       </Sidebar>
     </SidebarProvider>,
   );
-  expect(sidebar.match(/x-govuk-ui-sidebar-badge" data-single/g)).toHaveLength(1);
+  expect(sidebar.match(/x-govuk-ui-sidebar-badge" data-single/gu)).toHaveLength(1);
 });
 
 test("summary lists, task lists, diffs and galleries keep GOV.UK's structure and name their parts", () => {
@@ -175,7 +175,7 @@ test("summary lists, task lists, diffs and galleries keep GOV.UK's structure and
   expect(summary).toContain('<dt class="x-govuk-ui-summary-list-key">Name</dt>');
   expect(summary).toContain('Change<span class="x-govuk-ui-visually-hidden"> name</span>');
   // A row without actions keeps the column, so the values line up.
-  expect(summary.match(/x-govuk-ui-summary-list-actions/g)).toHaveLength(2);
+  expect(summary.match(/x-govuk-ui-summary-list-actions/gu)).toHaveLength(2);
   // A row is its parts, so a row composed from them matches.
   const action = <SummaryListAction href="#name" hiddenText="name" data-action="" />;
   expect(
@@ -206,7 +206,7 @@ test("summary lists, task lists, diffs and galleries keep GOV.UK's structure and
       </TaskListItem>
     </TaskList>,
   );
-  expect(tasks).toMatch(/aria-describedby="[^"]+-hint [^"]+-status"/);
+  expect(tasks).toMatch(/aria-describedby="[^"]+-hint [^"]+-status"/u);
   expect(tasks).not.toContain('href="#pay"');
   expect(tasks).toContain("Cannot start yet");
   expect(tasks).toContain('data-colour="blue">Incomplete</strong>');
@@ -270,7 +270,7 @@ test("summary lists, task lists, diffs and galleries keep GOV.UK's structure and
   expect(question).toContain('type="radio"');
   expect(question).toContain('aria-keyshortcuts="A"');
   expect(question).toContain('placeholder="Somewhere else"');
-  expect(question).toMatch(/data-step="1" hidden=""/);
+  expect(question).toMatch(/data-step="1" hidden=""/u);
   expect(question).toContain('aria-valuetext="Question 1 of 2"');
   // Choices are marked with letters, numbers or nothing, and only marked ones have keys.
   const numbered = renderToStaticMarkup(
@@ -321,7 +321,7 @@ test("summary lists, task lists, diffs and galleries keep GOV.UK's structure and
   expect(steps).toContain('data-layout="page"');
   expect(steps).toContain("Question 1 of 2");
   expect(steps).toContain("<h1");
-  expect(steps).toMatch(/data-step="1" hidden=""/);
+  expect(steps).toMatch(/data-step="1" hidden=""/u);
   expect(steps).toContain(">Continue<");
 });
 
@@ -338,7 +338,7 @@ test("grouped and data tables name their parts", () => {
   );
   // Each cell says its column, wherever the narrowing table puts it.
   expect(grouped).toContain('<span class="x-govuk-ui-visually-hidden">Points: </span>2');
-  expect(grouped).toMatch(/<button[^>]*aria-expanded="true"[^>]*>.*To do/);
+  expect(grouped).toMatch(/<button[^>]*aria-expanded="true"[^>]*>.*To do/u);
   const rows = [{ name: "Harbour Water", funding: 438000 }];
   const data = renderToStaticMarkup(
     <DataTable
@@ -404,10 +404,12 @@ test("a data table sorts by the sort a service gives it, or by the sort it start
     );
   /** Each heading's `aria-sort`, in the columns' order. */
   const sorts = (html: string) =>
-    [...html.matchAll(/<th scope="col" aria-sort="([a-z]+)"/g)].map((match) => match[1]);
+    [...html.matchAll(/<th scope="col" aria-sort="(?<direction>[a-z]+)"/gu)].map(
+      (match) => match.groups!.direction,
+    );
   /** The organisations' names, in the rows' order. */
   const names = (html: string) =>
-    [...html.matchAll(/<th scope="row"[^>]*>([^<]+)</g)].map((match) => match[1]);
+    [...html.matchAll(/<th scope="row"[^>]*>(?<name>[^<]+)</gu)].map((match) => match.groups!.name);
 
   const controlled = table({ sort: { id: "funding", direction: "descending" } });
   expect(sorts(controlled)).toEqual(["none", "descending"]);
@@ -454,11 +456,11 @@ test("timelines write dates as GOV.UK does, and media parts name themselves", ()
   expect(timeline).toContain('<h3 class="x-govuk-ui-timeline-title">Passport sent</h3>');
   // The date and who did it read as one sentence.
   expect(timeline).toMatch(
-    /<p class="x-govuk-ui-timeline-meta"><time class="x-govuk-ui-timeline-date" dateTime="2026-03-14T[^"]+">14 March 2026 at 9am<\/time> <span class="x-govuk-ui-timeline-by">by the Passport Office<\/span><\/p>/,
+    /<p class="x-govuk-ui-timeline-meta"><time class="x-govuk-ui-timeline-date" dateTime="2026-03-14T[^"]+">14 March 2026 at 9am<\/time> <span class="x-govuk-ui-timeline-by">by the Passport Office<\/span><\/p>/u,
   );
   const qr = renderToStaticMarkup(<QrCode value="https://www.gov.uk/" label="GOV.UK" />);
   expect(qr).toContain('role="img" aria-label="QR code for GOV.UK"');
-  expect(qr.match(/<circle/g)?.length).toBeGreaterThan(50);
+  expect(qr.match(/<circle/gu)?.length).toBeGreaterThan(50);
   const logos = renderToStaticMarkup(
     <LogoCarousel
       label="Run with"
@@ -470,7 +472,7 @@ test("timelines write dates as GOV.UK does, and media parts name themselves", ()
   expect(logos).toContain("<li>Cabinet Office</li>");
   expect(logos).toContain('class="x-govuk-ui-logo-carousel-wall"');
   expect(logos).toMatch(
-    /aria-hidden="true"[^>]*>|class="x-govuk-ui-logo-carousel-wall"[^>]*aria-hidden="true"/,
+    /aria-hidden="true"[^>]*>|class="x-govuk-ui-logo-carousel-wall"[^>]*aria-hidden="true"/u,
   );
   expect(logos).toContain("Pause");
   // Until the image arrives, a progress bar shows how far along it is, if the service says.
@@ -508,9 +510,11 @@ test("a timeline highlights the events it is told to, or the latest, and sets it
       </Timeline>,
     );
   const highlightedItems = (html: string) =>
-    [...html.matchAll(/<li class="x-govuk-ui-timeline-item"( data-highlighted="true")?/g)].map(
-      (item) => item[1] !== undefined,
-    );
+    [
+      ...html.matchAll(
+        /<li class="x-govuk-ui-timeline-item"(?<highlighted> data-highlighted="true")?/gu,
+      ),
+    ].map((item) => item.groups!.highlighted !== undefined);
   // With no event marked, the latest is highlighted, and screen readers hear nothing more, because
   // the order already says it is the latest.
   const latest = events([undefined, undefined, undefined]);
@@ -525,9 +529,9 @@ test("a timeline highlights the events it is told to, or the latest, and sets it
   expect(highlightedItems(events([false, undefined, undefined]))).toEqual([false, false, false]);
   // The button is beneath the list, so the list has only the events in it.
   expect(latest).toMatch(
-    /<\/ol><div class="x-govuk-ui-timeline-foot"><button[^>]* class="x-govuk-ui-button [^"]*x-govuk-ui-timeline-more"[^>]*><span class="x-govuk-ui-button-label">Show earlier events<\/span>/,
+    /<\/ol><div class="x-govuk-ui-timeline-foot"><button[^>]* class="x-govuk-ui-button [^"]*x-govuk-ui-timeline-more"[^>]*><span class="x-govuk-ui-button-label">Show earlier events<\/span>/u,
   );
-  expect(latest.match(/<li/g)).toHaveLength(3);
+  expect(latest.match(/<li/gu)).toHaveLength(3);
 });
 
 test("a figure is named by its caption's headline, and stats are set in one", () => {
@@ -541,16 +545,16 @@ test("a figure is named by its caption's headline, and stats are set in one", ()
       </FigureData>
     </Figure>,
   );
-  const title = figure.match(/aria-labelledby="([^"]+)"/)?.[1];
-  const description = figure.match(/aria-describedby="([^"]+)"/)?.[1];
+  const title = /aria-labelledby="(?<id>[^"]+)"/u.exec(figure)?.groups?.id;
+  const description = /aria-describedby="(?<id>[^"]+)"/u.exec(figure)?.groups?.id;
   expect(figure).toContain(`id="${title}" class="x-govuk-ui-figure-title"`);
   expect(figure).toContain(
     `id="${description}" class="x-govuk-ui-visually-hidden">Most buy online.`,
   );
   expect(figure).toContain("Show the figures as a table");
   // The caption is the figure's first child, as HTML asks, and the description comes last.
-  expect(figure).toMatch(/^<figure[^>]*><figcaption/);
-  expect(figure).toMatch(/Most buy online\.<\/span><\/figure>$/);
+  expect(figure).toMatch(/^<figure[^>]*><figcaption/u);
+  expect(figure).toMatch(/Most buy online\.<\/span><\/figure>$/u);
   // Without a caption, the figure has no name, instead of one pointing at nothing.
   expect(renderToStaticMarkup(<Figure>A drawing</Figure>)).not.toContain("aria-labelledby");
   const stats = renderToStaticMarkup(
@@ -559,7 +563,7 @@ test("a figure is named by its caption's headline, and stats are set in one", ()
     </Stats>,
   );
   expect(stats).toMatch(
-    /^<figure aria-labelledby="[^"]+"[^>]* class="x-govuk-ui-figure x-govuk-ui-stats"/,
+    /^<figure aria-labelledby="[^"]+"[^>]* class="x-govuk-ui-figure x-govuk-ui-stats"/u,
   );
   expect(stats).toContain("x-govuk-ui-figure-source");
   expect(
@@ -618,13 +622,13 @@ test("a record chip links only when given somewhere to go, and a record chip gro
     </RecordChip>,
   );
   expect(link).toMatch(
-    /^<a href="\/companies\/tamar" class="x-govuk-ui-record-chip" data-link="true">/,
+    /^<a href="\/companies\/tamar" class="x-govuk-ui-record-chip" data-link="true">/u,
   );
   expect(link).toContain('<span class="x-govuk-ui-record-chip-label">Tamar Valley Foundry</span>');
   // The avatar is hidden, so the chip is named once, by its label.
   expect(link).toContain('<span class="x-govuk-ui-record-chip-media" aria-hidden="true">');
   const name = renderToStaticMarkup(<RecordChip className="owner">Arthur Balfour</RecordChip>);
-  expect(name).toMatch(/^<span class="x-govuk-ui-record-chip owner">/);
+  expect(name).toMatch(/^<span class="x-govuk-ui-record-chip owner">/u);
   const group = renderToStaticMarkup(
     <RecordChipGroup aria-label="Contacts" more={2}>
       <RecordChip>Arthur Balfour</RecordChip>
@@ -632,7 +636,7 @@ test("a record chip links only when given somewhere to go, and a record chip gro
       <RecordChip>Lord Salisbury</RecordChip>
     </RecordChipGroup>,
   );
-  expect(group.match(/<li>/g)).toHaveLength(3);
+  expect(group.match(/<li>/gu)).toHaveLength(3);
   expect(group).toContain('<span aria-hidden="true">+2</span>');
   expect(group).toContain("and 2 more");
   // Each chip is an item of its own, even among several that a component of the service's own
@@ -650,8 +654,8 @@ test("a record chip links only when given somewhere to go, and a record chip gro
       <Nobody />
     </RecordChipGroup>,
   );
-  expect(drawn.match(/<li><span class="x-govuk-ui-record-chip">/g)).toHaveLength(2);
-  expect(drawn.match(/<li>/g)).toHaveLength(2);
+  expect(drawn.match(/<li><span class="x-govuk-ui-record-chip">/gu)).toHaveLength(2);
+  expect(drawn.match(/<li>/gu)).toHaveLength(2);
   expect(renderToStaticMarkup(<RecordChipGroup />)).toBe(
     '<ul class="x-govuk-ui-record-chip-group"></ul>',
   );
@@ -664,13 +668,13 @@ test("a change summary says what each value was and is, in words screen readers 
       <ChangeSummaryItem label="Website" to="tamarvalleyfoundry.example" />
     </ChangeSummary>,
   );
-  expect(markup).toMatch(/^<dl class="x-govuk-ui-change-summary history">/);
+  expect(markup).toMatch(/^<dl class="x-govuk-ui-change-summary history">/u);
   expect(markup).toContain('<dt class="x-govuk-ui-change-summary-label">Owner</dt>');
   // An arrow for the eye, hidden from screen readers, which hear words in its place.
   expect(markup).toContain(
     '<span class="x-govuk-ui-visually-hidden">changed from </span><span class="x-govuk-ui-change-summary-from">Lord Rosebery</span><svg class="x-govuk-ui-change-summary-arrow"',
   );
-  expect(markup).toMatch(/<svg class="x-govuk-ui-change-summary-arrow"[^>]*aria-hidden="true"/);
+  expect(markup).toMatch(/<svg class="x-govuk-ui-change-summary-arrow"[^>]*aria-hidden="true"/u);
   expect(markup).toContain('<span class="x-govuk-ui-visually-hidden"> to </span>');
   expect(markup).toContain('<span class="x-govuk-ui-change-summary-to">William Gladstone</span>');
   // A value that was not set is None.
@@ -687,7 +691,7 @@ test("a selection bar is gone at none, says how many from a region always in the
   );
   expect(none).toContain('<p class="x-govuk-ui-visually-hidden" role="status"></p>');
   expect(none).toMatch(
-    /<section aria-label="Selection" class="x-govuk-ui-selection-bar" hidden="">/,
+    /<section aria-label="Selection" class="x-govuk-ui-selection-bar" hidden="">/u,
   );
   const two = renderToStaticMarkup(
     <SelectionBar count={2} onClear={() => {}} className="applications">
@@ -717,7 +721,7 @@ test("a selection bar is gone at none, says how many from a region always in the
     />,
   );
   expect(table).toMatch(
-    /<\/table><\/div><\/div><\/div><div class="x-govuk-ui-data-table-bar"><p class="x-govuk-ui-visually-hidden" role="status">1 selected<\/p><section aria-label="Selection" class="x-govuk-ui-selection-bar">/,
+    /<\/table><\/div><\/div><\/div><div class="x-govuk-ui-data-table-bar"><p class="x-govuk-ui-visually-hidden" role="status">1 selected<\/p><section aria-label="Selection" class="x-govuk-ui-selection-bar">/u,
   );
   expect(table).not.toContain("x-govuk-ui-data-table-room");
   expect(table).not.toContain("data-bar");
@@ -740,7 +744,7 @@ test("a board's stages are named groups with their counts, and each card has a m
   );
   expect(markup).toContain('class="x-govuk-ui-scroll-area x-govuk-ui-board-scroll"');
   expect(markup).toMatch(
-    /<div role="group" aria-labelledby="([^"]+)" class="x-govuk-ui-board-column"><h3 id="\1"/,
+    /<div role="group" aria-labelledby="(?<id>[^"]+)" class="x-govuk-ui-board-column"><h3 id="\k<id>"/u,
   );
   expect(markup).toContain('<span class="x-govuk-ui-visually-hidden">1 card</span>');
   expect(markup).toContain('aria-label="Move Tamar Valley Foundry"');

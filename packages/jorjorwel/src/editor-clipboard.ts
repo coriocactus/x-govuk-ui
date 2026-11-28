@@ -38,7 +38,7 @@ import {
   type RangeSelection,
   SELECTION_INSERT_CLIPBOARD_NODES_COMMAND,
 } from "lexical";
-import { safeStyle } from "x-govuk-ui/internal";
+import { codeLanguage, safeStyle } from "x-govuk-ui/internal";
 import { attachmentState, keepsPasted } from "./editor-attachment-state";
 import {
   $isAttachmentNode,
@@ -156,8 +156,9 @@ function $insertHtml(doc: Document, selection: BaseSelection | null) {
  * paragraph. Plain text that goes in as text takes the formatting and colours at the caret, as
  * typed text does, and keeps its line breaks, with a new paragraph after each blank line. Markdown
  * and HTML keep only their own formatting. HTML from another page or from Word is cleaned up first.
- * Files go in as attachments. A drop from outside the editor goes in as a paste of the same data
- * does. Without `multiLine`, text goes in on one line.
+ * Code copied from VS Code goes in as a code block. Files go in as attachments. A drop from outside
+ * the editor goes in as a paste of the same data does. Without `multiLine`, text goes in on one
+ * line.
  */
 export function registerClipboard(editor: LexicalEditor, options: ClipboardOptions) {
   const lines = (text: string) => (options.multiLine ? text : oneLine(text));
@@ -290,7 +291,9 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
       return true;
     }
     const plainOnly = types.length === 1 && types[0] === "text/plain";
-    if (plainOnly || isUrlOnly(data, lexical) || isProseFromVsCode(data)) {
+    const mode = vsCodeMode(data);
+    const prose = mode !== null && vsCodeProse.has(mode);
+    if (plainOnly || isUrlOnly(data, lexical) || prose) {
       const text = data.getData("text/plain") || data.getData("text/uri-list");
       const url = text.trim();
       if (isAutolinkableUrl(url)) {
@@ -301,6 +304,12 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
         // As text, as with `markdown` on. Lexical would read VS Code's HTML as a code block.
         pasteText(text);
       }
+      return true;
+    }
+    // Code from VS Code is a code block by what VS Code says it is. Lexical would make one of VS
+    // Code's HTML only where its font is monospace, which a font chosen in VS Code may not name.
+    if (mode !== null && data.getData("text/plain")) {
+      pasteDocument(vsCodeBlock(data.getData("text/plain"), mode));
       return true;
     }
     const html = data.getData("text/html");
@@ -668,23 +677,40 @@ function isUrlOnly(data: DataTransfer, lexical: boolean) {
 }
 
 /**
- * Whether what was copied is the text of a Markdown or plain text file in VS Code, or an editor
- * built on it, such as Cursor. VS Code puts the code's HTML beside the text, in a monospace font,
- * and Lexical reads that HTML as a code block. That suits code, but Markdown is pasted as plain
- * text, to be read as Markdown. VS Code names the file's language in `vscode-editor-data`, which
- * only Chromium's browsers pass on to the page.
+ * The language of the file that VS Code, or an editor built on it such as Cursor, copied text from,
+ * as VS Code names it, such as `typescript`. VS Code names it in `vscode-editor-data`, which only
+ * Chromium's browsers pass on to the page. It is null for a copy from anywhere else.
  */
-function isProseFromVsCode(data: DataTransfer) {
+function vsCodeMode(data: DataTransfer) {
   if (!data.types.includes("vscode-editor-data")) {
-    return false;
+    return null;
   }
   try {
     const { mode } = JSON.parse(data.getData("vscode-editor-data"));
-    return mode === "markdown" || mode === "plaintext";
+    return typeof mode === "string" ? mode : null;
   } catch {
     // Any app can write the type, so it may not be VS Code's JSON.
-    return false;
+    return null;
   }
+}
+
+/** VS Code's languages whose text is pasted as text, to be read as Markdown. */
+const vsCodeProse = new Set(["markdown", "plaintext"]);
+
+/**
+ * Code copied from VS Code, as a code block in its language, where sugar-high colours it. The text
+ * is the code, as VS Code's HTML holds nothing more but its colours.
+ */
+function vsCodeBlock(text: string, mode: string) {
+  const doc = document.implementation.createHTMLDocument("");
+  const pre = doc.createElement("pre");
+  const language = codeLanguage(mode);
+  if (language) {
+    pre.dataset.language = language;
+  }
+  pre.textContent = text.replace(/\r\n?/gu, "\n");
+  doc.body.append(pre);
+  return doc;
 }
 
 function copiedImage(html: string) {

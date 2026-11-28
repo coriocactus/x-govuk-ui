@@ -2866,6 +2866,43 @@ test("the editor keeps its toolbar to a row, edits its source, writes Markdown a
   );
 });
 
+test("the editor pastes code from VS Code as a code block in its language, whatever its font", async ({
+  browserName,
+  page,
+  frame,
+  open,
+}) => {
+  test.skip(
+    browserName === "firefox",
+    "Firefox's clipboard takes no vscode-editor-data from a script.",
+  );
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  // VS Code writes its HTML in the font chosen in its settings, which may not name monospace.
+  const vsCode = (text: string, mode: string) => ({
+    "text/plain": text,
+    "text/html": `<meta charset='utf-8'><div style="color: #cccccc;background-color: #1f1f1f;font-family: 'Fira Code';font-weight: normal;font-size: 12px;line-height: 18px;white-space: pre;">${text
+      .split("\n")
+      .map((line) => (line ? `<div><span style="color: #cccccc;">${line}</span></div>` : "<br>"))
+      .join("")}</div>`,
+    "vscode-editor-data": JSON.stringify({ version: 1, isFromEmptySelection: false, mode }),
+  });
+  await writeSource(frame, "<p>Notes</p>");
+  await caretAtEnd(document, "p");
+  await page.keyboard.press("Enter");
+  await paste(document, vsCode("const fee = 40;\n\nconsole.log(fee);\n", "typescript"));
+  await expect(written).toHaveValue(
+    '<p>Notes</p><pre data-language="typescript">const fee = 40;\n\nconsole.log(fee);</pre>',
+  );
+  // The text of a Markdown file is still read as Markdown.
+  await writeSource(frame, "<p>Notes</p>");
+  await caretAtEnd(document, "p");
+  await page.keyboard.press("Enter");
+  await paste(document, vsCode("Paid **in full**", "markdown"));
+  await expect(written).toHaveValue("<p>Notes</p><p>Paid <strong>in full</strong></p>");
+});
+
 test("the editor pastes plain text's line breaks and blank lines alike, with markdown on or off", async ({
   page,
   frame,

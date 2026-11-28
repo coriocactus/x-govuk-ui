@@ -1,4 +1,5 @@
 import {
+  $handlePlainTextDrop,
   caretFromPoint,
   type ExportMimeTypeConfig,
   type ImportMimeTypeConfig,
@@ -18,7 +19,6 @@ import {
   // biome-ignore lint/suspicious/noDeprecatedImports: Lexical deprecates only the generic overload, which this file does not call.
   $getNodeByKey,
   $getSelection,
-  $hasUpdateTag,
   $isElementNode,
   $isLineBreakNode,
   $isParagraphNode,
@@ -65,7 +65,9 @@ type ClipboardOptions = {
   markdown: boolean;
   /** Whether pasted Markdown's task lists become checklists. */
   checkLists: boolean;
-  /** Takes more than one line. Without it, a paste goes in on one line, as `oneLine` says. */
+  /**
+   * Takes more than one line. Without it, a paste or a drop goes in on one line, as `oneLine` says.
+   */
   multiLine: boolean;
   attachments: boolean;
   /** Stores files and puts them at the caret, with a description for an image copied alone. */
@@ -425,7 +427,7 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
       SELECTION_INSERT_CLIPBOARD_NODES_COMMAND,
       ({ nodes, selection }) => {
         $removeRefusedAttachments(editor, nodes);
-        if (!options.multiLine && $hasUpdateTag(PASTE_TAG)) {
+        if (!options.multiLine) {
           $putOnOneLine(nodes);
         }
         // After the line is made, so the spaces put in it have their colours checked too.
@@ -520,8 +522,10 @@ function oneLine(text: string) {
 }
 
 /**
- * Puts pasted nodes on one line, for an editor without `multiLine`, as `oneLine` puts text. Lexical
- * inserts this same array when no handler claims the paste, so the array is changed in place.
+ * Puts pasted or dropped nodes on one line, for an editor without `multiLine`, as `oneLine` puts
+ * text. That includes text that Lexical puts in itself, such as text dragged from another Editor.
+ * Lexical inserts this same array when no handler claims the paste, so the array is changed in
+ * place.
  */
 function $putOnOneLine(nodes: LexicalNode[]) {
   nodes.splice(0, nodes.length, ...$oneLineOf(nodes));
@@ -578,31 +582,82 @@ function $oneLineOf(nodes: LexicalNode[]) {
 }
 
 /**
- * Pastes text on one line, as `oneLine` gives it, in a plain text editor without `multiLine`.
- * Lexical's plain text paste would put in each line break. @internal
+ * Pastes text on one line, as `oneLine` gives it, in a plain text editor without `multiLine`, and
+ * drops it so too. Lexical's plain text would put in each line break. Text from another app or page
+ * is dropped with the browser's `insertFromDrop`.
+ *
+ * Lexical puts in text dragged from one of its editors itself, as the drop happens, and removes it
+ * from where it was dragged. A drop's data cannot be changed, so Lexical is given a copy of the
+ * drop, with the text on one line, and does all the rest as it would. @internal
  */
-export function registerOneLinePlainPaste(editor: LexicalEditor) {
-  return editor.registerCommand(
-    PASTE_COMMAND,
-    (event) => {
-      const data = (event as ClipboardEvent).clipboardData;
-      const text = data?.getData("text/plain") || data?.getData("text/uri-list");
-      if (!text) {
-        return false;
-      }
-      event.preventDefault();
-      editor.update(
-        () => {
-          const selection = $getSelection();
-          if ($isRangeSelection(selection)) {
-            selection.insertRawText(oneLine(text));
-          }
-        },
-        { tag: PASTE_TAG },
-      );
-      return true;
-    },
-    COMMAND_PRIORITY_NORMAL,
+export function registerOneLinePlainText(editor: LexicalEditor) {
+  const insert = (data: DataTransfer | null | undefined) => {
+    const text = data?.getData("text/plain") || data?.getData("text/uri-list");
+    if (!text) {
+      return false;
+    }
+    editor.update(
+      () => {
+        const selection = $getSelection();
+        if ($isRangeSelection(selection)) {
+          selection.insertRawText(oneLine(text));
+        }
+      },
+      { tag: PASTE_TAG },
+    );
+    return true;
+  };
+  return mergeRegister(
+    editor.registerCommand(
+      PASTE_COMMAND,
+      (event) => {
+        if (!insert((event as ClipboardEvent).clipboardData)) {
+          return false;
+        }
+        event.preventDefault();
+        return true;
+      },
+      COMMAND_PRIORITY_NORMAL,
+    ),
+    editor.registerCommand(
+      CONTROLLED_TEXT_INSERTION_COMMAND,
+      (input) => {
+        if (
+          typeof input === "string" ||
+          input.inputType !== "insertFromDrop" ||
+          !insert(input.dataTransfer)
+        ) {
+          return false;
+        }
+        input.preventDefault();
+        return true;
+      },
+      COMMAND_PRIORITY_NORMAL,
+    ),
+    editor.registerCommand(
+      DROP_COMMAND,
+      (event) => {
+        const data = event.dataTransfer;
+        const text = data?.getData("text/plain") || data?.getData("text/uri-list");
+        if (!(data && text && fromLexical(data))) {
+          return false;
+        }
+        const flat = new DataTransfer();
+        flat.setData(LEXICAL_DRAG_TYPE, data.getData(LEXICAL_DRAG_TYPE));
+        flat.setData("text/plain", oneLine(text));
+        const copy = new DragEvent("drop", {
+          dataTransfer: flat,
+          clientX: event.clientX,
+          clientY: event.clientY,
+        });
+        if (!$handlePlainTextDrop(copy, editor)) {
+          return false;
+        }
+        event.preventDefault();
+        return true;
+      },
+      COMMAND_PRIORITY_NORMAL,
+    ),
   );
 }
 

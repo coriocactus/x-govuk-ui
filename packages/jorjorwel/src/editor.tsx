@@ -84,7 +84,7 @@ import {
   clipboardExports,
   clipboardImports,
   registerClipboard,
-  registerOneLinePlainPaste,
+  registerOneLinePlainText,
 } from "./editor-clipboard";
 import { registerCodeColours } from "./editor-code";
 import { htmlImports, registerColours } from "./editor-colours";
@@ -195,8 +195,8 @@ export type EditorProps = Omit<
    */
   richText?: boolean;
   /**
-   * Takes more than one line, as Lexxy's `multiLine`. Without it, Enter does nothing, and a paste
-   * goes in on one line, with a space for each line break and between blocks.
+   * Takes more than one line, as Lexxy's `multiLine`. Without it, Enter does nothing, and a paste or
+   * a drop goes in on one line, with a space for each line break and between blocks.
    */
   multiLine?: boolean;
   /**
@@ -1053,7 +1053,7 @@ function EditorCore({
       );
     }
     if (!richText && !multiLine) {
-      registered.push(registerOneLinePlainPaste(editor));
+      registered.push(registerOneLinePlainText(editor));
     }
     if (richText && attachments) {
       registered.push(

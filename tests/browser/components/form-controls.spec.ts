@@ -2920,6 +2920,10 @@ test("the editor pastes plain text's line breaks and blank lines alike, with mar
     await page.keyboard.type(" ");
     await paste(document, { "text/plain": "on 4 October\nat 10am\r\n\n\nBring the forms" });
     await expect(written).toHaveValue("<p>Visit on 4 October<br>at 10am</p><p>Bring the forms</p>");
+    // Text dropped from another app goes in as it would be pasted.
+    await writeSource(frame, "<p>Visit:</p>");
+    await drop(document, { "text/plain": "on 4 October\nat 10am\n\nBring the forms" }, "p");
+    await expect(written).toHaveValue("<p>Visit:on 4 October<br>at 10am</p><p>Bring the forms</p>");
   }
 });
 
@@ -2939,6 +2943,12 @@ test("the editor pastes paragraphs of plain Markdown in the formatting at the ca
   await paste(document, { "text/plain": "4 October\n\nat 10am" });
   await expect(written).toHaveValue(
     '<p>Visit <mark style="color: #ca3535"><strong>on 4 October</strong></mark></p><p><mark style="color: #ca3535"><strong>at 10am</strong></mark></p>',
+  );
+  // Dropped from another app, they take the formatting and colours at the drop point.
+  await writeSource(frame, '<p>Visit <mark style="color: #ca3535"><strong>on:</strong></mark></p>');
+  await drop(document, { "text/plain": "4 October\n\nat 10am" }, "p");
+  await expect(written).toHaveValue(
+    '<p>Visit <mark style="color: #ca3535"><strong>on:4 October</strong></mark></p><p><mark style="color: #ca3535"><strong>at 10am</strong></mark></p>',
   );
   // Markdown with formatting of its own keeps only its own.
   await writeSource(frame, "<p>Visit <strong>on</strong></p>");
@@ -2992,6 +3002,63 @@ test("the editor without multiLine pastes lines, paragraphs and Markdown on one 
   await page.keyboard.press("ControlOrMeta+a");
   await paste(document, { "text/plain": "Visit\non 4 October" });
   await expect(written).toHaveValue("<p>Visit on 4 October</p>");
+});
+
+test("the editor without multiLine drops text on one line, from another editor too", async ({
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  await playground.set("multiLine", false);
+  // HTML dropped from another page goes in as it would be pasted.
+  await writeSource(frame, "<p>Paid:</p>");
+  await drop(
+    document,
+    { "text/html": "<p>in <strong>full</strong></p><p>by<br>card</p>", "text/plain": "in full" },
+    "p",
+  );
+  await expect(written).toHaveValue("<p>Paid:in <strong>full</strong> by card</p>");
+  // Lexical puts in text dragged from another Editor itself, as its data.
+  const paragraph = (text: string) => ({
+    type: "paragraph",
+    version: 1,
+    children: [{ type: "text", version: 1, text, format: 0, detail: 0, mode: "normal", style: "" }],
+  });
+  await writeSource(frame, "<p>Paid:</p>");
+  await drop(
+    document,
+    {
+      "application/x-lexical-editor": JSON.stringify({
+        namespace: "x-govuk-ui-editor",
+        nodes: [paragraph("in full"), paragraph("by card")],
+      }),
+      "application/x-lexical-drag": JSON.stringify({ editorKey: "another" }),
+      "text/plain": "in full\n\nby card",
+    },
+    "p",
+  );
+  await expect(written).toHaveValue("<p>Paid:in full by card</p>");
+  // Plain text takes dropped lines on one line too.
+  await playground.set("richText", false);
+  await document.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Paid:");
+  await drop(document, { "text/plain": "in full\nby card" }, "p");
+  await expect(written).toHaveValue("<p>Paid:in full by card</p>");
+  // Lexical puts in text dragged from another editor into plain text itself too.
+  await drop(
+    document,
+    {
+      "text/plain": " today\nby cheque",
+      "application/x-lexical-drag": JSON.stringify({ editorKey: "another" }),
+    },
+    "p",
+  );
+  await expect(written).toHaveValue("<p>Paid:in full by card today by cheque</p>");
 });
 
 test("the editor without multiLine makes no line for an Enter that comes without its key", async ({

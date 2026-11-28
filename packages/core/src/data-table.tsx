@@ -252,10 +252,10 @@ export function DataTable<Row>({
   // rendering the rows again.
   const lefts: Record<string, string> = {};
   let edge = checks;
-  columns.slice(0, pinned).forEach((column, index) => {
+  for (const [index, column] of columns.slice(0, pinned).entries()) {
     lefts[`--x-govuk-ui-pin-${index}`] = `${edge}px`;
     edge += shown[column.id] ?? column.width;
-  });
+  }
   const total = columns.reduce((sum, column) => sum + (shown[column.id] ?? column.width), checks);
   const pin = (index: number) => {
     if (index >= pinned) {

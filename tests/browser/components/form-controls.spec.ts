@@ -1399,10 +1399,10 @@ test("a long list's highlight follows the keys and the wheel, never against them
   const frames = await framesSoFar();
   const against: string[] = [];
   const off: string[] = [];
-  frames.forEach((now, index) => {
+  for (const [index, now] of frames.entries()) {
     const before = frames[index - 1];
     if (!before) {
-      return;
+      continue;
     }
     const move = now.mark - before.mark;
     // A frame in which a glide has overrun its end is not judged, because the browser misplaces
@@ -1424,7 +1424,7 @@ test("a long list's highlight follows the keys and the wheel, never against them
     ) {
       off.push(`${now.phase} ${(now.mark - now.row).toFixed(1)}`);
     }
-  });
+  }
   expect(frames.filter((frame) => frame.phase === "wheel").length).toBeGreaterThan(5);
   expect(against).toEqual([]);
   // Once the keys stop and the glide ends, and the whole time the wheel turns, it is on its row.

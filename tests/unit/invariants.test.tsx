@@ -172,11 +172,11 @@ test("a part keeps a latest value with useLatest, not by writing a ref as it ren
   const written: string[] = [];
   for (const path of new Bun.Glob("packages/*/src/*.{ts,tsx}").scanSync(".")) {
     const lines = (await Bun.file(path).text()).split("\n");
-    lines.forEach((line, index) => {
+    for (const [index, line] of lines.entries()) {
       if (/^ {2}[\w$]+\.current\s*=[^=]/u.test(line)) {
         written.push(`${path}:${index + 1}`);
       }
-    });
+    }
   }
   expect(written).toEqual([]);
 });

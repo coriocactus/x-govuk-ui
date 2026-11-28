@@ -520,7 +520,7 @@ function rebuildOfficeLists(doc: Document) {
     const base = levels.reduce((lowest, each) => Math.min(lowest, each), Number.POSITIVE_INFINITY);
     const roots: Element[] = [];
     const stack: Element[] = [];
-    run.forEach((paragraph, index) => {
+    for (const [index, paragraph] of run.entries()) {
       const depth = (levels[index] ?? base) - base + 1;
       const marker = paragraph.querySelector("[style*='mso-list:Ignore']")?.textContent ?? "";
       // A bare letter is Courier New's bullet. A counter has a stop or bracket after it.
@@ -550,7 +550,7 @@ function rebuildOfficeLists(doc: Document) {
       const item = doc.createElement("li");
       item.append(...paragraph.childNodes);
       stack.at(-1)?.append(item);
-    });
+    }
     run[0]?.replaceWith(...roots);
     for (const paragraph of run.slice(1)) {
       paragraph.remove();

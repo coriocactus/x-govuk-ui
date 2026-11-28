@@ -169,18 +169,18 @@ export function Lightbox({
       return;
     }
     const [fromX, fromY] = centre(chosen);
-    thumbnails.current.forEach((thumbnail, other) => {
+    for (const [other, thumbnail] of thumbnails.current.entries()) {
       const item = thumbnail?.parentElement;
       const own = places[other];
       if (!item || !own || other === at) {
-        return;
+        continue;
       }
       const [x, y] = centre(own);
       const distance = Math.hypot(x - fromX, y - fromY) || 1;
       const push = Math.min(140, Math.max(48, distance * 0.35));
       item.style.setProperty("--x-govuk-ui-lightbox-dx", `${((x - fromX) / distance) * push}px`);
       item.style.setProperty("--x-govuk-ui-lightbox-dy", `${((y - fromY) / distance) * push}px`);
-    });
+    }
   };
   const open = (at: number) => {
     const rect = thumbnailRect(at);

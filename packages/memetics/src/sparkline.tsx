@@ -105,13 +105,13 @@ export function Sparkline({
     [index * step, height - ((value - low) / span) * height] as const;
   // The line breaks at each missing figure, into runs drawn one after another.
   const runs: (readonly [number, number])[][] = [[]];
-  figures.forEach((value, index) => {
+  for (const [index, value] of figures.entries()) {
     if (value === null) {
       runs.push([]);
     } else {
       runs.at(-1)?.push(at(value, index));
     }
-  });
+  }
   const drawn = runs.filter((run) => run.length > 0);
   const line = drawn.map((run) => pathOf(run, curve)).join("");
   const shade = drawn

@@ -99,12 +99,12 @@ export function registerClipboard(editor: LexicalEditor, options: ClipboardOptio
     editor.update(
       () => {
         const paragraph = $createParagraphNode();
-        text.split(/\r\n|\r|\n/u).forEach((line, index) => {
+        for (const [index, line] of text.split(/\r\n|\r|\n/u).entries()) {
           if (index > 0) {
             paragraph.append($createLineBreakNode());
           }
           paragraph.append($createTextNode(line));
-        });
+        }
         $insertAtCursor([paragraph]);
       },
       { tag: PASTE_TAG },

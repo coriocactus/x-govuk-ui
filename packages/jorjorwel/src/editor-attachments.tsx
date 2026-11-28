@@ -282,7 +282,8 @@ export class AttachmentNode extends DecoratorNode<ReactNode> {
   }
 
   updateDOM(_previous: AttachmentNode, element: HTMLElement): boolean {
-    return (element.tagName === "SPAN") !== this.isInline();
+    const drawnInline = element.tagName === "SPAN";
+    return drawnInline !== this.isInline();
   }
 
   getTextContent() {

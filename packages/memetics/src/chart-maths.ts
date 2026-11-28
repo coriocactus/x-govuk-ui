@@ -323,11 +323,11 @@ export function lastFigureOf(values: readonly (number | null)[]) {
  */
 export function lowestOf(values: readonly (number | null)[]) {
   let lowest = -1;
-  values.forEach((value, index) => {
+  for (const [index, value] of values.entries()) {
     if (value !== null && (lowest < 0 || value < (values[lowest] ?? value))) {
       lowest = index;
     }
-  });
+  }
   return lowest;
 }
 

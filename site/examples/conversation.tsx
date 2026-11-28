@@ -229,7 +229,14 @@ export default function ConversationExample({
   const [waiting, setWaiting] = useState(false);
   const sent = useRef(0);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  useEffect(
+    () => () => {
+      for (const timer of timers.current) {
+        clearTimeout(timer);
+      }
+    },
+    [],
+  );
   const later = (run: () => void, wait: number) => {
     const timer = setTimeout(() => {
       timers.current.delete(timer);
@@ -305,7 +312,9 @@ export default function ConversationExample({
     update(id, { ...reply, shown: 0, phase: "writing" });
   };
   const stop = () => {
-    timers.current.forEach(clearTimeout);
+    for (const timer of timers.current) {
+      clearTimeout(timer);
+    }
     timers.current.clear();
     setWaiting(false);
     // A reply stopped during its steps has no text. One stopped while writing keeps what it wrote.

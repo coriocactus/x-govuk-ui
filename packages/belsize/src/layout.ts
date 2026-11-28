@@ -139,10 +139,10 @@ export function normaliseLayout(layout: TilesLayout | null): TilesLayout | null 
   const shares = sharesOf(layout);
   const children: TilesLayout[] = [];
   const kept: number[] = [];
-  layout.children.forEach((child, index) => {
+  for (const [index, child] of layout.children.entries()) {
     const tidy = normaliseLayout(child);
     if (tidy === null) {
-      return;
+      continue;
     }
     const share = shares[index] ?? 0;
     if (isSplit(tidy) && tidy.direction === layout.direction) {
@@ -153,7 +153,7 @@ export function normaliseLayout(layout: TilesLayout | null): TilesLayout | null 
       children.push(tidy);
       kept.push(share);
     }
-  });
+  }
   if (children.length === 0) {
     return null;
   }
@@ -202,14 +202,14 @@ export function removeTile(layout: TilesLayout | null, id: string): TilesLayout 
   const shares = sharesOf(layout);
   const children: TilesLayout[] = [];
   const kept: number[] = [];
-  layout.children.forEach((child, index) => {
+  for (const [index, child] of layout.children.entries()) {
     const rest = removeTile(child, id);
     if (rest === null) {
-      return;
+      continue;
     }
     children.push(rest);
     kept.push(shares[index] ?? 0);
-  });
+  }
   return normaliseLayout({ ...layout, children, splitPercentages: kept });
 }
 
@@ -518,7 +518,7 @@ export function dividersOf(layout: TilesLayout | null): TilesDivider[] {
     const start = row ? box.left : box.top;
     const extent = row ? 100 - box.left - box.right : 100 - box.top - box.bottom;
     let before = 0;
-    node.children.forEach((child, index) => {
+    for (const [index, child] of node.children.entries()) {
       const share = shares[index] ?? 0;
       const from = start + (extent * before) / 100;
       const to = start + (extent * (before + share)) / 100;
@@ -529,7 +529,7 @@ export function dividersOf(layout: TilesLayout | null): TilesDivider[] {
       before += share;
       const next = node.children[index + 1];
       if (next === undefined) {
-        return;
+        continue;
       }
       found.push({
         path,
@@ -541,7 +541,7 @@ export function dividersOf(layout: TilesLayout | null): TilesDivider[] {
         before: tileIds(child),
         after: tileIds(next),
       });
-    });
+    }
   };
   if (layout !== null) {
     walk(layout, { top: 0, right: 0, bottom: 0, left: 0 }, []);

@@ -167,12 +167,12 @@ function $textMap() {
     starts.set(node.getKey(), at);
     if ($isElementNode(node)) {
       const children = node.getChildren();
-      children.forEach((child, index) => {
+      for (const [index, child] of children.entries()) {
         visit(child);
         if ($isElementNode(child) && !child.isInline() && index < children.length - 1) {
           at += 2;
         }
-      });
+      }
     } else {
       at += node.getTextContentSize();
     }
@@ -443,11 +443,11 @@ function $replaceText(range: Range, text: string) {
     selection.format = start.getFormat();
     selection.style = start.getStyle();
   }
-  text.split("\n\n").forEach((block, index) => {
-    block.split("\n").forEach((line, row) => {
+  for (const [index, block] of text.split("\n\n").entries()) {
+    for (const [row, line] of block.split("\n").entries()) {
       const current = $getSelection();
       if (!$isRangeSelection(current)) {
-        return;
+        continue;
       }
       if (row) {
         current.insertLineBreak();
@@ -459,8 +459,8 @@ function $replaceText(range: Range, text: string) {
       if ($isRangeSelection(next) && (line || (!index && !row))) {
         next.insertText(line);
       }
-    });
-  });
+    }
+  }
 }
 
 /** The text in a range of the document, as the request sent it. */

@@ -103,15 +103,15 @@ export function AvatarGroup({
   const labels = useLabels("avatarGroup", defaultAvatarGroupLabels, ownLabels);
   const lift = (group: HTMLElement, active: number | null) => {
     group.toggleAttribute("data-settling", active === null);
-    [...group.children].forEach((avatar, place) => {
+    for (const [place, avatar] of [...group.children].entries()) {
       if (!(avatar instanceof HTMLElement)) {
-        return;
+        continue;
       }
       const lifted = active === null ? 0 : LIFT * FALLOFF ** Math.abs(place - active);
       avatar.style.setProperty("--x-govuk-ui-avatar-lift", `${lifted.toFixed(2)}px`);
       avatar.style.setProperty("--x-govuk-ui-avatar-grow", place === active ? String(GROW) : "1");
       avatar.toggleAttribute("data-active", place === active);
-    });
+    }
   };
   return (
     <div

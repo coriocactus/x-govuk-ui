@@ -44,9 +44,9 @@ export function readableText(element: HTMLElement | null) {
   }
   // biome-ignore lint/performance/useDomNodeTextContent: innerText leaves out the parts hidden above, as textContent would not.
   const text = element.innerText;
-  skipped.forEach((part, index) => {
+  for (const [index, part] of skipped.entries()) {
     part.style.display = displays[index] ?? "";
-  });
+  }
   return text.trim();
 }
 

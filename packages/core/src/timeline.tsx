@@ -212,11 +212,11 @@ function useArrivals(items: ReactElement[]) {
   const shown = useRef<Map<Key | null, Arrival> | null>(null);
   const before = shown.current;
   let lowest = -1;
-  items.forEach((item, index) => {
+  for (const [index, item] of items.entries()) {
     if (before?.has(item.key)) {
       lowest = index;
     }
-  });
+  }
   const arrivals = items.map(
     (item, index): Arrival =>
       before === null ? "first" : (before.get(item.key) ?? (index < lowest ? "new" : "older")),

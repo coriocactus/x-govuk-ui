@@ -116,9 +116,9 @@ export function FilterChips({
       const valueFor = (chip: HTMLElement) => chip.dataset.value ?? "";
       const on = new Set(chips.filter((chip) => chip.hasAttribute("data-pressed")).map(valueFor));
       const groups: HTMLElement[][] = [];
-      chips.forEach((chip, index) => {
+      for (const [index, chip] of chips.entries()) {
         if (!on.has(valueFor(chip))) {
-          return;
+          continue;
         }
         const last = groups.at(-1);
         const previous = chips[index - 1];
@@ -127,7 +127,7 @@ export function FilterChips({
         } else {
           groups.push([chip]);
         }
-      });
+      }
       const was = before.current;
       const added = new Set([...on].filter((item) => !was.on.has(item)));
       const removed = new Set([...was.on].filter((item) => !on.has(item)));

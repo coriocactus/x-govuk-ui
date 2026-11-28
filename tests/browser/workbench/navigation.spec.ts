@@ -1,3 +1,4 @@
+import type { SidebarArrangement } from "x-govuk-ui";
 import { expect, test } from "../fixtures";
 
 test("the site's front page leads to the workbench and the workspace, with the theme between", async ({
@@ -437,8 +438,9 @@ test("Customise the sidebar hides, moves and resets entries, and the arrangement
   await page.getByRole("button", { name: /^Next: /u }).click();
   await expect(page).toHaveURL(/\/workbench\/input$/u);
   // The arrangement is kept for the next visit, and Reset restores the sidebar.
-  const kept = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("x-govuk-ui-sidebar-layout") ?? "null"),
+  const kept = await page.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem("x-govuk-ui-sidebar-layout") ?? "null") as SidebarArrangement,
   );
   expect(kept).toMatchObject({
     pinned: ["choices"],

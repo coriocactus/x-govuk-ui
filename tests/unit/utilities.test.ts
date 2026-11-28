@@ -38,9 +38,9 @@ test("a bezier curve is where CSS's cubic-bezier() is, at every share of its tim
     ],
   ];
   for (const [curve, values] of figures) {
-    shares.forEach((share, index) => {
+    for (const [index, share] of shares.entries()) {
       expect(bezier(curve, share)).toBeCloseTo(values[index] ?? Number.NaN, 6);
-    });
+    }
   }
   // A straight line is its own time, and every curve starts at 0 and ends at 1.
   expect(bezier([0.25, 0.25, 0.75, 0.75], 0.3)).toBeCloseTo(0.3, 8);

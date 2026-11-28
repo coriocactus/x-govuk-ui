@@ -16,7 +16,7 @@ const licences: Record<string, number> = {
   E12000006: 14.2,
   E12000007: 2.5,
   E12000008: 11.7,
-  E12000009: 23.0,
+  E12000009: 23,
 };
 
 export default function ChoroplethMapExample({ missing = false }: Props) {

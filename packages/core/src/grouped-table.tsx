@@ -206,16 +206,16 @@ export function GroupedTable({
       const row = key.split("|")[0]!;
       places.set(key, { rect: element.getBoundingClientRect(), element, row });
       // People in a cell move closer together within it, as well as moving with it.
-      element
+      for (const [at, person] of element
         .querySelectorAll<HTMLElement>(".x-govuk-ui-avatar-group > *")
-        .forEach((person, at) => {
-          places.set(`${key}|${at}`, {
-            rect: person.getBoundingClientRect(),
-            element: person,
-            row,
-            holder: key,
-          });
+        .entries()) {
+        places.set(`${key}|${at}`, {
+          rect: person.getBoundingClientRect(),
+          element: person,
+          row,
+          holder: key,
         });
+      }
     }
     return places;
   };
@@ -329,13 +329,13 @@ export function GroupedTable({
           Math.max(0, parts.length - 1) * between;
         title = Math.max(title, width);
       }
-      row
+      for (const [place, cell] of row
         .querySelectorAll<HTMLElement>(
           ':scope > [data-place="track"] > .x-govuk-ui-grouped-table-content',
         )
-        .forEach((cell, place) => {
-          widths[place] = Math.max(widths[place] ?? 0, cell.offsetWidth);
-        });
+        .entries()) {
+        widths[place] = Math.max(widths[place] ?? 0, cell.offsetWidth);
+      }
     }
     // A column headed by its label is at least as wide as the label.
     for (const text of content.querySelectorAll<HTMLElement>(
@@ -345,7 +345,7 @@ export function GroupedTable({
       widths[place] = Math.max(widths[place] ?? 0, text.offsetWidth);
     }
     widest.current.title = Math.max(widest.current.title, title);
-    layout.tracks.forEach(({ column }, place) => {
+    for (const [place, { column }] of layout.tracks.entries()) {
       const width = widths[place];
       if (width !== undefined) {
         widest.current.columns.set(
@@ -353,7 +353,7 @@ export function GroupedTable({
           Math.max(widest.current.columns.get(column.id) ?? 0, width),
         );
       }
-    });
+    }
     needs.current.set(
       current.current,
       outer +

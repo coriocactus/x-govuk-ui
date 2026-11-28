@@ -78,22 +78,22 @@ function fit(
 ): SidebarArrangement {
   const known = new Map(entries.map((entry) => [entry.id, entry]));
   const allGroups = (kept?.groups ?? []).filter((group) => groups.includes(group));
-  groups.forEach((group, index) => {
+  for (const [index, group] of groups.entries()) {
     if (!allGroups.includes(group)) {
       allGroups.splice(Math.min(index, allGroups.length), 0, group);
     }
-  });
+  }
   const order = Object.fromEntries(
     groups.map((group) => {
       const own = entries.filter((entry) => entry.group === group).map((entry) => entry.id);
       const list = [
         ...new Set((kept?.order?.[group] ?? []).filter((id) => known.get(id)?.group === group)),
       ];
-      own.forEach((id, index) => {
+      for (const [index, id] of own.entries()) {
         if (!list.includes(id)) {
           list.splice(Math.min(index, list.length), 0, id);
         }
-      });
+      }
       return [group, list];
     }),
   );

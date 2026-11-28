@@ -120,9 +120,9 @@ function diffLines(before: string[], after: string[]) {
 /** Keeps the lines near each change and folds the long unchanged runs between them. */
 function fold(lines: Line[], context: number): Piece[] {
   const near = lines.map(() => false);
-  lines.forEach((line, index) => {
+  for (const [index, line] of lines.entries()) {
     if (line.kind === "same") {
-      return;
+      continue;
     }
     for (
       let k = Math.max(0, index - context);
@@ -131,7 +131,7 @@ function fold(lines: Line[], context: number): Piece[] {
     ) {
       near[k] = true;
     }
-  });
+  }
   const pieces: Piece[] = [];
   let run: Line[] = [];
   const flush = () => {
@@ -143,14 +143,14 @@ function fold(lines: Line[], context: number): Piece[] {
     }
     run = [];
   };
-  lines.forEach((line, index) => {
+  for (const [index, line] of lines.entries()) {
     if (near[index]) {
       flush();
       pieces.push({ type: "line", line });
     } else {
       run.push(line);
     }
-  });
+  }
   flush();
   return pieces;
 }

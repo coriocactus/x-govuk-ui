@@ -298,17 +298,17 @@ export function CommandMenu({
   if (bestMatches && query.trim()) {
     // Ties keep the order the commands were written in, wherever they show now.
     const written = new Map([...entries.keys()].map((id, place) => [id, place]));
-    visible
+    const ranked = visible
       .flatMap((id) => {
         const command = entries.get(id)?.command;
         const rank = command ? bestMatches.rank(query, command) : null;
         return rank === null ? [] : [{ id, place: written.get(id) ?? 0, rank }];
       })
       .sort((a, b) => a.rank - b.rank || a.place - b.place)
-      .slice(0, bestMatches.limit)
-      .forEach(({ id }, place) => {
-        best.set(id, place);
-      });
+      .slice(0, bestMatches.limit);
+    for (const [place, { id }] of ranked.entries()) {
+      best.set(id, place);
+    }
   }
 
   const go = (next: string[]) => {

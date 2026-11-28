@@ -308,12 +308,10 @@ function figuresOf(
         : [],
     endLabels: direct && (type === "line" || type === "area"),
     // A reference line's label stands above a plot whose figures run along the line it crosses.
-    uprightReference: references.some(
-      (reference) =>
-        reference.label &&
-        reference.to === undefined &&
-        (typeof reference.at === "number") === figuresAcross,
-    ),
+    uprightReference: references.some((reference) => {
+      const atFigure = typeof reference.at === "number";
+      return reference.label && reference.to === undefined && atFigure === figuresAcross;
+    }),
     // A figure with its range, in its series' own format if it has one.
     withRange: (datum, each) => {
       const own = each.format ?? figure;

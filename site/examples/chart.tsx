@@ -102,7 +102,7 @@ const uptake = [
   ["North West", 151, 74, 7.5],
   ["Yorkshire and the Humber", 128, 73, 5.5],
   ["East Midlands", 109, 66, 4.9],
-  ["West Midlands", 116, 57, 6.0],
+  ["West Midlands", 116, 57, 6],
   ["North East", 54, 36, 2.7],
   ["London", 71, 22, 8.9],
 ].map(([region, anglers, licences, people]) => ({ region, anglers, licences, people }));

@@ -313,11 +313,11 @@ export function $isCursorOnLastLine(selection: RangeSelection) {
     return true;
   }
   let lastBreak = -1;
-  children.forEach((child, index) => {
+  for (const [index, child] of children.entries()) {
     if ($isLineBreakNode(child)) {
       lastBreak = index;
     }
-  });
+  }
   if (lastBreak === -1) {
     return true;
   }
@@ -365,12 +365,12 @@ export function $textBefore(target: LexicalNode, offset: number) {
     }
     if ($isElementNode(node)) {
       const children = node.getChildren();
-      children.forEach((child, index) => {
+      for (const [index, child] of children.entries()) {
         visit(child);
         if (!done && $isElementNode(child) && !child.isInline() && index < children.length - 1) {
           parts.push("\n\n");
         }
-      });
+      }
     } else {
       parts.push(node.getTextContent());
     }
@@ -775,9 +775,9 @@ function $stripFormatting(selection: RangeSelection, texts: LexicalNode[]) {
   const backward = selection.isBackward();
   const start = backward ? selection.focus : selection.anchor;
   const end = backward ? selection.anchor : selection.focus;
-  texts.forEach((node, index) => {
+  for (const [index, node] of texts.entries()) {
     if (!$isTextNode(node) || node.getFormat() === 0) {
-      return;
+      continue;
     }
     const first = index === 0;
     const last = index === texts.length - 1;
@@ -785,12 +785,12 @@ function $stripFormatting(selection: RangeSelection, texts: LexicalNode[]) {
     const to = last && end.type === "text" ? end.offset : node.getTextContentSize();
     if (from === 0 && to === node.getTextContentSize()) {
       node.setFormat(0);
-      return;
+      continue;
     }
     const parts = node.splitText(from, to);
     const target = from === 0 ? parts[0] : parts[1];
     if (!target) {
-      return;
+      continue;
     }
     target.setFormat(0);
     if (first && start.type === "text") {
@@ -799,7 +799,7 @@ function $stripFormatting(selection: RangeSelection, texts: LexicalNode[]) {
     if (last && end.type === "text") {
       end.set(target.getKey(), to - from, "text");
     }
-  });
+  }
 }
 
 function $selectsWordsOnOneLine(selection: RangeSelection) {
@@ -849,14 +849,14 @@ export function $toggleCodeBlock() {
     last.insertAfter(block);
     // The lines become the code's text, with a line break between blocks.
     const lines = elements.map((element) => element.getTextContent());
-    lines.forEach((line, index) => {
+    for (const [index, line] of lines.entries()) {
       if (index > 0) {
         block.append($createLineBreakNode());
       }
       if (line) {
         block.append($createTextNode(line));
       }
-    });
+    }
     for (const element of elements) {
       element.remove();
     }

@@ -81,14 +81,14 @@ function lineTokens(code: string, language: string, open: boolean) {
   const lines: CodeToken[][] = [[]];
   for (const [kind, value] of codeTokens(code, language)) {
     // Comments and template strings can span lines, so tokens are split at each line break.
-    value.split("\n").forEach((part, index) => {
+    for (const [index, part] of value.split("\n").entries()) {
       if (index) {
         lines.push([]);
       }
       if (part) {
         lines.at(-1)!.push([kind, part]);
       }
-    });
+    }
   }
   if (!open && lines.length > 1 && !lines.at(-1)!.length) {
     lines.pop();

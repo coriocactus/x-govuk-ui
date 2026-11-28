@@ -1241,17 +1241,26 @@ function $insertAroundList(selection: RangeSelection, nodes: LexicalNode[]) {
     return;
   }
   const top = [anchor, ...anchor.getParents()].find(
-    (ancestor) => $isListItemNode(ancestor) && ancestor.getParent()?.is(outer),
+    (ancestor): ancestor is ListItemNode =>
+      $isListItemNode(ancestor) && outer.is(ancestor.getParent()),
   );
-  // A blank item is only the place to insert, as after Enter to leave a list. An item with words
-  // stays in the list, and the block goes after it.
-  const after = top && $isBlankNode(top) ? top.getPreviousSibling() : top;
+  // An empty item is only the place to insert, as after Enter to leave a list. An item with words,
+  // or with only Shift Enter's line break, stays in the list, and the block goes after it.
+  const placeOnly = top && $isBlankNode(top) && !$hasLineBreak(top);
+  const after = placeOnly ? top.getPreviousSibling() : top;
   let index = selection.anchor.offset;
   if (top) {
     index = after ? after.getIndexWithinParent() + 1 : 0;
   }
+  const moving = outer.getChildAtIndex(index);
   const [before, rest] = $splitList(outer, index);
-  if (top && $isBlankNode(top)) {
+  // The items after the split are in a copy of the list, which starts where the list starts. They
+  // carry on from the items before instead.
+  const continued = moving?.getParent();
+  if ($isListNode(continued)) {
+    continued.setStart($startAt(outer, outer.getChildrenSize()));
+  }
+  if (placeOnly) {
     top.remove();
   }
   let previous: LexicalNode = before ?? rest;
@@ -1278,6 +1287,12 @@ function $splitList(list: ElementNode, index: number): [ElementNode | null, Elem
     return $splitNode(list, index);
   }
   return $splitList(parent, list.getIndexWithinParent() + 1);
+}
+
+function $hasLineBreak(node: ElementNode): boolean {
+  return node
+    .getChildren()
+    .some((child) => $isLineBreakNode(child) || ($isElementNode(child) && $hasLineBreak(child)));
 }
 
 /** Removes the lists a split left empty, and the quotations they leave empty. */

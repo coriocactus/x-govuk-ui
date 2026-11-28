@@ -48,6 +48,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed Safari's Live Text picking out words inside an image in the Editor, such as after the image was dragged or while it was uploading. The image itself can no longer be selected, as in Lexxy.
 - Fixed text pasted into the Editor from Lexical's data in the Editor's namespace, which any page can put on the clipboard as it is copied from. The Editor drew every property of the text's style, such as a background image that loads an address, or a fixed position that covers the page. Pasted text now keeps only its colours, and only those that Rich text keeps. The value already left the other properties out.
 - Fixed the Editor's Quotation control on part of a list. It put the whole list in the quotation, so the items after the selection, and anything typed in them, were quoted too. It now quotes only the selected items, or the item the caret is in. The items before and after go in lists of their own. A numbered list's items keep their numbers, so the list after the quotation starts where it was, as `<ol start="3">` does.
+- Fixed images added to a list in the Editor. An image added in an item that held only a line break, made with Shift Enter, replaced the item. The item now stays, and the image goes after it. An image added inside a numbered list splits it, and the items after the image counted again from the list's first number. They now carry on from the items before the image, as `<ol start="3">` does.
 
 ## [0.7.0] - 2026-11-13
 

@@ -113,7 +113,8 @@ import {
 import type * as LexicalList from "../../packages/jorjorwel/node_modules/@lexical/list/dist/index.js";
 import type * as LexicalRichText from "../../packages/jorjorwel/node_modules/@lexical/rich-text/dist/index.js";
 import type * as Lexical from "../../packages/jorjorwel/node_modules/lexical/dist/index.js";
-import { $toggleQuote } from "../../packages/jorjorwel/src/editor-commands";
+import { AttachmentNode } from "../../packages/jorjorwel/src/editor-attachments";
+import { $insertAtCursor, $toggleQuote } from "../../packages/jorjorwel/src/editor-commands";
 import { controlIcons } from "../../packages/jorjorwel/src/editor-controls";
 import { matchPosition, punctuationChooses } from "../../packages/jorjorwel/src/editor-prompt";
 
@@ -1302,20 +1303,27 @@ const lexicalPackage = (name: string) =>
 /**
  * An editor with no DOM, to run the Editor's commands on. Each `update` is one of the editor's
  * updates, after which Lexical's transforms run, such as the one that numbers a list's items.
- * `html` writes the document as tags for a test to read, with a list's start.
+ * `html` writes the document as tags for a test to read, with a list's start, and each decorator,
+ * such as an attachment, as a tag of its type.
  */
 async function headlessEditor() {
   const lexical: typeof Lexical = await lexicalPackage("lexical");
   const list: typeof LexicalList = await lexicalPackage("@lexical/list");
   const richText: typeof LexicalRichText = await lexicalPackage("@lexical/rich-text");
   const editor = lexical.createEditor({
-    nodes: [richText.QuoteNode, list.ListNode, list.ListItemNode],
+    nodes: [richText.QuoteNode, list.ListNode, list.ListItemNode, AttachmentNode],
     onError: (error) => {
       throw error;
     },
   });
   const tags: Record<string, string> = { paragraph: "p", quote: "blockquote", listitem: "li" };
   const $html = (node: Lexical.LexicalNode): string => {
+    if (lexical.$isLineBreakNode(node)) {
+      return "<br>";
+    }
+    if (lexical.$isDecoratorNode(node)) {
+      return `<${node.getType()}>`;
+    }
     if (!lexical.$isElementNode(node)) {
       return node.getTextContent();
     }
@@ -1336,6 +1344,7 @@ async function headlessEditor() {
       .getAllTextNodes()
       .find((node) => node.getTextContent() === words)!;
   return {
+    lexical,
     update: (change: () => void) => editor.update(change, { discrete: true }),
     html: () => editor.read(() => $html(lexical.$getRoot())),
     /** Replaces the document with the blocks. */
@@ -1346,8 +1355,9 @@ async function headlessEditor() {
         .append(...blocks),
     $paragraph: (words: string) =>
       lexical.$createParagraphNode().append(lexical.$createTextNode(words)),
-    /** A list with an item of each item's words, or an item that holds a nested list. */
-    $list: (type: LexicalList.ListType, ...items: (string | LexicalList.ListNode)[]) =>
+    $quote: (...blocks: Lexical.LexicalNode[]) => richText.$createQuoteNode().append(...blocks),
+    /** A list with an item of each item's words, or an item that holds the node, such as a list. */
+    $list: (type: LexicalList.ListType, ...items: (string | Lexical.LexicalNode)[]) =>
       list
         .$createListNode(type)
         .append(
@@ -1401,6 +1411,58 @@ test("a quotation made across part of a list takes only the selected items, numb
   update(() => $write($list("number", "First", $list("number", "Nested"), "Second")));
   expect(quote("Second", 0, "Second", 6)).toBe(
     '<ol><li>First</li><li><ol><li>Nested</li></ol></li></ol><blockquote><ol start="2"><li>Second</li></ol></blockquote>',
+  );
+});
+
+test("an image put in a list keeps an item that holds only a line break, and the list's numbers after it", async () => {
+  const { lexical, update, html, $write, $paragraph, $quote, $list, $select } =
+    await headlessEditor();
+  const image = () => new AttachmentNode({ contentType: "image/png", fileName: "square.png" });
+  const atEndOf = (words: string) => {
+    update(() => {
+      $select(words, words.length, words, words.length);
+      $insertAtCursor([image()]);
+    });
+    return html();
+  };
+  // An item left with only Shift Enter's line break was made on purpose, so it stays. An empty item
+  // is only where the image goes, as after Enter to leave the list.
+  const afterLineBreak = (...items: (string | null)[]) => {
+    let softBreak: Lexical.LineBreakNode | null = null;
+    update(() => {
+      softBreak = lexical.$createLineBreakNode();
+      $write($list("number", ...items.map((item) => item ?? softBreak!)));
+    });
+    update(() => {
+      softBreak!.selectNext();
+      $insertAtCursor([image()]);
+    });
+    return html();
+  };
+  expect(afterLineBreak(null)).toBe("<ol><li><br></li></ol><attachment>");
+  expect(afterLineBreak("First", null, "Second")).toBe(
+    '<ol><li>First</li><li><br></li></ol><attachment><ol start="3"><li>Second</li></ol>',
+  );
+  // The items after the image carry on from the items before it, in the list the image split.
+  update(() => $write($list("number", "First", "Second", "Third")));
+  expect(atEndOf("Second")).toBe(
+    '<ol><li>First</li><li>Second</li></ol><attachment><ol start="3"><li>Third</li></ol>',
+  );
+  update(() =>
+    $write(
+      $quote(
+        $list("number", "One"),
+        $paragraph("Between"),
+        $list("number", "Ten", "Eleven").setStart(10),
+      ),
+    ),
+  );
+  expect(atEndOf("Ten")).toBe(
+    '<blockquote><ol><li>One</li></ol><p>Between</p><ol start="10"><li>Ten</li></ol></blockquote><attachment><blockquote><ol start="11"><li>Eleven</li></ol></blockquote>',
+  );
+  update(() => $write($quote($quote($list("number", "One", "Two")))));
+  expect(atEndOf("One")).toBe(
+    '<blockquote><blockquote><ol><li>One</li></ol></blockquote></blockquote><attachment><blockquote><blockquote><ol start="2"><li>Two</li></ol></blockquote></blockquote>',
   );
 });
 

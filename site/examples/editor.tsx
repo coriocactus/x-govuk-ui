@@ -175,6 +175,10 @@ function delay(ms: number, signal: AbortSignal) {
 /** This example edits text locally. A service would send the request to a model. */
 async function suggest({ instruction, text, signal }: EditorAIRequest) {
   await delay(900, signal);
+  // An answer in Markdown goes in as written, with formatting of its own, such as a code block.
+  if (/\bcode\b/iu.test(instruction)) {
+    return { markdown: `\`\`\`\n${text}\n\`\`\`` };
+  }
   let rules: [RegExp, string][] | null = null;
   if (/short|concise|brief|fewer/iu.test(instruction)) {
     rules = shorter;
@@ -183,7 +187,7 @@ async function suggest({ instruction, text, signal }: EditorAIRequest) {
   }
   if (!rules) {
     throw new Error(
-      "This example can only shorten text or use plain English. Try asking it to make the text shorter.",
+      "This example can only shorten text, use plain English or put text in a code block. Try asking it to make the text shorter.",
     );
   }
   let edited = text;

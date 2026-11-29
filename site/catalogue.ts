@@ -557,6 +557,16 @@ const entries = {
         needs: [whenOn("richText")],
       }),
       checklist(
+        "headings",
+        ([1, 2, 3, 4, 5, 6] as const).map((level) => [`h${level}`, `Heading ${level}`] as const),
+        ["h2", "h3", "h4"],
+        {
+          restart: true,
+          note: "The headings the formatting menu offers, Markdown makes and the heading controls act on. A GOV.UK page has its own h1, so h2, h3 and h4 by default. The example starts again.",
+          needs: [whenOn("richText")],
+        },
+      ),
+      checklist(
         "controls",
         editorToolbarGroups.flat().map((kind) => [kind, defaultEditorLabels[kind]] as const),
         [...defaultEditorToolbar, "source"],

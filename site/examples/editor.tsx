@@ -46,6 +46,8 @@ type Props = {
   multiLine?: boolean;
   markdown?: boolean;
   checkLists?: boolean;
+  /** Read once. The headings the formatting menu offers, and the heading controls make. */
+  headings?: ("h1" | "h2" | "h3" | "h4" | "h5" | "h6")[];
   /** Takes images and files, which this example keeps in the page. */
   attachments?: boolean;
   /** Typing @ mentions a member of the team. */
@@ -257,6 +259,7 @@ export default function EditorExample({
   multiLine = true,
   markdown = true,
   checkLists = false,
+  headings,
   attachments = true,
   mentions = true,
   emoji = true,
@@ -289,6 +292,7 @@ export default function EditorExample({
       multiLine={multiLine}
       markdown={markdown}
       checkLists={checkLists}
+      headings={headings}
       attachments={attachments}
       onUpload={upload}
     >

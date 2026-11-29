@@ -4,6 +4,10 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-29
+
+No changes of its own.
+
 ## [0.7.0] - 2026-11-13
 
 No changes of its own.

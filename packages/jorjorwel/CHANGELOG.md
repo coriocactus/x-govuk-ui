@@ -4,6 +4,8 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-29
+
 ### Breaking Changes
 
 - Changed EditorPrompt's default `onlyAt` from `^|[ \n]` to `(?:^|[ \n])\(?`, as in Lexxy, so a trigger typed after an opening bracket opens the menu, as in "(@Bonar Law)". The bracket must still be at the start of a line or after a space. To keep the old rule, set `onlyAt` to `^|[ \n]`.

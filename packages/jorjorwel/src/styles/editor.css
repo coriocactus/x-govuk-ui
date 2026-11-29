@@ -546,8 +546,14 @@
     background: CanvasText;
   }
 }
-.x-govuk-ui-editor-checked {
+.x-govuk-ui-editor-checked:not(.x-govuk-ui-editor-nested) {
   color: var(--x-govuk-ui-muted);
+}
+/* Lexical puts an indented list in an item of its own, which nothing ticks, so it draws no box. Its
+   list is set in under the words of the item above. */
+.x-govuk-ui-editor-nested::before,
+.x-govuk-ui-editor-nested::after {
+  content: none;
 }
 /* A table scrolls across inside its own frame, as Prose's does. While it is edited, every cell's
    edge shows, so an empty one has somewhere to type. */

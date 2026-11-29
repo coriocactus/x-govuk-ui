@@ -2524,6 +2524,42 @@ test("the editor trims the spaces around a link's address, read from the source 
   );
 });
 
+test("the editor draws a box for each item of an indented checklist, and none beside it", async ({
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  await open("editor");
+  await playground.set("checkLists", true);
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  await caretAtEnd(document, "p", 1);
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("[ ] Call back");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Ask for the evidence");
+  await page.keyboard.press("Tab");
+  await expect(written).toHaveValue(
+    /<ul data-checklist=""><li aria-checked="false">Call back<ul data-checklist=""><li aria-checked="false">Ask for the evidence<\/li><\/ul><\/li><\/ul>$/u,
+  );
+  // Lexical holds the indented list in an item of its own, which draws no box. Each item with
+  // words draws one.
+  const boxes = await document
+    .locator(".x-govuk-ui-editor-checklist li")
+    .evaluateAll((items) =>
+      items.map((item) => [
+        item.textContent,
+        getComputedStyle(item, "::before").content !== "none",
+      ]),
+    );
+  expect(boxes).toEqual([
+    ["Call back", true],
+    ["Ask for the evidence", false],
+    ["Ask for the evidence", true],
+  ]);
+});
+
 test("the editor draws a ticked item's tick in the middle of its box", async ({
   page,
   frame,

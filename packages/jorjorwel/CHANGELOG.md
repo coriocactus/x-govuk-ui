@@ -8,6 +8,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 - Changed the tick of a ticked checklist item in the Editor to sit in the middle of its box, drawn as Checkboxes draws its tick. It sat low and to the left of the box's middle.
 - Changed the icon of the Editor's Checklist control to line up with the icons of the other list controls. It sat lower than them.
+- Changed an indented checklist in the Editor to draw one box for each item. Lexical holds an indented list in an item of its own, which drew an empty box beside the first indented item.
 
 ### Added
 

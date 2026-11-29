@@ -7,6 +7,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 ### Visual
 
 - Changed the tick of a ticked checklist item in the Editor to sit in the middle of its box, drawn as Checkboxes draws its tick. It sat low and to the left of the box's middle.
+- Changed the icon of the Editor's Checklist control to line up with the icons of the other list controls. It sat lower than them.
 
 ### Added
 

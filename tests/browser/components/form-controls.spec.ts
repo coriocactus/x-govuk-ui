@@ -1420,6 +1420,32 @@ test("the editor takes images and files: stored as they go in, in a gallery, wit
   await expect(gallery.locator("figure")).toHaveCount(2);
 });
 
+test("the editor's list controls draw their icons on one line", async ({
+  frame,
+  open,
+  page,
+  playground,
+}) => {
+  await open("editor");
+  await playground.set("checkLists", true);
+  await page
+    .getByRole("group", { name: "controls" })
+    .getByRole("checkbox", { name: "Checklist", exact: true })
+    .check();
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  // An icon's middle, in its drawing's units. The checklist's sat 1.5 units below the others'.
+  const middle = (name: string) =>
+    toolbar
+      .getByRole("button", { name, exact: true })
+      .locator("svg path")
+      .evaluate((path) => {
+        const box = (path as SVGPathElement).getBBox();
+        return box.y + box.height / 2;
+      });
+  await expect(toolbar.getByRole("button", { name: "Checklist", exact: true })).toBeVisible();
+  expect(await middle("Checklist")).toBeCloseTo(await middle("Bulleted list"), 1);
+});
+
 test("the editor's toolbar leaves out a control the editor can never use, such as Heading 1", async ({
   page,
   frame,

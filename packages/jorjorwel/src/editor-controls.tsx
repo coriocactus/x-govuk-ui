@@ -370,8 +370,9 @@ export const controlIcons: Record<EditorControlKind, ReactNode> = {
       x<sup>2</sup>
     </>,
   ),
+  // Each tick is centred on its line, and the lines are the bulleted list's, so the icons line up.
   "check-list": path(
-    "M3 5.5 4.5 7 7 4.5M3 11.5 4.5 13 7 10.5M3 17l1.5 1.5L7 16M9.5 5.5h7M9.5 11.5h7M9.5 17h7",
+    "M3 4.75 4.5 6.25 7 3.75M3 9.75 4.5 11.25 7 8.75M3 14.75 4.5 16.25 7 13.75M9.5 5h7.5M9.5 10h7.5M9.5 15h7.5",
   ),
   indent: path("M3 5h14M8 10h9M3 15h14M3 8l2.5 2L3 12"),
   outdent: path("M3 5h14M8 10h9M3 15h14M5.5 8 3 10l2.5 2"),

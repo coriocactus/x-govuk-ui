@@ -182,15 +182,16 @@ const controls: Record<EditorControlKind, ControlSpec> = {
     active: (state) => state.list === "number",
   },
   "check-list": {
-    // Without `checkLists`, nothing handles the command that makes a checklist, so the control does
-    // nothing. In a quotation, the editor makes the list itself, so the control first checks that
-    // the editor's Markdown has CHECK_LIST, which only `checkLists` adds.
+    // Without `checkLists`, the editor can make no checklist, so the control is unavailable. The
+    // editor's Markdown has CHECK_LIST only with `checkLists`. A part given an `enabled` of its own
+    // still makes nothing, as in a quotation the editor would make the list itself.
     run: (context) => {
       if (context.transformers.includes(CHECK_LIST)) {
         update((editor) => $toggleList(editor, "check"))(context);
       }
     },
     active: (state) => state.list === "check",
+    can: (_, { transformers }) => transformers.includes(CHECK_LIST),
   },
   table: {
     run: keepCaret((editor) =>
@@ -259,7 +260,9 @@ export type EditorToolbarProps = ComponentPropsWithRef<"div"> & {
   /**
    * The editor's own controls to show, laid out in `editorToolbarGroups`' order with a keyline
    * between groups and history at the end of the row. By default, `defaultEditorToolbar`, which is
-   * Lexxy's, without the file controls when there is no `onUpload`.
+   * Lexxy's. A control the editor can never use, as it is set up, is left out, here or in the
+   * default. That is Image and File without `onUpload`, a heading that `headings` leaves out, and
+   * Checklist without `checkLists`.
    */
   controls?: readonly EditorControlKind[];
   /** Whether the toolbar sticks to the top of the page as a long document scrolls by. */
@@ -292,12 +295,18 @@ export function EditorToolbar({
   ref,
   ...props
 }: EditorToolbarProps) {
-  const { labels, pickFiles, options } = useEditorContext("EditorToolbar");
-  const files = pickFiles !== null;
+  const { labels, pickFiles, options, transformers } = useEditorContext("EditorToolbar");
+  const setup = useMemo(
+    () => ({
+      files: pickFiles !== null,
+      headings: options.headings,
+      checkLists: transformers.includes(CHECK_LIST),
+    }),
+    [pickFiles, options.headings, transformers],
+  );
   const given = useMemo(
-    () =>
-      children === undefined ? controlItems(chosen, files, options.headings) : childItems(children),
-    [children, chosen, files, options.headings],
+    () => (children === undefined ? controlItems(chosen, setup) : childItems(children)),
+    [children, chosen, setup],
   );
   const toolbar = useRef<HTMLDivElement>(null);
   const toolbarRef = useMergedRef(toolbar, ref);
@@ -418,23 +427,33 @@ function roleOf(cell: HTMLElement): Item["role"] {
     : "control";
 }
 
+/** How the editor is set up, as far as it decides which of its controls it can ever use. */
+type ControlSetup = { files: boolean; headings: readonly string[]; checkLists: boolean };
+
+/**
+ * Whether the editor can ever use a control, as it is set up. Such a control would only ever be
+ * disabled, or do nothing, so the toolbar leaves it out.
+ */
+function available(kind: EditorControlKind, { files, headings, checkLists }: ControlSetup) {
+  if (kind === "image" || kind === "file") {
+    return files;
+  }
+  if (kind.startsWith("heading-")) {
+    return headings.includes(`h${kind.slice(-1)}`);
+  }
+  if (kind === "check-list") {
+    return checkLists;
+  }
+  return true;
+}
+
 /** The editor's own controls as items, in their groups, with keylines between and history last. */
 function controlItems(
   chosen: readonly EditorControlKind[] | undefined,
-  files: boolean,
-  headings: readonly string[],
+  setup: ControlSetup,
 ): Item[] {
   const included = new Set(
-    chosen ??
-      defaultEditorToolbar.filter((kind) => {
-        if (kind === "image" || kind === "file") {
-          return files;
-        }
-        if (kind.startsWith("heading-")) {
-          return headings.includes(`h${kind.slice(-1)}`);
-        }
-        return true;
-      }),
+    (chosen ?? defaultEditorToolbar).filter((kind) => available(kind, setup)),
   );
   const groups = editorToolbarGroups
     .map((group) => group.filter((kind) => included.has(kind)))

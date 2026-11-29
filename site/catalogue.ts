@@ -571,7 +571,7 @@ const entries = {
         editorToolbarGroups.flat().map((kind) => [kind, defaultEditorLabels[kind]] as const),
         [...defaultEditorToolbar, "source"],
         {
-          note: "On EditorToolbar, the editor's own controls, laid out in their groups with history at the end. Lexxy's are its defaults, and the example adds Source.",
+          note: "On EditorToolbar, the editor's own controls, laid out in their groups with history at the end. Lexxy's are its defaults, and the example adds Source. A control the editor can never use is left out, such as Heading 1 without h1 in headings, Checklist without checkLists, and the file controls without attachments.",
         },
       ),
     ],

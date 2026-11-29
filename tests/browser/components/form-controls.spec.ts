@@ -1420,6 +1420,41 @@ test("the editor takes images and files: stored as they go in, in a gallery, wit
   await expect(gallery.locator("figure")).toHaveCount(2);
 });
 
+test("the editor's toolbar leaves out a control the editor can never use, such as Heading 1", async ({
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  await open("editor");
+  const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
+  const written = frame.locator('input[name="notes"]');
+  const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
+  const controls = page.getByRole("group", { name: "controls" });
+  const headings = page.getByRole("group", { name: "headings" });
+  // A heading that headings leaves out, as it leaves out h1 by default, and Checklist without
+  // checkLists, could never act. So they are left out, while Heading 2 is not.
+  for (const name of ["Heading 1", "Heading 2", "Checklist"]) {
+    await controls.getByRole("checkbox", { name, exact: true }).check();
+  }
+  await expect(toolbar.getByRole("button", { name: "Heading 2", exact: true })).toBeEnabled();
+  await expect(toolbar.getByRole("button", { name: "Heading 1", exact: true })).toHaveCount(0);
+  await expect(toolbar.getByRole("button", { name: "Checklist", exact: true })).toHaveCount(0);
+  // Without uploads, the file controls are left out too.
+  await playground.set("attachments", false);
+  await expect(toolbar.getByRole("button", { name: "Bold", exact: true })).toBeVisible();
+  await expect(toolbar.getByRole("button", { name: /image|file/iu })).toHaveCount(0);
+  // Once headings has h1, Heading 1 is there, and makes one.
+  await headings.getByRole("checkbox", { name: "Heading 1", exact: true }).check();
+  const first = toolbar.getByRole("button", { name: "Heading 1", exact: true });
+  await expect(first).toBeEnabled();
+  await caretAtEnd(document, "p", 1);
+  await first.click();
+  await expect(written).toHaveValue(/<h1>In order to process the claim/u);
+  await playground.set("checkLists", true);
+  await expect(toolbar.getByRole("button", { name: "Checklist", exact: true })).toBeEnabled();
+});
+
 test("the editor's tip follows Source behind More as the window narrows, and back, with no resize loop", async ({
   page,
   frame,
@@ -2557,6 +2592,7 @@ test("the editor without checklists reads a checklist from HTML as a list that k
   page,
   frame,
   open,
+  playground,
 }) => {
   await open("editor");
   const document = frame.getByRole("textbox", { name: "Notes for the caseworker" });
@@ -2578,19 +2614,15 @@ test("the editor without checklists reads a checklist from HTML as a list that k
     "<ul><li>[x] Call back</li><li>[ ] Write up</li></ul><p>Then</p><ul><li>[x] Send the letter</li></ul>",
   );
   await expect(document.getByRole("checkbox")).toHaveCount(0);
-  // The Checklist control makes nothing, in a quotation as anywhere else.
-  await page
-    .getByRole("group", { name: "controls" })
-    .getByRole("checkbox", { name: "Checklist", exact: true })
-    .check();
+  // The Checklist control could make nothing, so a part of a toolbar of a service's own is
+  // disabled, in a quotation as anywhere else. The editor's own toolbar leaves it out.
+  await playground.set("ownToolbar", true);
   const quoted = "<blockquote><p>Ring back</p><p>Then write</p></blockquote>";
   await writeSource(frame, quoted);
   await caretAtEnd(document, "blockquote p");
-  await frame
-    .getByRole("toolbar", { name: "Formatting" })
-    .getByRole("button", { name: "Checklist" })
-    .click();
-  await expect(document).toBeFocused();
+  await expect(
+    frame.getByRole("toolbar", { name: "Formatting" }).getByRole("button", { name: "Checklist" }),
+  ).toBeDisabled();
   await expect(written).toHaveValue(quoted);
 });
 

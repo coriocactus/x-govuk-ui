@@ -7,6 +7,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 ### Visual
 
 - Changed Radios and Checkboxes so that a closed follow-up question, from a Radio's or Checkbox's `conditional` or a ChoiceConditional, takes no space. Each one added the space between two answers, 8px or 12px when small. The answer before it sat further from the next answer than the others did, and a follow-up after the last answer left that space beneath the list. An open follow-up question sits where it did.
+- Changed the tick of a ticked checklist item in Prose, and so in Rich text, to sit in the middle of its box, drawn as Checkboxes draws its tick. It sat low and to the left of the box's middle.
 
 ### Added
 

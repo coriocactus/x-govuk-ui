@@ -4,6 +4,10 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 ## [Unreleased]
 
+### Visual
+
+- Changed the tick of a ticked checklist item in the Editor to sit in the middle of its box, drawn as Checkboxes draws its tick. It sat low and to the left of the box's middle.
+
 ### Added
 
 - Added `@lexical/extension` 0.52.0 to the dependencies. Lexical's other packages, such as `@lexical/react`, already depend on that version, so a service installs no new package.

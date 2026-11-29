@@ -2498,6 +2498,72 @@ test("the editor trims the spaces around a link's address, read from the source 
   );
 });
 
+test("the editor draws a ticked item's tick in the middle of its box", async ({
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  await open("editor");
+  await playground.set("checkLists", true);
+  await writeSource(frame, '<ul data-checklist=""><li aria-checked="true">Call back</li></ul>');
+  const item = frame.locator(".x-govuk-ui-editor-content li");
+  await expect(item).toHaveAttribute("aria-checked", "true");
+  // The box is the item's ::before. The middle of the tick's ink, inside the box's border, is the
+  // middle of the box, to within a pixel.
+  const inside = await item.evaluate((element) => {
+    const box = getComputedStyle(element, "::before");
+    const { left, top } = element.getBoundingClientRect();
+    const border = Number.parseFloat(box.borderTopWidth);
+    return {
+      x: left + Number.parseFloat(box.left) + border,
+      y: top + Number.parseFloat(box.top) + border,
+      size: Number.parseFloat(box.width) - border * 2,
+    };
+  });
+  // A pixel in from each side, so no part of the border, which can fall on a half pixel, is caught.
+  const clip = {
+    x: inside.x + 1,
+    y: inside.y + 1,
+    width: inside.size - 2,
+    height: inside.size - 2,
+  };
+  const shot = await page.screenshot({ clip });
+  // The middle of the tick's ink, as the box that holds every pixel darker than half way.
+  const ink = await page.evaluate(async (png) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const { data, width, height } = context.getImageData(0, 0, image.width, image.height);
+    let [left, right, top, bottom] = [width, 0, height, 0];
+    for (let row = 0; row < height; row++) {
+      for (let column = 0; column < width; column++) {
+        if (data[(row * width + column) * 4]! < 128) {
+          left = Math.min(left, column);
+          right = Math.max(right, column + 1);
+          top = Math.min(top, row);
+          bottom = Math.max(bottom, row + 1);
+        }
+      }
+    }
+    return {
+      x: (left + right) / 2 / width,
+      y: (top + bottom) / 2 / height,
+      left,
+      right,
+      top,
+      bottom,
+      width,
+      height,
+    };
+  }, shot.toString("base64"));
+  expect(Math.abs(ink.x - 0.5) * clip.width).toBeLessThan(1);
+  expect(Math.abs(ink.y - 0.5) * clip.height).toBeLessThan(1);
+});
+
 test("the editor reads a ticked checklist item from its source as ticked, in each form it and Lexxy write", async ({
   frame,
   open,

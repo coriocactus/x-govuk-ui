@@ -399,6 +399,11 @@ test("every component's styling contract names its parts, read rightly from the 
   expect(all.radios.parts.find((part) => part.name === "Radios")?.classes.length).toBeGreaterThan(
     0,
   );
+  // The classes inside a component a part hands on to be rendered, as EditorRoot hands Lexical the
+  // frame it renders around the editor's parts.
+  expect(all.editor.parts.find((part) => part.name === "EditorRoot")?.inner).toEqual(
+    expect.arrayContaining(["x-govuk-ui-editor-validity", "x-govuk-ui-editor-link-form"]),
+  );
   // The data attributes, set by the library, by Base UI, or by the library at run time.
   const state = (name: ComponentName, attribute: string) =>
     all[name].states.find((one) => one.attribute === attribute)?.by;

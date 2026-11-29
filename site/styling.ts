@@ -239,6 +239,34 @@ type Source = {
   functions: Map<string, { body: string; exported: boolean; shared: boolean }>;
 };
 
+/** Each file's functions that are not components, by name, with their bodies, by its components. */
+const helpersOf = new WeakMap<Source["functions"], Map<string, string>>();
+
+/**
+ * The components a function's body hands on to be rendered, as values rather than tags, through
+ * the functions of its file it calls. The Editor hands Lexical the frame Lexical renders around the
+ * editor's parts, from a function its root calls, so the frame's classes are the root's.
+ */
+function handedOn(
+  body: string,
+  helpers: Map<string, string> | undefined,
+  seen = new Set<string>(),
+) {
+  const found: Tag[] = [];
+  for (const { groups } of body.matchAll(/(?:\b\w+:\s*|=\{\s*)(?<name>[A-Z]\w*)\s*(?=[,}\n])/gu)) {
+    found.push({ name: groups!.name ?? "", classes: [], root: false, passes: false });
+  }
+  for (const { groups } of body.matchAll(/\b(?<name>[a-z]\w*)\(/gu)) {
+    const name = groups!.name ?? "";
+    const helper = helpers?.get(name);
+    if (helper && !seen.has(name)) {
+      seen.add(name);
+      found.push(...handedOn(helper, helpers, seen));
+    }
+  }
+  return found;
+}
+
 /** Each library source file's components, exported or not, by name, with their bodies. */
 async function readSources(): Promise<Source[]> {
   const files = [...new Bun.Glob("packages/*/src/*.tsx").scanSync(".")].sort();
@@ -282,6 +310,15 @@ async function readSources(): Promise<Source[]> {
           shared: Boolean(match.groups!.exported) && !published.has(`${file}:${name}`),
         });
       }
+      const helpers = new Map<string, string>();
+      for (const match of code.matchAll(
+        /^(?:export )?function (?<name>[a-z]\w*)\s*(?:<[^(]*>)?\(/gmu,
+      )) {
+        const params = (match.index ?? 0) + match[0].length - 1;
+        const open = code.indexOf("{", close(code, params));
+        helpers.set(match.groups!.name ?? "", code.slice(open, close(code, open) + 1));
+      }
+      helpersOf.set(functions, helpers);
       return { file, code, functions };
     }),
   );
@@ -292,8 +329,9 @@ async function readSources(): Promise<Source[]> {
  * renders. The function it hands its props or `className` to is its root, as `ChoiceGroup` is
  * `Radios`'s, and the `Fieldset` in turn is `ChoiceGroup`'s, in another file. A root part also
  * given classes of its own joins them to its root's, as a Chart's `Figure` does. A function the
- * library does not export, of its own file or shared from another, is inside it. Another part's
- * own elements are that part's to describe. `visited` gathers the functions of every file it reads.
+ * library does not export, of its own file or shared from another, is inside it, and so is one the
+ * part hands on as a value, as `handedOn` finds. Another part's own elements are that part's to
+ * describe. `visited` gathers the functions of every file it reads.
  */
 function resolve(
   functions: Source["functions"],
@@ -308,7 +346,7 @@ function resolve(
   }
   seen.add(name);
   visited.add(functions);
-  const found = tags(own.body);
+  const found = [...tags(own.body), ...handedOn(own.body, helpersOf.get(functions))];
   const root = found.find((tag) => tag.root && tag.classes.length);
   let classes = root?.classes ?? [];
   const inner = found.flatMap((tag) => (tag === root ? [] : tag.classes));

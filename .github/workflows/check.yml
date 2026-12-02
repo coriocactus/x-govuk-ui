@@ -1,3 +1,4 @@
+# Runs the static checks and the browser tests on each change.
 name: Check
 
 # Pushes to main and pull requests, each checked once, and runs by hand from the Actions tab. The
@@ -55,6 +56,7 @@ jobs:
             playwright.config.ts
             mise.toml
             mise.lock
+            Dockerfile
             THIRD_PARTY_NOTICES.txt
             .github/workflows/check.yml
         run: |

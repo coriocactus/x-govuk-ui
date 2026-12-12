@@ -4,6 +4,10 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed the Editor undoing a selection that users made as one of its menus or popovers, such as Colour, finished closing. The selection went back to where the choice had left it, so the next key typed or control chosen acted there instead. The new selection now stays.
+
 ## [0.8.0] - 2026-11-29
 
 ### Breaking Changes

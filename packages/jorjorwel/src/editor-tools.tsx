@@ -278,33 +278,34 @@ export function EditorTools({
  * control instead, as Lexxy's do. `fromDocument` says that the user came from the document
  * instead, such as by Mod K or a press on the control, which both leave the caret there. Escape
  * then gives focus back to the document too. The editor restores its own selection, because the
- * browser would put the caret at the document's start. Base UI asks once the popup has finished
- * closing. By then focus is on the page's body, unless the user has moved it elsewhere, such as to
- * another control, where it stays.
+ * browser would put the caret at the document's start.
  *
  * Base UI asks only once the popup has faded out, and the keys typed meanwhile would be lost. A
  * choice therefore gives focus back to the document at once, and so does Escape, by `escapeFor`.
- * Focus is given back again here, which changes nothing. The popup's owner sets `done` and
- * `fromDocument` afresh as the popup opens, because the popup can open again while it fades out,
- * before Base UI asks. @internal
+ * When Base UI asks, focus goes back only from the page's body. Focus anywhere else stays. In the
+ * document, users may have just moved the caret, and the editor reads a new selection a moment
+ * after the browser makes it. Restoring the editor's selection then would put the old one back.
+ * Outside the document, users have moved focus elsewhere, such as to another control.
+ *
+ * The popup's owner sets `done` and `fromDocument` afresh as the popup opens, because the popup can
+ * open again while it fades out, before Base UI asks. @internal
  */
 export function finalFocusFor(
   editor: LexicalEditor,
   done: { current: boolean },
   fromDocument?: { current: boolean },
 ) {
-  const free = () => {
-    const root = editor.getRootElement();
-    const active = root?.ownerDocument.activeElement;
-    return !active || active === root?.ownerDocument.body || Boolean(root?.contains(active));
+  const lost = () => {
+    const page = editor.getRootElement()?.ownerDocument;
+    return !page?.activeElement || page.activeElement === page.body;
   };
   return (closeType: string) => {
     if (closeType === "keyboard" && !done.current && !fromDocument?.current) {
       return true;
     }
-    if (free()) {
+    if (lost()) {
       requestAnimationFrame(() => {
-        if (free()) {
+        if (lost()) {
           focusDocument(editor);
         }
       });

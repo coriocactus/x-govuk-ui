@@ -82,6 +82,44 @@ async function selectText(document: Locator, selector: string, from: number, to:
   await settled(document);
 }
 
+/**
+ * Clicks a choice that closes a popup. In the first frame after the popup has gone, it then selects
+ * a run of text inside an element of the document. The editor reads a new selection a moment after
+ * the browser makes it. Anything else that runs in that frame therefore finds the old selection.
+ */
+async function chooseThenSelect(
+  document: Locator,
+  popup: Locator,
+  choice: Locator,
+  selector: string,
+  from: number,
+  to: number,
+) {
+  const popupElement = await popup.elementHandle();
+  await Promise.all([
+    document.evaluate(
+      (element, [popupElement, selector, from, to]) =>
+        new Promise<void>((done) => {
+          // Each check runs first in its frame, because it was asked for a frame ahead.
+          const check = () =>
+            requestAnimationFrame(() => {
+              if ((popupElement as Element).isConnected) {
+                check();
+                return;
+              }
+              const host = element.querySelector(selector as string)!;
+              const text = window.document.createTreeWalker(host, NodeFilter.SHOW_TEXT).nextNode()!;
+              window.getSelection()!.setBaseAndExtent(text, from as number, text, to as number);
+              requestAnimationFrame(() => setTimeout(done, 0));
+            });
+          check();
+        }),
+      [popupElement, selector, from, to] as const,
+    ),
+    choice.click(),
+  ]);
+}
+
 /** Selects the whole text of an element of the document, across its formatting. */
 async function selectWhole(document: Locator, selector: string, nth = 0) {
   await document.evaluate(
@@ -1187,7 +1225,7 @@ test("the editor gives focus back to the document for Escape in a popup that a p
   await expect(written).toHaveValue(/<th><p>Names<\/p><\/th>/u);
 });
 
-test("the editor takes the keys typed straight after a choice in a popup, as the popup closes", async ({
+test("the editor takes the keys typed and the text selected straight after a choice in a popup, as the popup closes", async ({
   page,
   frame,
   open,
@@ -1233,6 +1271,23 @@ test("the editor takes the keys typed straight after a choice in a popup, as the
   await page.getByRole("menuitem", { name: "Add row after" }).click();
   await page.keyboard.type("s");
   await expect(written).toHaveValue(/<th><p>Names<\/p><\/th>/u);
+  // Text selected just as the popup goes stays selected.
+  await selectText(document, "strong", 0, 9);
+  await toolbar.getByRole("button", { name: "Colour" }).click();
+  const colours = page.getByRole("dialog", { name: "Colour" });
+  await chooseThenSelect(
+    document,
+    colours,
+    colours
+      .getByRole("group", { name: "Text colour" })
+      .getByRole("button", { name: "Red", exact: true }),
+    "li",
+    0,
+    3,
+  );
+  await page.keyboard.type("The");
+  await expect(written).toHaveValue(/<li>The <a/u);
+  await expect(written).toHaveValue(/<mark style="color: #ca3535"><strong>confirmed<\/strong>/u);
 });
 
 test("the editor gives the caret back where it was after the formatting menu or a colour", async ({

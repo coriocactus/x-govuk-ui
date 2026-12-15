@@ -525,9 +525,16 @@ export function CalloutContent({
           // before the notice finds the next one, and Base UI then places the card at the page's
           // corner, which it marks as the anchor being hidden. A notice whose anchor has scrolled
           // out of sight waits too.
-          style={({ anchorHidden }) =>
-            !asked && (!target || anchorHidden) ? { visibility: "hidden" } : undefined
-          }
+          //
+          // A card that points at a target on another floating surface, such as a control in a
+          // popover, sits above the surface. A surface opened after the card would otherwise cover
+          // the card's arrow.
+          style={({ anchorHidden }) => ({
+            visibility: !asked && (!target || anchorHidden) ? "hidden" : undefined,
+            zIndex: target?.closest(".x-govuk-ui-floating")
+              ? "calc(var(--x-govuk-ui-layer-overlay) + 1)"
+              : undefined,
+          })}
           side={chosen}
           align={positionerAlign(align)}
           sideOffset={GAP}

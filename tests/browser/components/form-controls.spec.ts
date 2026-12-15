@@ -1585,11 +1585,17 @@ test("the editor's tip follows Source behind More and into its popup, with no re
   }
   await expect(toolbar.getByRole("button", { name: "Source", exact: true })).toHaveCount(0);
   await expect.poll(() => near("More formatting")).toBe(true);
-  // More's popup shows Source, and the tip points at it there. Once the popup has gone, the tip
-  // points at More again, on the side it had.
+  // More's popup shows Source, and the tip points at it there, over the popup, which would
+  // otherwise cover its arrow. Once the popup has gone, the tip points at More again, on the side it
+  // had.
   const side = await tip.getAttribute("data-side");
   await toolbar.getByRole("button", { name: "More formatting", exact: true }).click();
   await expect.poll(() => near("Source")).toBe(true);
+  const shown = await tip.locator(".x-govuk-ui-floating-arrow").evaluate((arrow) => {
+    const box = arrow.getBoundingClientRect();
+    return arrow.contains(document.elementFromPoint(box.x + box.width / 2, box.y + 3));
+  });
+  expect(shown).toBe(true);
   await page.keyboard.press("Escape");
   await expect.poll(() => near("More formatting")).toBe(true);
   expect(await tip.getAttribute("data-side")).toBe(side);

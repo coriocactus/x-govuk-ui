@@ -4,6 +4,10 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 ## [Unreleased]
 
+### Changed
+
+- Changed Callout to look up a selector `anchor` again each time the page changes while it is open. The callout points at the first element that the selector names now. Before, it looked the selector up again only once the element it pointed at left the page. A selector can now follow a control into a popup and back, such as Source as it moves into the popup of the Editor's More.
+
 ## [0.8.0] - 2026-11-29
 
 ### Visual

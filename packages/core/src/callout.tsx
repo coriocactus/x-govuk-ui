@@ -36,7 +36,7 @@ export type CalloutVariant = "brand" | "plain";
 type Side = Exclude<CalloutSide, "auto">;
 
 /**
- * Finds the element a callout points at. A selector is looked up when the callout opens.
+ * Finds the element a callout points at, as the page is now.
  * @internal
  */
 export function resolveAnchor(anchor: CalloutAnchor | undefined): Element | null {
@@ -278,8 +278,10 @@ export type CalloutProps = {
   /** Its parts, which are a `CalloutContent`, and a `CalloutTrigger` for help users ask for. */
   children: ReactNode;
   /**
-   * What it points at, which is an element, a ref to an element, or a CSS selector. Leave it out
-   * when it has a CalloutTrigger, and the callout points at the trigger.
+   * What it points at, which is an element, a ref to an element, or a CSS selector. While the
+   * callout is open, a selector is looked up again as the page changes, so the callout points at
+   * the first element it names. Leave it out when it has a CalloutTrigger, and the callout points
+   * at the trigger.
    */
   anchor?: CalloutAnchor;
   open?: boolean;
@@ -416,10 +418,10 @@ export function CalloutContent({
   useLayoutEffect(() => {
     setTarget(asked ? trigger.current : resolveAnchor(anchor));
   }, [anchor, asked, open]);
-  // While the callout is open, an anchor that leaves the page is looked up again as the page
-  // changes. A toolbar's control, for example, goes behind More when the window narrows, and comes
-  // back when it widens. While there is nothing to point at, the card waits out of sight, not at
-  // the page's corner.
+  // While the callout is open, its anchor is looked up again as the page changes, so a selector
+  // points at what it names now. A toolbar's control, for example, goes behind More when the window
+  // narrows, shows in More's popup while it is open, and comes back when the window widens. While
+  // there is nothing to point at, the card waits out of sight, not at the page's corner.
   //
   // The page can change while the browser is laying it out, such as while the window is resized. A
   // card that moved to its new anchor then would have the anchor measured too late for that frame,
@@ -432,13 +434,13 @@ export function CalloutContent({
     }
     let timer = 0;
     const observer = new MutationObserver(() => {
-      if (targetRef.current?.isConnected) {
-        return;
-      }
       clearTimeout(timer);
       timer = window.setTimeout(() => {
         const found = resolveAnchor(anchor);
-        flushSync(() => setTarget(found?.isConnected ? found : null));
+        const next = found?.isConnected ? found : null;
+        if (next !== targetRef.current) {
+          flushSync(() => setTarget(next));
+        }
       });
     });
     observer.observe(document.body, { childList: true, subtree: true });

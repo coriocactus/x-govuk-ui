@@ -217,23 +217,32 @@ const sourceOrMore = [
   ':root:not(:has([aria-label="More formatting"] [aria-label="Source"])) .x-govuk-ui-editor-toolbar [aria-label="More formatting"]',
 ].join(", ");
 
+/** The key under which this browser remembers that someone has seen the tip. */
+const tipSeen = "x-govuk-ui-example-editor-tip";
+
 /**
  * A tip of the example's own, pointing at Source until the source is first shown or the tip is
- * closed, reading the editor through useEditor.
+ * closed, reading the editor through useEditor. Local storage remembers either, so the tip does
+ * not come back.
  */
 function SourceTip() {
   const { source } = useEditor();
-  const [done, setDone] = useState(false);
-  if (source && !done) {
-    setDone(true);
+  // Whether the tip has been seen is unknown until the example has rendered, because the server
+  // has no storage. The tip also waits for the toolbar, which measures its controls before it lays
+  // them out. The tip then comes at Source, or at More where Source waits behind it, as on a phone.
+  const [seen, setSeen] = useState<boolean | null>(null);
+  useEffect(() => setSeen(localStorage.getItem(tipSeen) !== null), []);
+  useEffect(() => {
+    if (seen) {
+      localStorage.setItem(tipSeen, "true");
+    }
+  }, [seen]);
+  if (source && seen === false) {
+    setSeen(true);
   }
-  // The toolbar measures its controls before it lays them out, so the tip comes after, at Source,
-  // or at More where Source waits behind it, as on a phone.
-  const [laidOut, setLaidOut] = useState(false);
-  useEffect(() => setLaidOut(true), []);
   return (
-    laidOut && (
-      <Callout anchor={sourceOrMore} open={!done} onOpenChange={(open) => setDone(!open)}>
+    seen !== null && (
+      <Callout anchor={sourceOrMore} open={!seen} onOpenChange={(open) => setSeen(!open)}>
         <CalloutContent title="See what it submits">
           Source shows what the field sends, and you can change it there.
         </CalloutContent>

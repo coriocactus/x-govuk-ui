@@ -1536,7 +1536,7 @@ test("the editor's toolbar leaves out a control the editor can never use, such a
   await expect(toolbar.getByRole("button", { name: "Checklist", exact: true })).toBeEnabled();
 });
 
-test("the editor's tip follows Source behind More and into its popup, and back, with no resize loop", async ({
+test("the editor's tip follows Source behind More and into its popup, with no resize loop, and stays closed", async ({
   page,
   frame,
   open,
@@ -1604,6 +1604,12 @@ test("the editor's tip follows Source behind More and into its popup, and back, 
     await playground.set("ownToolbar", own);
     await expect.poll(() => near("Source")).toBe(true);
   }
+  // Closed, the tip stays away when the example starts again, as it does when someone comes back.
+  await tip.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Reset preview" }).click();
+  // biome-ignore lint/suspicious/noPlaywrightWaitForTimeout: Only time shows that it stays closed.
+  await page.waitForTimeout(400);
+  await expect(tip).toHaveCount(0);
   expect(
     await page.evaluate(() => (window as unknown as { seenErrors: string[] }).seenErrors),
   ).toEqual([]);

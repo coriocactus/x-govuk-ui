@@ -593,7 +593,7 @@ const entries = {
         needs: [whenOn("richText")],
       }),
       toggle("tip", true, {
-        note: "A Callout, reading the editor through useEditor, points at Source until the source is shown or the tip is closed.",
+        note: "A Callout, reading the editor through useEditor, points at Source until the source is shown or the tip is closed. This browser remembers either, so the tip does not come back.",
         needs: [
           whenOn("richText"),
           {

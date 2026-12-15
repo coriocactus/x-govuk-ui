@@ -206,6 +206,18 @@ async function suggest({ instruction, text, signal }: EditorAIRequest) {
 }
 
 /**
+ * What the tip points at. That is Source, in the toolbar's row or in More's popup while the popup
+ * shows. Otherwise it is More, where Source waits behind it. More comes first in the page, so it
+ * must not match while the popup shows. It matches again only once the popup has left the page.
+ * Matched any sooner, the tip would keep clear of the closing popup's controls, and move to the
+ * other side of More.
+ */
+const sourceOrMore = [
+  ':is(.x-govuk-ui-editor-toolbar, [aria-label="More formatting"]) [aria-label="Source"]',
+  ':root:not(:has([aria-label="More formatting"] [aria-label="Source"])) .x-govuk-ui-editor-toolbar [aria-label="More formatting"]',
+].join(", ");
+
+/**
  * A tip of the example's own, pointing at Source until the source is first shown or the tip is
  * closed, reading the editor through useEditor.
  */
@@ -221,11 +233,7 @@ function SourceTip() {
   useEffect(() => setLaidOut(true), []);
   return (
     laidOut && (
-      <Callout
-        anchor='.x-govuk-ui-editor-toolbar :is([aria-label="Source"], [aria-label="More formatting"])'
-        open={!done}
-        onOpenChange={(open) => setDone(!open)}
-      >
+      <Callout anchor={sourceOrMore} open={!done} onOpenChange={(open) => setDone(!open)}>
         <CalloutContent title="See what it submits">
           Source shows what the field sends, and you can change it there.
         </CalloutContent>

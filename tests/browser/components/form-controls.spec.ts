@@ -1536,7 +1536,7 @@ test("the editor's toolbar leaves out a control the editor can never use, such a
   await expect(toolbar.getByRole("button", { name: "Checklist", exact: true })).toBeEnabled();
 });
 
-test("the editor's tip follows Source behind More as the window narrows, and back, with no resize loop", async ({
+test("the editor's tip follows Source behind More and into its popup, and back, with no resize loop", async ({
   page,
   frame,
   open,
@@ -1564,9 +1564,10 @@ test("the editor's tip follows Source behind More as the window narrows, and bac
   await open("editor");
   const tip = page.locator(".x-govuk-ui-callout", { hasText: "See what it submits" });
   const toolbar = frame.getByRole("toolbar", { name: "Formatting" });
-  // The tip's arrow points at a control, and the gap between them is the callout's own.
+  // The tip's arrow points at a control, in the toolbar or in More's popup, and the gap between
+  // them is the callout's own.
   const near = async (name: string) => {
-    const control = (await toolbar.getByRole("button", { name, exact: true }).boundingBox())!;
+    const control = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
     const card = (await tip.boundingBox())!;
     const across = Math.abs(card.x + card.width / 2 - (control.x + control.width / 2));
     const between = Math.min(
@@ -1584,6 +1585,14 @@ test("the editor's tip follows Source behind More as the window narrows, and bac
   }
   await expect(toolbar.getByRole("button", { name: "Source", exact: true })).toHaveCount(0);
   await expect.poll(() => near("More formatting")).toBe(true);
+  // More's popup shows Source, and the tip points at it there. Once the popup has gone, the tip
+  // points at More again, on the side it had.
+  const side = await tip.getAttribute("data-side");
+  await toolbar.getByRole("button", { name: "More formatting", exact: true }).click();
+  await expect.poll(() => near("Source")).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect.poll(() => near("More formatting")).toBe(true);
+  expect(await tip.getAttribute("data-side")).toBe(side);
   for (let step = 520; step <= width; step += 40) {
     await page.setViewportSize({ width: step, height });
   }

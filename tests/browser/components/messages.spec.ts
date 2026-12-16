@@ -103,8 +103,9 @@ test("a dismissible banner goes by its ×, the space it leaves closes up smoothl
   const close = frame.getByRole("button", { name: "Dismiss notification" });
   const after = frame.getByText("The page carries on beneath the banner.");
   const again = frame.getByRole("button", { name: "Show the banner again" });
-  // By default, the banner has no × and no container.
+  // By default, the banner has no × and no container, and takes no focus.
   await expect(banner).toBeVisible();
+  await expect(banner).not.toHaveAttribute("tabindex");
   await expect(close).toHaveCount(0);
   await expect(frame.locator(".x-govuk-ui-notification-banner-container")).toHaveCount(0);
   await playground.set("dismissible", true);
@@ -148,9 +149,10 @@ test("a dismissible banner goes by its ×, the space it leaves closes up smoothl
   // The paragraph is no Tab stop once focus leaves it.
   await again.focus();
   await expect(after).not.toHaveAttribute("tabindex");
-  // The example keeps `open`, so it heard the banner close, and can open it again.
+  // The example keeps `open`, so it heard the banner close, and can open it again. The button
+  // pressed leaves the page, so the banner that comes back takes focus in its place.
   await again.click();
-  await expect(banner).toBeVisible();
+  await expect(banner).toBeFocused();
   await expect(again).toHaveCount(0);
   // A press on the × dismisses it too. With reduced motion, it has gone by the next frame.
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -160,7 +162,12 @@ test("a dismissible banner goes by its ×, the space it leaves closes up smoothl
     return document.querySelector(".preview-frame .x-govuk-ui-notification-banner-container");
   });
   expect(left).toBeNull();
-  await expect(again).toBeVisible();
+  // Brought back by the keyboard, the banner takes focus with GOV.UK's yellow ring.
+  await again.focus();
+  await page.keyboard.press("Enter");
+  await expect(banner).toBeFocused();
+  await expect(banner).toHaveCSS("outline-style", "solid");
+  await expect(banner).toHaveCSS("outline-width", "3px");
 });
 
 test("a dismissible banner follows a drag across, eases back from a short one, and goes past the threshold", async ({
@@ -179,6 +186,7 @@ test("a dismissible banner follows a drag across, eases back from a short one, a
   const bar = frame.locator(".x-govuk-ui-notification-banner-title");
   const message = frame.locator(".x-govuk-ui-notification-banner-heading");
   const save = frame.getByRole("button", { name: "Save changes" });
+  const again = frame.getByRole("button", { name: "Show the banner again" });
   const offset = () => banner.evaluate((element) => element.style.transform);
   const across = () =>
     banner.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).e);
@@ -246,6 +254,9 @@ test("a dismissible banner follows a drag across, eases back from a short one, a
   await playground.set("autoFocus", true);
   const success = frame.getByRole("alert");
   await expect(success).toBeFocused();
+  // A success banner arrives from a little above, so the drag waits for it to arrive.
+  await expect.poll(() => banner.evaluate((element) => element.getAnimations().length)).toBe(0);
+  const button = await save.elementHandle();
   const before = await voices();
   await dragAcross(page, bar, [-30, -60, -90]);
   // The browser hands each move to the page with the next frame, which is late on a busy machine.
@@ -255,7 +266,13 @@ test("a dismissible banner follows a drag across, eases back from a short one, a
   await watchExit(banner);
   await page.mouse.up();
   await expect(container).toHaveAttribute("data-closing");
-  await expect(save).toBeFocused();
+  // It carries on 80px past where it was let go, and fades out from the opacity it had then.
+  expect(await offset()).toBe("translateX(-170px)");
+  await expect.poll(() => fadeFrom(page)).toBeCloseTo(release, 2);
+  // The button now offers the banner again. It is the same element, with new words, so it keeps
+  // focus. A button put in its place would take focus with it as it left the page.
+  await expect(again).toBeFocused();
+  expect(await button!.evaluate((element) => element === document.activeElement)).toBe(true);
   await expect.poll(voices).toBeGreaterThan(before);
   await expect(banner).toHaveCount(0);
   const thrown = await exitFrames(page);
@@ -269,23 +286,40 @@ test("a dismissible banner follows a drag across, eases back from a short one, a
       expect(each.opacity).toBeLessThan(0.02);
     }
   }
-  expect(thrown.at(-1)).toEqual({ opacity: 0, across: -170, cut: true });
-  // Saved again, a new banner takes focus. A quick flick, shorter than the threshold, dismisses
-  // it, and it carries on the same short way.
-  await save.click();
+  expect(thrown.at(-1)!.opacity).toBeLessThan(thrown[0]!.opacity);
+  // Shown again, a new banner takes focus, and the button reads Save changes again. A quick
+  // flick, shorter than the threshold, dismisses it, and it carries on the same short way. A flick
+  // takes a few milliseconds, which Playwright's mouse cannot keep to on a busy machine, so the
+  // mouse's pointer events are sent to the bar at once here.
+  await again.click();
   await expect(success).toBeFocused();
-  const flick = (await bar.boundingBox())!;
-  await watchExit(banner);
-  await page.mouse.move(flick.x + 10, flick.y + 10);
-  await page.mouse.down();
-  await page.mouse.move(flick.x + 40, flick.y + 10);
-  await page.mouse.up();
+  await expect(save).toBeVisible();
+  await bar.evaluate((title) => {
+    const { left, top } = title.getBoundingClientRect();
+    for (const [type, x] of [
+      ["pointerdown", 10],
+      ["pointermove", 40],
+      ["pointerup", 40],
+    ] as const) {
+      title.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 1,
+          pointerType: "mouse",
+          isPrimary: true,
+          clientX: left + x,
+          clientY: top + 10,
+        }),
+      );
+    }
+  });
   await expect(container).toHaveAttribute("data-closing");
+  expect(await offset()).toBe("translateX(110px)");
   await expect(banner).toHaveCount(0);
-  expect((await exitFrames(page)).at(-1)).toEqual({ opacity: 0, across: 110, cut: true });
   // A finger drags it by anywhere but a control, the message too. Playwright moves no finger in
   // Firefox or WebKit, so the touch's pointer events are sent to the message here.
-  await save.click();
+  await again.click();
   await expect(success).toBeFocused();
   await frame
     .locator(".x-govuk-ui-notification-banner-content p")

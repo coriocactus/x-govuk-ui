@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Button, NotificationBanner, NotificationBannerHeading, Stack } from "x-govuk-ui";
 
 /** What each type of banner says. */
@@ -34,9 +35,14 @@ export default function NotificationBannerExample({
     setOpen(true);
     setSaves((count) => count + 1);
   };
+  // Under Important, the button that brings the banner back leaves the page, so focus moves to
+  // the banner that comes back in its place. Only then can the banner take focus.
+  const returned = useRef<HTMLDivElement>(null);
   const banner = (
     <NotificationBanner
       key={saves}
+      ref={returned}
+      tabIndex={saves > 0 ? -1 : undefined}
       type={type}
       autoFocus={autoFocus}
       dismissible={dismissible}
@@ -47,10 +53,12 @@ export default function NotificationBannerExample({
     </NotificationBanner>
   );
   if (type === "success") {
+    // Once users dismiss the banner, the same button offers it again. It is one element, so it
+    // keeps the focus that the banner gave it as it went.
     return (
       <Stack>
         {banner}
-        <Button onClick={show}>Save changes</Button>
+        <Button onClick={show}>{open ? "Save changes" : "Show the banner again"}</Button>
       </Stack>
     );
   }
@@ -62,7 +70,14 @@ export default function NotificationBannerExample({
       {banner}
       <p>The page carries on beneath the banner.</p>
       {!open && (
-        <Button variant="outline" size="small" onClick={show}>
+        <Button
+          variant="outline"
+          size="small"
+          onClick={() => {
+            flushSync(show);
+            returned.current?.focus();
+          }}
+        >
           Show the banner again
         </Button>
       )}

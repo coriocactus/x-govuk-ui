@@ -3,8 +3,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   EmptyState,
   EmptyStateTitle,
+  LabelsProvider,
   Link,
   NotificationBanner,
+  NotificationBannerClose,
   NotificationBannerContent,
   NotificationBannerHeader,
   NotificationBannerRoot,
@@ -206,6 +208,92 @@ test("status components carry their roles and are quiet where they should be", (
       </EmptyState>,
     ),
   ).toContain('<h3 class="x-govuk-ui-empty-state-title">No results</h3>');
+});
+
+test("a notification banner is GOV.UK's alone until a service makes it dismissible", () => {
+  const plain = (markup: string) => markup.replace(/_R_[^"]*_/gu, "title");
+  // By default, a banner has no container and no ×, and its markup is as it always was.
+  expect(
+    plain(renderToStaticMarkup(<NotificationBanner>Seven days left</NotificationBanner>)),
+  ).toBe(
+    '<div class="x-govuk-ui-notification-banner" data-type="important" role="region" aria-labelledby="title"><div class="x-govuk-ui-notification-banner-header"><h2 id="title" class="x-govuk-ui-notification-banner-title">Important</h2></div><div class="x-govuk-ui-notification-banner-content">Seven days left</div></div>',
+  );
+  expect(
+    plain(renderToStaticMarkup(<NotificationBanner type="success">Sent</NotificationBanner>)),
+  ).toBe(
+    '<div class="x-govuk-ui-notification-banner" data-type="success" role="alert" aria-labelledby="title" tabindex="-1" data-sound-enter="success"><div class="x-govuk-ui-notification-banner-header"><h2 id="title" class="x-govuk-ui-notification-banner-title">Success</h2></div><div class="x-govuk-ui-notification-banner-content">Sent</div></div>',
+  );
+  // Dismissible, it sits in a container, and its bar ends in a × that plays the close sound.
+  const success = renderToStaticMarkup(
+    <NotificationBanner type="success" dismissible className="mine" data-mine="">
+      Sent
+    </NotificationBanner>,
+  );
+  expect(success).toStartWith(
+    '<div class="x-govuk-ui-notification-banner-container" data-sound-enter="success"><div data-mine="" class="x-govuk-ui-notification-banner mine" data-type="success" role="alert"',
+  );
+  // The container is what arrives on the page, so it takes the success sound from the banner.
+  expect(success.match(/data-sound-enter/gu)).toHaveLength(1);
+  expect(success).toMatch(
+    /<\/h2><button aria-label="Dismiss notification" data-sound="close" type="button" class="[^"]* x-govuk-ui-notification-banner-close"/u,
+  );
+  // A banner closed from the start renders nothing, controlled or not.
+  expect(renderToStaticMarkup(<NotificationBanner open={false}>Sent</NotificationBanner>)).toBe("");
+  expect(
+    renderToStaticMarkup(
+      <NotificationBanner dismissible defaultOpen={false}>
+        Sent
+      </NotificationBanner>,
+    ),
+  ).toBe("");
+  // The × takes its name from the banner's labels, then a LabelsProvider, then the default.
+  const named = (labels?: { dismiss: string }) =>
+    renderToStaticMarkup(
+      <LabelsProvider labels={{ notificationBanner: { dismiss: "Cau'r hysbysiad" } }}>
+        <NotificationBanner dismissible labels={labels}>
+          Sent
+        </NotificationBanner>
+      </LabelsProvider>,
+    );
+  expect(named()).toContain('aria-label="Cau&#x27;r hysbysiad"');
+  expect(named({ dismiss: "Hide this message" })).toContain('aria-label="Hide this message"');
+  // A dismissible banner is its parts too.
+  expect(
+    plain(
+      renderToStaticMarkup(
+        <NotificationBanner dismissible title="Deadline">
+          Seven days left
+        </NotificationBanner>,
+      ),
+    ),
+  ).toBe(
+    plain(
+      renderToStaticMarkup(
+        <NotificationBannerRoot dismissible>
+          <NotificationBannerHeader>
+            <NotificationBannerTitle>Deadline</NotificationBannerTitle>
+            <NotificationBannerClose />
+          </NotificationBannerHeader>
+          <NotificationBannerContent>Seven days left</NotificationBannerContent>
+        </NotificationBannerRoot>,
+      ),
+    ),
+  );
+  // The example shows the × only once it is dismissible, so its part is checked here. It gives a
+  // service's class, data and style to its button, beside its own.
+  const close = renderToStaticMarkup(
+    <NotificationBannerRoot dismissible>
+      <NotificationBannerClose className="mine" data-mine="" style={{ color: "red" }} />
+    </NotificationBannerRoot>,
+  );
+  const button = /<button [^>]*>/u.exec(close)?.[0];
+  expect(button).toContain('class="x-govuk-ui-button');
+  expect(button).toContain('x-govuk-ui-notification-banner-close mine"');
+  expect(button).toContain('data-mine=""');
+  expect(button).toContain('style="color:red"');
+  expect(() => renderToStaticMarkup(<NotificationBannerClose />)).toThrow(
+    "NotificationBannerClose must be inside NotificationBannerRoot.",
+  );
 });
 
 test("rich text draws chosen elements with parts, and moves its headings down the page", () => {

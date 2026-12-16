@@ -44,6 +44,7 @@ import type { LogoCarouselLabels } from "./logo-carousel";
 import type { MessageActionsLabels, MessageRatingLabels } from "./message-actions";
 import type { MessageScrollerLabels } from "./message-scroller";
 import type { NavigationMenuLabels } from "./navigation-menu";
+import type { NotificationBannerLabels } from "./notification-banner";
 import type { OverlayLabels } from "./overlay";
 import type { ServicePageLabels } from "./page";
 import type { PaginationLabels } from "./pagination";
@@ -121,6 +122,7 @@ export interface ComponentLabels {
   messageRating: MessageRatingLabels;
   messageScroller: MessageScrollerLabels;
   navigationMenu: NavigationMenuLabels;
+  notificationBanner: NotificationBannerLabels;
   overlay: OverlayLabels;
   pagination: PaginationLabels;
   qrCode: QrCodeLabels;

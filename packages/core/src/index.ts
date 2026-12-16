@@ -648,10 +648,14 @@ export {
   type NavigationMenuTriggerProps,
 } from "./navigation-menu";
 export {
+  defaultNotificationBannerLabels,
   NotificationBanner,
+  NotificationBannerClose,
+  type NotificationBannerCloseProps,
   NotificationBannerContent,
   NotificationBannerHeader,
   NotificationBannerHeading,
+  type NotificationBannerLabels,
   type NotificationBannerProps,
   NotificationBannerRoot,
   type NotificationBannerRootProps,

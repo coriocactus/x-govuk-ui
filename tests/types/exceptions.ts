@@ -191,6 +191,7 @@ export const unchecked = {
     "FormStepsBack",
     "FormStepsProgress",
     "FormStepsSummary",
+    "NotificationBannerClose",
     "SidebarSkeleton",
     "TilePager",
   ],

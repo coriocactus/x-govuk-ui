@@ -62,6 +62,94 @@
 .x-govuk-ui-notification-banner-content a {
   color: var(--x-govuk-ui-link);
 }
+/* A dismissible banner's container. It closes up the space the banner leaves, as an error
+   message's box does, by a grid row that eases to no height once the banner has gone. It clips the
+   banner across, so a banner dragged or thrown sideways never widens the page. Its sides reach 3px
+   past the banner, so the banner's focus ring shows in full. Its margin across is the negative of
+   its padding, so a drag can widen both alike, and nothing moves. */
+.x-govuk-ui-notification-banner-container {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  margin-right: -3px;
+  margin-left: -3px;
+  padding-right: 3px;
+  padding-left: 3px;
+  overflow-x: clip;
+  transition:
+    grid-template-rows var(--x-govuk-ui-duration-slow) var(--x-govuk-ui-ease-out),
+    margin-top var(--x-govuk-ui-duration-slow) var(--x-govuk-ui-ease-out),
+    margin-bottom var(--x-govuk-ui-duration-slow) var(--x-govuk-ui-ease-out);
+}
+/* The space starts to close once the banner has faded. Only then does the container clip below
+   it, so the shadow of a banner let go fades with it, uncut. */
+.x-govuk-ui-notification-banner-container[data-closing] {
+  grid-template-rows: minmax(0, 0fr);
+  overflow: clip;
+  transition:
+    grid-template-rows var(--x-govuk-ui-duration-slow) var(--x-govuk-ui-ease-out),
+    margin-top var(--x-govuk-ui-duration-slow) var(--x-govuk-ui-ease-out),
+    margin-bottom var(--x-govuk-ui-duration-slow) var(--x-govuk-ui-ease-out),
+    overflow 0s allow-discrete;
+  transition-delay: var(--x-govuk-ui-duration-medium);
+}
+/* A finger scrolls the page up and down over the banner, and drags it across. A banner let go
+   early eases back to where it was, solid and flat again, as a toast does. */
+.x-govuk-ui-notification-banner-container > .x-govuk-ui-notification-banner {
+  touch-action: pan-y pinch-zoom;
+  transition:
+    transform var(--x-govuk-ui-duration-slow) var(--x-govuk-ui-ease-out),
+    opacity var(--x-govuk-ui-duration-slow) var(--x-govuk-ui-ease-out),
+    box-shadow var(--x-govuk-ui-duration-fast) ease;
+}
+/* A mouse or pen drags the banner by its bar. */
+.x-govuk-ui-notification-banner-container .x-govuk-ui-notification-banner-header {
+  cursor: grab;
+}
+/* A dragged banner follows the pointer at once, and lifts, as a dragged toast does. */
+.x-govuk-ui-notification-banner-container[data-dragging] > .x-govuk-ui-notification-banner {
+  box-shadow: var(--x-govuk-ui-shadow-popup);
+  transition: box-shadow var(--x-govuk-ui-duration-fast) ease;
+}
+.x-govuk-ui-notification-banner-container[data-dragging]
+  :is(.x-govuk-ui-notification-banner, .x-govuk-ui-notification-banner-header) {
+  cursor: grabbing;
+}
+/* A banner that goes fades as a toast does, on the same curve and in the same time. */
+.x-govuk-ui-notification-banner-container[data-closing] > .x-govuk-ui-notification-banner {
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    transform var(--x-govuk-ui-duration-medium) var(--x-govuk-ui-ease-out),
+    opacity var(--x-govuk-ui-duration-medium) ease,
+    box-shadow var(--x-govuk-ui-duration-medium) ease;
+}
+/* The × sits at the end of the bar, in the title's colour, and leaves the title room. */
+.x-govuk-ui-notification-banner-header:has(> .x-govuk-ui-notification-banner-close) {
+  position: relative;
+  padding-right: 40px;
+}
+.x-govuk-ui-notification-banner-header > .x-govuk-ui-notification-banner-close {
+  --x-govuk-ui-button-text: var(--x-govuk-ui-white);
+  --x-govuk-ui-button-hover: color-mix(in srgb, var(--x-govuk-ui-button-text) 16%, transparent);
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 28px;
+  height: 28px;
+}
+@scope ([data-theme="dark"], [data-theme="inverse"]) to ([data-theme="light"]) {
+  :scope .x-govuk-ui-notification-banner-header > .x-govuk-ui-notification-banner-close {
+    --x-govuk-ui-button-text: var(--x-govuk-ui-paper);
+  }
+}
+.x-govuk-ui-notification-banner-header
+  > .x-govuk-ui-notification-banner-close:is(:hover, :active):not(:focus-visible) {
+  color: var(--x-govuk-ui-button-text);
+}
+.x-govuk-ui-notification-banner-header
+  > .x-govuk-ui-notification-banner-close:active:not(:focus-visible) {
+  background: color-mix(in srgb, var(--x-govuk-ui-button-text) 24%, transparent);
+}
 .x-govuk-ui-notification-banner[data-type="success"] .x-govuk-ui-notification-banner-content a {
   color: var(--x-govuk-ui-success);
 }

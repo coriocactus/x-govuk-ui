@@ -4,6 +4,13 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 ## [Unreleased]
 
+### Added
+
+- Added `dismissible` to NotificationBanner and NotificationBannerRoot, so users can dismiss a banner. A dismissible banner has a × at the end of its bar, and follows a sideways drag, as a toast does. It lifts as it is dragged, and fades a little once letting go would dismiss it. It eases back if it is let go early. A finger drags it by anywhere but a control, and a mouse or pen by its bar, so users can still select the message's words. Dismissed, it fades away, and the content beneath moves up into its place. If it had focus, the element after it takes focus. A banner without `dismissible` looks and behaves as before.
+- Added `open`, `defaultOpen` and `onOpenChange` to NotificationBanner and NotificationBannerRoot. A service can keep whether a banner shows, such as to remember that users dismissed it.
+- Added NotificationBannerClose, the ×, for a banner composed from its parts. Screen readers name it by the new `dismiss` word. It comes from NotificationBanner's new `labels`, then from a LabelsProvider's `notificationBanner` words, then from `defaultNotificationBannerLabels`.
+- Added `.x-govuk-ui-notification-banner-container` and `.x-govuk-ui-notification-banner-close` to NotificationBanner's styling contract, with `data-closing` and `data-dragging` on the container.
+
 ### Changed
 
 - Changed Callout to look up a selector `anchor` again each time the page changes while it is open. The callout points at the first element that the selector names now. Before, it looked the selector up again only once the element it pointed at left the page. A selector can now follow a control into a popup and back, such as Source as it moves into the popup of the Editor's More.

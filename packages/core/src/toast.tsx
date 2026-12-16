@@ -22,6 +22,7 @@ import { useLabels } from "./labels";
 import { duration, easeOut, springs, useMotionTiming } from "./motion";
 import { useScopeSound } from "./sound-scope";
 import { Spinner } from "./spinner";
+import { FLICK_DISTANCE, FLICK_SPEED, SWIPE_DISTANCE } from "./swipe";
 
 type Stage = string | ToastManagerUpdateOptions<object>;
 
@@ -179,8 +180,6 @@ const glyphs = {
   ),
 };
 type SwipeDirection = "up" | "down" | "left" | "right";
-/** Pixels per millisecond. Faster than this, a short drag counts as a flick. */
-const FLICK_SPEED = 0.3;
 
 /** The words toasts write, which a LabelsProvider can change. */
 export type ToastLabels = {
@@ -313,8 +312,8 @@ function ToastRegion({
     swipeDirections = [side === "top" ? "up" : "down", "left", "right"];
   }
 
-  // Base UI dismisses a toast dragged 40px. A quick flick dismisses it too, however short, in the
-  // direction it was thrown.
+  // Base UI dismisses a toast dragged further than `SWIPE_DISTANCE`. A quick flick dismisses it
+  // too, however short, in the direction it was thrown.
   const press = useRef<{ x: number; y: number; time: number } | null>(null);
   const flickStart = (event: PointerEvent<HTMLDivElement>) => {
     press.current = { x: event.clientX, y: event.clientY, time: event.timeStamp };
@@ -330,7 +329,7 @@ function ToastRegion({
     const distance = Math.max(Math.abs(dx), Math.abs(dy));
     const speed = distance / Math.max(1, event.timeStamp - start.time);
     // Base UI finishes long drags itself.
-    if (distance < 8 || distance >= 40 || speed < FLICK_SPEED) {
+    if (distance < FLICK_DISTANCE || distance >= SWIPE_DISTANCE || speed < FLICK_SPEED) {
       return;
     }
     let direction: SwipeDirection;

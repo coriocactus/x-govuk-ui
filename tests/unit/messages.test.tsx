@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   EmptyState,
@@ -246,17 +247,39 @@ test("a notification banner is GOV.UK's alone until a service makes it dismissib
       </NotificationBanner>,
     ),
   ).toBe("");
-  // The × takes its name from the banner's labels, then a LabelsProvider, then the default.
-  const named = (labels?: { dismiss: string }) =>
+  // The titles and the ×'s name come from the banner's labels, then a LabelsProvider, then the
+  // defaults. A banner's own title comes first of all.
+  const welsh = (banner: ReactNode) =>
     renderToStaticMarkup(
-      <LabelsProvider labels={{ notificationBanner: { dismiss: "Cau'r hysbysiad" } }}>
-        <NotificationBanner dismissible labels={labels}>
-          Sent
-        </NotificationBanner>
+      <LabelsProvider
+        labels={{
+          notificationBanner: {
+            important: "Pwysig",
+            success: "Llwyddiant",
+            dismiss: "Cau'r hysbysiad",
+          },
+        }}
+      >
+        {banner}
       </LabelsProvider>,
     );
-  expect(named()).toContain('aria-label="Cau&#x27;r hysbysiad"');
-  expect(named({ dismiss: "Hide this message" })).toContain('aria-label="Hide this message"');
+  expect(welsh(<NotificationBanner>Sent</NotificationBanner>)).toContain(">Pwysig</h2>");
+  expect(welsh(<NotificationBanner type="success">Sent</NotificationBanner>)).toContain(
+    ">Llwyddiant</h2>",
+  );
+  expect(welsh(<NotificationBanner title="Dyddiad cau">Sent</NotificationBanner>)).toContain(
+    ">Dyddiad cau</h2>",
+  );
+  expect(welsh(<NotificationBanner dismissible>Sent</NotificationBanner>)).toContain(
+    'aria-label="Cau&#x27;r hysbysiad"',
+  );
+  const own = welsh(
+    <NotificationBanner dismissible labels={{ important: "Sylw", dismiss: "Cuddio" }}>
+      Sent
+    </NotificationBanner>,
+  );
+  expect(own).toContain(">Sylw</h2>");
+  expect(own).toContain('aria-label="Cuddio"');
   // A dismissible banner is its parts too.
   expect(
     plain(

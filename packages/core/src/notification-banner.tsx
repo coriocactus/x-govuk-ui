@@ -37,11 +37,17 @@ import { FLICK_DISTANCE, FLICK_SPEED, SWIPE_DISTANCE } from "./swipe";
 
 /** The words a notification banner writes, which a LabelsProvider can change. */
 export type NotificationBannerLabels = {
+  /** The title of an important banner that is given no `title`. */
+  important: string;
+  /** The title of a success banner that is given no `title`. */
+  success: string;
   /** Names the × that dismisses a banner. */
   dismiss: string;
 };
 
 export const defaultNotificationBannerLabels: NotificationBannerLabels = {
+  important: "Important",
+  success: "Success",
   dismiss: "Dismiss notification",
 };
 
@@ -51,7 +57,7 @@ export type NotificationBannerProps = Omit<ComponentPropsWithRef<"div">, "title"
    * they did has worked.
    */
   type?: "important" | "success";
-  /** The banner's title. By default, Important or Success. */
+  /** The banner's title. By default, its type's label, such as Important. */
   title?: ReactNode;
   /** The title's heading level. */
   titleLevel?: 2 | 3 | 4 | 5 | 6;
@@ -97,13 +103,12 @@ export function NotificationBanner({
   children,
   ...props
 }: NotificationBannerProps) {
+  const words = useLabels("notificationBanner", defaultNotificationBannerLabels, labels);
   return (
     <NotificationBannerRoot {...props} type={type} dismissible={dismissible}>
       <NotificationBannerHeader>
-        <NotificationBannerTitle level={titleLevel}>
-          {title ?? (type === "success" ? "Success" : "Important")}
-        </NotificationBannerTitle>
-        {dismissible && <NotificationBannerClose label={labels?.dismiss} />}
+        <NotificationBannerTitle level={titleLevel}>{title ?? words[type]}</NotificationBannerTitle>
+        {dismissible && <NotificationBannerClose label={words.dismiss} />}
       </NotificationBannerHeader>
       <NotificationBannerContent>{children}</NotificationBannerContent>
     </NotificationBannerRoot>

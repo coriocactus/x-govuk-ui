@@ -2896,11 +2896,12 @@ const entries = {
     name: "Notification banner",
     width: 540,
     anchor: "top",
-    description: "Tell users about something important, or confirm that what they did worked.",
+    description:
+      "Tell users about something important, or confirm that what they did worked. It has only these two types, as GOV.UK's banner does, because other messages have components of their own. Show errors in an Error summary, a warning in Warning text, and the end of a transaction in a Panel.",
     upstream: "notification-banner",
     dependencies: "React",
     changes:
-      "GOV.UK's banner with softened corners, with a title bar in brand blue for important news and green for success. A success banner is an alert. It arrives from a little above, takes focus so screen readers announce it, and plays the success sound.",
+      "GOV.UK's banner with softened corners, with a title bar in brand blue for important news and green for success. A success banner is an alert. It arrives from a little above, takes focus so screen readers announce it, and plays the success sound. GOV.UK's banner cannot be dismissed. Here a service can let users dismiss it, by a × in its bar or by dragging it sideways, as a toast is dragged away. Dragged, it lifts, and fades a little once letting go would dismiss it. Let go past the threshold, it fades away, and the page beneath moves up into its place. If it had focus, the content after it takes focus. The success example is a page that users have just saved. Save changes saves it again, and a new banner arrives, as it would on the page the service sends back. With autoFocus on, focus moves to the banner as it arrives. The example keeps whether the banner is open, and can show it again.",
     props: [
       choice(
         "type",
@@ -2911,7 +2912,12 @@ const entries = {
         "important",
       ),
       toggle("autoFocus", false, {
-        note: "A success banner takes focus as it appears. It starts off here, so changing the type does not move focus.",
+        note: "A success banner takes focus as it appears, such as after Save changes. It starts off here, so changing the type does not move focus.",
+        restart: true,
+        needs: [when("type", "success")],
+      }),
+      toggle("dismissible", false, {
+        note: "Adds the × and the drag. A mouse drags the banner by its bar, and a finger by anywhere.",
         restart: true,
       }),
     ],

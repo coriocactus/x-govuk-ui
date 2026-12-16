@@ -162,6 +162,20 @@ export function TableHead({
   ...props
 }: TableHeadProps) {
   const section = useContext(SectionContext);
+  // A word joiner holds the arrows to the word beside them, and the arrows' own box keeps to one
+  // line, so they stay together however the label wraps. The box is hidden from screen readers, so
+  // the joiner stays out of the button's name. A numeric heading is aligned right, over its
+  // figures, so its arrows come first.
+  const arrows = (
+    <span className="x-govuk-ui-table-sort-arrows" aria-hidden="true">
+      {!numeric && "\u2060"}
+      <svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true">
+        <path className="x-govuk-ui-table-sort-up" d="M5 2.5 8.5 7h-7z" />
+        <path className="x-govuk-ui-table-sort-down" d="M5 13.5 1.5 9h7z" />
+      </svg>
+      {numeric && "\u2060"}
+    </span>
+  );
   return (
     <th
       scope={section === "body" ? "row" : "col"}
@@ -172,11 +186,9 @@ export function TableHead({
     >
       {sort ? (
         <button type="button" className="x-govuk-ui-table-sort" onClick={onSort}>
+          {numeric && arrows}
           {children}
-          <svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true">
-            <path className="x-govuk-ui-table-sort-up" d="M5 2.5 8.5 7h-7z" />
-            <path className="x-govuk-ui-table-sort-down" d="M5 13.5 1.5 9h7z" />
-          </svg>
+          {!numeric && arrows}
         </button>
       ) : (
         children

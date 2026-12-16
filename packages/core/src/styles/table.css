@@ -56,9 +56,6 @@ tbody > .x-govuk-ui-table-row:hover {
 /* A sortable heading is a button the width of its text. The arrow for the current order darkens
    and the other fades. */
 .x-govuk-ui-table-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   padding: 0;
   border: 0;
   background: none;
@@ -66,9 +63,6 @@ tbody > .x-govuk-ui-table-row:hover {
   font: inherit;
   text-align: inherit;
   cursor: pointer;
-}
-.x-govuk-ui-table-head[data-numeric] .x-govuk-ui-table-sort {
-  flex-direction: row-reverse;
 }
 .x-govuk-ui-table-sort:hover {
   color: var(--x-govuk-ui-link-hover);
@@ -86,8 +80,20 @@ tbody > .x-govuk-ui-table-row:hover {
   text-decoration: none;
 }
 .x-govuk-ui-table-sort svg {
-  flex-shrink: 0;
   fill: currentColor;
+}
+.x-govuk-ui-table-sort-arrows {
+  white-space: nowrap;
+}
+/* The arrows sit in the middle of their line. With its margins, their box is one line tall, so it
+   never makes the line taller, whatever the typeface. */
+.x-govuk-ui-table-sort-arrows > svg {
+  margin: calc((1lh - 16px) / 2) 0 calc((1lh - 16px) / 2) 6px;
+  vertical-align: top;
+}
+.x-govuk-ui-table-head[data-numeric] .x-govuk-ui-table-sort-arrows > svg {
+  margin-right: 6px;
+  margin-left: 0;
 }
 .x-govuk-ui-table-sort path {
   opacity: 0.35;

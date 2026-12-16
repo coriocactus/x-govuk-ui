@@ -44,13 +44,17 @@
   line-height: 1.5
   color: rgb(11, 12, 12)
 .x-govuk-ui-table-sort
-  display: inline-flex
+  display: inline-block
   font-size: 17px
   font-weight: 700
   line-height: 1.4
   color: rgb(26, 101, 166)
-  row-gap: 6px
-  column-gap: 6px
+.x-govuk-ui-table-sort-arrows
+  display: inline
+  font-size: 17px
+  font-weight: 700
+  line-height: 1.4
+  color: rgb(26, 101, 166)
 .x-govuk-ui-table-sort-down
   display: inline
   font-size: 17px

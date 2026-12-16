@@ -4,6 +4,11 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 ## [Unreleased]
 
+### Visual
+
+- Changed a Table's heading row, where its headings sort, to be as tall as one line of text, as a row of figures is. Each TableHead's sort button sat on a baseline of its own, which made the row 1 to 2 pixels taller, by browser. The labels and arrows look as they did, in the same places.
+- Changed DataTable's headings to sit in the middle of their row. They sat up to 1.25 pixels above it, by browser, and a numeric heading that sorts sat half a pixel above the others.
+
 ### Added
 
 - Added `dismissible` to NotificationBanner and NotificationBannerRoot, so users can dismiss a banner. A dismissible banner has a × at the end of its bar, and follows a sideways drag, as a toast does. It lifts as it is dragged, and fades a little once letting go would dismiss it. It eases back if it is let go early. A finger drags it by anywhere but a control, and a mouse or pen by its bar, so users can still select the message's words. Dismissed, it fades away, and the content beneath moves up into its place. If it had focus, the element after it takes focus. A banner without `dismissible` looks and behaves as before.
@@ -19,6 +24,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 ### Fixed
 
+- Fixed a sortable TableHead leaving its arrows behind when its label wraps. The arrows sat in the middle of the heading's box, between its lines and as far as 58 pixels from the label. They now stay on the line of the word beside them, after the last word, or before the first in a numeric heading. The arrows are in the new `.x-govuk-ui-table-sort-arrows`, and `.x-govuk-ui-table-sort` is no longer a flex box, so a `gap` set on it no longer spaces them.
 - Fixed a Callout's arrow being hidden when it points at a control in a Popover, or on another floating surface, that opened after it. The callout now sits above the surface.
 
 ## [0.8.0] - 2026-11-29

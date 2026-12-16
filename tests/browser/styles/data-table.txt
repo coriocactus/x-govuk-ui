@@ -62,7 +62,7 @@
   padding-left: 12px
   border-bottom: 1px solid rgb(206, 206, 206)
 .x-govuk-ui-data-table-heading
-  display: flex
+  display: inline-flex
   font-size: 15px
   font-weight: 400
   line-height: 1.4

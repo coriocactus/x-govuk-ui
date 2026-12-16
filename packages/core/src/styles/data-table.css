@@ -122,11 +122,13 @@
   font-size: 15px;
   font-weight: 400;
 }
+/* A heading sits at the top of its line, which it fills. On the line's baseline, its icon would set
+   its baseline and make the line taller, so it would sit off the middle of the row. */
 .x-govuk-ui-data-table-heading {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-width: 0;
+  vertical-align: top;
 }
 .x-govuk-ui-data-table-icon {
   display: flex;

@@ -14,6 +14,95 @@ test("table headings sort the rows both ways", async ({ frame, open }) => {
   await expect(frame.getByRole("region")).toHaveCount(0);
 });
 
+test("a sortable heading keeps its arrows beside its label, on one line or wrapped", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("table");
+  const table = frame.locator(".x-govuk-ui-table");
+  /**
+   * Each sortable heading's lines, with the line its arrows sit on, the space between them and the
+   * label, and how far they sit from the middle of the line.
+   */
+  const headings = () =>
+    table.evaluate((element) =>
+      [...element.querySelectorAll<HTMLElement>(".x-govuk-ui-table-sort")].map((button) => {
+        const arrows = button.querySelector("svg")!.getBoundingClientRect();
+        const numeric = button.closest("[data-numeric]") !== null;
+        const lines: { left: number; right: number; top: number; bottom: number }[] = [];
+        const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          if (text.parentElement?.closest("[aria-hidden]")) {
+            continue;
+          }
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          for (const rect of range.getClientRects()) {
+            const line = lines.find((each) => Math.abs(each.top - rect.top) < 1);
+            if (line) {
+              line.left = Math.min(line.left, rect.left);
+              line.right = Math.max(line.right, rect.right);
+            } else {
+              lines.push({
+                left: rect.left,
+                right: rect.right,
+                top: rect.top,
+                bottom: rect.bottom,
+              });
+            }
+          }
+        }
+        const middle = arrows.top + arrows.height / 2;
+        const at = lines.findIndex((line) => middle >= line.top && middle <= line.bottom);
+        const line = lines[at] ?? lines[0]!;
+        return {
+          numeric,
+          lines: lines.length,
+          at,
+          gap: numeric ? line.left - arrows.right : arrows.left - line.right,
+          offset: middle - (line.top + line.bottom) / 2,
+        };
+      }),
+    );
+  /** A numeric heading's arrows come before its first line, and any other's after its last. */
+  const beside = async () => {
+    const all = await headings();
+    expect(all).toHaveLength(4);
+    for (const heading of all) {
+      expect(heading.at).toBe(heading.numeric ? 0 : heading.lines - 1);
+      expect(heading.gap).toBeCloseTo(6, 1);
+      expect(Math.abs(heading.offset)).toBeLessThan(1);
+    }
+  };
+  const sort = (name: string) =>
+    frame.getByRole("columnheader", { name }).getByRole("button").click();
+
+  // On one line, unsorted, then sorted by a numeric heading and by the left-aligned one.
+  expect((await headings()).map((heading) => heading.lines)).toEqual([1, 1, 1, 1]);
+  await beside();
+  await sort("Received");
+  await beside();
+  await sort("Region");
+  await beside();
+
+  // On a phone, the table is as narrow as its words, so Wait in days wraps. The example's
+  // left-aligned heading is one word, so it is given more, to wrap too.
+  const wide = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 700 });
+  await table.evaluate((element) => {
+    const label = element.querySelector(".x-govuk-ui-table-sort")!.firstChild!;
+    label.textContent = "Region of England";
+  });
+  await expect
+    .poll(async () => (await headings()).map((heading) => heading.lines > 1))
+    .toEqual([true, false, false, true]);
+  await beside();
+  await sort("Wait in days");
+  await beside();
+  await page.setViewportSize(wide);
+});
+
 test("a table's row actions keep the row's height and line, in any typeface and on a phone", async ({
   page,
   frame,

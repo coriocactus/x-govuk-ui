@@ -206,7 +206,9 @@ export function TableCell({ numeric = false, className = "", ...props }: TableCe
  * A row's actions, as `TableAction` parts, in a cell at the end of the row. The actions sit on the
  * line of the row's text, so a row with actions is as tall as a row without. They keep to one line,
  * at the cell's right edge. A table that is short of room wraps the text in its other columns
- * first. If that is not enough, the table scrolls sideways, as any wide table does.
+ * first. If that is not enough, the table scrolls sideways, as any wide table does. Keep a row to
+ * one or two short actions, and link a row with more to a page of its own, so a phone never hides
+ * more than that off to the side.
  *
  * Head the column with a `TableHead`, such as one that holds a `VisuallyHidden` "Actions", so that
  * screen readers can name the column.

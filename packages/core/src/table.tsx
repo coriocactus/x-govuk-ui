@@ -3,13 +3,17 @@
 import {
   type ComponentPropsWithRef,
   createContext,
+  type HTMLAttributes,
+  type MouseEvent,
   type ReactNode,
+  type Ref,
   useContext,
   useId,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import { Anchor, type AnchorProps } from "./anchor";
 import { duration, easeOut, useMotionTiming } from "./motion";
 import { useMergedRef } from "./refs";
 import { ScrollArea } from "./scroll-area";
@@ -23,8 +27,8 @@ export type TableProps = ComponentPropsWithRef<"table">;
 /**
  * Rows and columns of data, as GOV.UK sets them. A table wider than its container scrolls
  * sideways inside its own box, and keyboard users reach that box with Tab. Build it from
- * `TableCaption`, `TableHeader`, `TableBody`, `TableFooter`, `TableRow`, `TableHead` and
- * `TableCell`.
+ * `TableCaption`, `TableHeader`, `TableBody`, `TableFooter`, `TableRow`, `TableHead`, `TableCell`
+ * and `TableActions`.
  */
 export function Table({ className = "", ...props }: TableProps) {
   const [captionId, setCaptionId] = useState<string>();
@@ -194,5 +198,94 @@ export function TableCell({ numeric = false, className = "", ...props }: TableCe
       className={`x-govuk-ui-table-cell ${className}`.trim()}
       data-numeric={numeric || undefined}
     />
+  );
+}
+
+/**
+ * A row's actions, as `TableAction` parts, in a cell at the end of the row. The actions sit on the
+ * line of the row's text, so a row with actions is as tall as a row without. They keep to one line,
+ * at the cell's right edge. A table that is short of room wraps the text in its other columns
+ * first. If that is not enough, the table scrolls sideways, as any wide table does.
+ *
+ * Head the column with a `TableHead`, such as one that holds a `VisuallyHidden` "Actions", so that
+ * screen readers can name the column.
+ */
+export function TableActions({ className = "", ...props }: ComponentPropsWithRef<"td">) {
+  return (
+    <td
+      {...props}
+      className={`x-govuk-ui-table-cell x-govuk-ui-table-actions ${className}`.trim()}
+    />
+  );
+}
+
+// It renders a button or a link, so it takes the attributes they share.
+export type TableActionProps = Omit<HTMLAttributes<HTMLElement>, "onClick"> & {
+  /** The link or the button. */
+  ref?: Ref<HTMLElement>;
+  /** The address the action links to. Without it or `render`, the action is a button. */
+  href?: string;
+  /** Runs on a press, such as a button that opens a Dialog to confirm a removal. */
+  onClick?: (event: MouseEvent<HTMLElement>) => void;
+  /**
+   * What the action does, such as Change or Issue licence. Actions differ from table to table, so
+   * the action has no words of its own.
+   */
+  children: ReactNode;
+  /**
+   * Names the row for screen readers, such as "North East" for "View North East". Give it whenever
+   * more than one row has the action. Otherwise users who move from action to action hear the same
+   * name in every row.
+   */
+  hiddenText?: ReactNode;
+  /** Renders a router's link instead of an anchor. */
+  render?: AnchorProps["render"];
+};
+
+/**
+ * An action for one row, such as Change or Remove, as a link in GOV.UK's style. It is a link with
+ * `href` or `render`, and a button without. Its target is at least 24 pixels square, as WCAG 2.2
+ * asks, though its row stays as tall as its text.
+ */
+export function TableAction({
+  href,
+  onClick,
+  children,
+  hiddenText,
+  render,
+  className = "",
+  ref,
+  ...props
+}: TableActionProps) {
+  const content = (
+    <>
+      {children}
+      {hiddenText && <span className="x-govuk-ui-visually-hidden"> {hiddenText}</span>}
+    </>
+  );
+  if (href === undefined && !render) {
+    return (
+      <button
+        {...props}
+        ref={ref as Ref<HTMLButtonElement>}
+        type="button"
+        className={`x-govuk-ui-table-action ${className}`.trim()}
+        onClick={onClick}
+      >
+        {content}
+      </button>
+    );
+  }
+  return (
+    <Anchor
+      {...props}
+      ref={ref as Ref<HTMLAnchorElement>}
+      render={render}
+      href={href}
+      onClick={onClick}
+      className={`x-govuk-ui-table-action ${className}`.trim()}
+    >
+      {content}
+    </Anchor>
   );
 }

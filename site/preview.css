@@ -501,7 +501,8 @@
   font-size: 19px;
   line-height: 1.5;
 }
-.preview-summary-list {
+.preview-summary-list,
+.preview-table {
   position: relative;
 }
 .preview-plan-status {

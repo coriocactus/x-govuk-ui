@@ -1193,13 +1193,13 @@ const entries = {
   },
   table: {
     name: "Table",
-    width: 640,
+    width: 720,
     anchor: "top",
     description: "Compare information in rows and columns.",
     upstream: "table",
     dependencies: "React · Base UI",
     changes:
-      "GOV.UK's table, built from parts, with bold headings, keylines between rows and numbers aligned right. A row is shaded under the pointer. A sortable heading is a button with arrows for its order, and rows glide to their new places when the order changes. A table too wide for its container scrolls sideways in a Scroll area, named by its caption. The playground's props list is a Table.",
+      "GOV.UK's table, built from parts, with bold headings, keylines between rows and numbers aligned right. A row is shaded under the pointer. A sortable heading is a button with arrows for its order, and rows glide to their new places when the order changes. A table too wide for its container scrolls sideways in a Scroll area, named by its caption. GOV.UK's table has no row actions. Here a row's actions are GOV.UK's link-style actions, as Summary list's are, and keep the row as tall as one without. With actions, each row of the example has a View link and a Flag button, each named by its row for screen readers. The playground's props list is a Table.",
     props: [],
     example: [
       choice(
@@ -1214,6 +1214,7 @@ const entries = {
         { note: "TableCaption's size." },
       ),
       toggle("sortable", true, { note: "Makes each heading sort the rows." }),
+      toggle("actions", false, { note: "Gives each row a View link and a Flag button." }),
     ],
   },
   "code-block": {

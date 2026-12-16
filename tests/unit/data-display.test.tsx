@@ -53,6 +53,8 @@ import {
   SummaryListRowRoot,
   SummaryListValue,
   Table,
+  TableAction,
+  TableActions,
   TableBody,
   TableCaption,
   TableCell,
@@ -91,6 +93,36 @@ test("tables give headings their scope and sortable headings a button", () => {
   expect(html).toContain('<th scope="row"');
   expect(html).toMatch(/<td class="x-govuk-ui-table-cell" data-numeric="true">7,912/u);
   expect(html).toContain("x-govuk-ui-table-caption--medium");
+});
+
+test("a table row's actions are a cell of links and buttons, each naming its row", () => {
+  const html = renderToStaticMarkup(
+    <TableRow>
+      <TableHead>London</TableHead>
+      <TableActions className="own" data-own="" style={{ color: "red" }}>
+        <TableAction href="#london" hiddenText="London" className="own" data-own="">
+          View
+        </TableAction>
+        <TableAction hiddenText="London" style={{ color: "red" }} aria-describedby="note">
+          Remove
+        </TableAction>
+        <TableAction render={<a href="#router" />}>Issue licence</TableAction>
+      </TableActions>
+    </TableRow>,
+  );
+  // The cell is a table cell, with a service's class, data and style beside its own.
+  expect(html).toContain(
+    '<td data-own="" style="color:red" class="x-govuk-ui-table-cell x-govuk-ui-table-actions own">',
+  );
+  // With an href, an action is a link. Without, it is a button that sends no form.
+  expect(html).toContain(
+    '<a data-own="" href="#london" class="x-govuk-ui-table-action own">View<span class="x-govuk-ui-visually-hidden"> London</span></a>',
+  );
+  expect(html).toContain(
+    '<button style="color:red" aria-describedby="note" type="button" class="x-govuk-ui-table-action">Remove<span class="x-govuk-ui-visually-hidden"> London</span></button>',
+  );
+  // A router's link draws the action, with its look.
+  expect(html).toContain('<a href="#router" class="x-govuk-ui-table-action">Issue licence</a>');
 });
 
 test("code blocks colour code, number lines and copy", () => {

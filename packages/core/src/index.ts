@@ -915,6 +915,9 @@ export {
 } from "./switch";
 export {
   Table,
+  TableAction,
+  type TableActionProps,
+  TableActions,
   TableBody,
   TableCaption,
   type TableCaptionProps,

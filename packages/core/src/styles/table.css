@@ -111,6 +111,60 @@ tbody > .x-govuk-ui-table-row:hover {
   translate: 0 -2.5px;
 }
 
+/* A row's actions are GOV.UK's link-style actions, as Summary list's are. Each is an inline block
+   in the row's font and line height, on the row's baseline, so it is exactly as tall as a line of
+   the row's text, and the row keeps its height. */
+.x-govuk-ui-table-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+.x-govuk-ui-table-action {
+  position: relative;
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--x-govuk-ui-link);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: max(1px, 0.0625rem);
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+/* A line of the table's text is 22 to 24 pixels tall. The action's target is therefore a box
+   around it, at least 24 pixels each way, as WCAG 2.2 asks. The box takes no room, so the row
+   stays as tall as its text. It is placed by its top and height. Placed by its four edges, Chromium
+   rounds each edge and leaves it 23.98 pixels tall. Placed by a transform, Firefox misses presses
+   at its edge. */
+.x-govuk-ui-table-action::after {
+  content: "";
+  position: absolute;
+  top: min(0px, calc(50% - 12px));
+  left: min(0px, calc(50% - 12px));
+  width: max(100%, 24px);
+  height: max(100%, 24px);
+}
+/* Several actions are divided by a line, as GOV.UK divides them. */
+.x-govuk-ui-table-action + .x-govuk-ui-table-action {
+  margin-left: 10px;
+  padding-left: 10px;
+  border-left: 1px solid var(--x-govuk-ui-line);
+}
+.x-govuk-ui-table-action:hover {
+  color: var(--x-govuk-ui-link-hover);
+  text-decoration-thickness: max(3px, 0.1875rem);
+}
+.x-govuk-ui-table-action:focus-visible {
+  outline: 3px solid transparent;
+  background: var(--x-govuk-ui-focus);
+  color: var(--x-govuk-ui-focus-text);
+  text-decoration: none;
+  box-shadow:
+    0 -2px var(--x-govuk-ui-focus),
+    0 4px var(--x-govuk-ui-focus-text);
+}
+
 @media (max-width: 40em) {
   .x-govuk-ui-table {
     font-size: 16px;

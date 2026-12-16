@@ -14,6 +14,195 @@ test("table headings sort the rows both ways", async ({ frame, open }) => {
   await expect(frame.getByRole("region")).toHaveCount(0);
 });
 
+test("a table's row actions keep the row's height and line, in any typeface and on a phone", async ({
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  await open("table");
+  const table = frame.locator(".x-govuk-ui-table");
+  /**
+   * Each row's height and how many lines its heading takes, with where the text of its first
+   * figure and of each action sits, and each action's box.
+   */
+  const rows = () =>
+    table.evaluate((element) => {
+      // Where the text in a node sits, line by line. A sortable heading's arrows are left out.
+      const text = (node: Node) => {
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        const nodes: Node[] = node.nodeType === Node.TEXT_NODE ? [node] : [];
+        for (let each = walker.nextNode(); each; each = walker.nextNode()) {
+          if (!each.parentElement?.closest("[aria-hidden]")) {
+            nodes.push(each);
+          }
+        }
+        const rects = nodes.flatMap((each) => {
+          const range = document.createRange();
+          range.selectNodeContents(each);
+          return [...range.getClientRects()];
+        });
+        return {
+          top: rects[0]!.top,
+          bottom: rects[0]!.bottom,
+          lines: new Set(rects.map((rect) => Math.round(rect.top))).size,
+        };
+      };
+      return [...element.querySelectorAll<HTMLTableRowElement>("tr")].map((row) => ({
+        height: row.getBoundingClientRect().height,
+        lines: text(row.cells[0]!).lines,
+        figure: text(row.cells[1]!),
+        line: Number.parseFloat(getComputedStyle(row.cells[1]!).lineHeight),
+        actions: [...row.querySelectorAll(".x-govuk-ui-table-action")].map((action) => {
+          const box = action.getBoundingClientRect();
+          return { text: text(action.firstChild!), box: box.toJSON() as DOMRect };
+        }),
+      }));
+    });
+  /**
+   * Checks the table with actions. Given the same table without, every row, the headings' too, keeps
+   * its lines and is exactly as tall, so the actions take only room the table has to spare. Each
+   * action is one line of text, on the line of the row's text.
+   */
+  const check = async (without?: Awaited<ReturnType<typeof rows>>) => {
+    const withActions = await rows();
+    for (const [index, row] of without ? withActions.entries() : []) {
+      expect(row.lines).toBe(without![index]!.lines);
+      // Firefox reports a row's height with float noise, far below its 1/60 pixel unit.
+      expect(row.height).toBeCloseTo(without![index]!.height, 3);
+    }
+    const body = withActions.filter((row) => row.actions.length > 0);
+    expect(body).toHaveLength(7);
+    for (const row of body) {
+      expect(row.actions).toHaveLength(2);
+      for (const action of row.actions) {
+        expect(action.text.lines).toBe(1);
+        expect(action.box.height).toBeCloseTo(row.line, 1);
+        expect(action.text.top).toBeCloseTo(row.figure.top, 1);
+        expect(action.text.bottom).toBeCloseTo(row.figure.bottom, 1);
+      }
+      // Both actions share the line, each as wide as its words.
+      expect(row.actions[1]!.box.top).toBe(row.actions[0]!.box.top);
+      expect(row.actions[0]!.box.width).toBeLessThan(60);
+    }
+    // The total, which has no actions, is as tall as a row of one line that has them.
+    const total = withActions.at(-1)!;
+    for (const row of body.filter((each) => each.lines === total.lines)) {
+      expect(row.height).toBeCloseTo(total.height, 3);
+    }
+  };
+
+  /**
+   * How many actions a press reaches at their middle, and how many of those it also reaches at each
+   * corner of a 24 pixel square around them. A line of text is shorter, so the corners are outside
+   * the action's own box.
+   */
+  const targets = () =>
+    table.evaluate((element) => {
+      const reaches = (action: Element, dx: number, dy: number) => {
+        const box = action.getBoundingClientRect();
+        const [x, y] = [box.left + box.width / 2 + dx, box.top + box.height / 2 + dy];
+        return document.elementFromPoint(x, y)?.closest(".x-govuk-ui-table-action") === action;
+      };
+      const shown = [...element.querySelectorAll(".x-govuk-ui-table-action")].filter((action) =>
+        reaches(action, 0, 0),
+      );
+      const reached = shown.filter((action) =>
+        [-11.95, 11.95].every((dx) => [-11.95, 11.95].every((dy) => reaches(action, dx, dy))),
+      );
+      return { shown: shown.length, reached: reached.length };
+    });
+
+  // In the site's typeface. Each target is at least 24 pixels square, as WCAG 2.2 asks.
+  const plain = await rows();
+  await playground.set("actions", true);
+  await check(plain);
+  expect(await targets()).toEqual({ shown: 14, reached: 14 });
+
+  // In a wider typeface, set before the actions show, the table has less room to spare, and a
+  // heading wraps. A row of figures with actions is still as tall as the total without.
+  await playground.set("actions", false);
+  const serifFace = await page.addStyleTag({
+    content: ':root { --x-govuk-ui-font: Georgia, "DejaVu Serif", serif !important; }',
+  });
+  const serif = await rows();
+  // The first row of figures, after the headings, sets its text in the other typeface.
+  expect(serif[1]!.figure.bottom - serif[1]!.figure.top).not.toBeCloseTo(
+    plain[1]!.figure.bottom - plain[1]!.figure.top,
+    1,
+  );
+  await playground.set("actions", true);
+  await check();
+  await serifFace.evaluate((element) => (element as HTMLStyleElement).remove());
+
+  // On a phone, the table is as narrow as its words, and scrolls sideways. The actions keep to one
+  // line, as wide as their words, and the other columns wrap. The playground is a sheet there, so
+  // the actions are chosen on the wider screen.
+  const wide = page.viewportSize()!;
+  const viewport = frame.locator(".x-govuk-ui-table-scroll > .x-govuk-ui-scroll-area-viewport");
+  const narrow = async () => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await expect.poll(() => viewport.evaluate((element) => element.clientWidth)).toBeLessThan(320);
+  };
+  await playground.set("actions", false);
+  await narrow();
+  const phone = await rows();
+  await page.setViewportSize(wide);
+  await playground.set("actions", true);
+  await narrow();
+  await check(phone);
+  // The table scrolls sideways, and an action out of sight comes into view as it takes focus.
+  const flag = frame.getByRole("button", { name: "Flag North East" });
+  await flag.focus();
+  const [shown, view] = await Promise.all([flag.boundingBox(), viewport.boundingBox()]);
+  expect(shown!.x + shown!.width).toBeLessThanOrEqual(view!.x + view!.width + 0.5);
+  const { shown: count, reached } = await targets();
+  expect(count).toBeGreaterThanOrEqual(2);
+  expect(reached).toBe(count);
+  await page.setViewportSize(wide);
+});
+
+test("a table's row actions are a link and a button, each named by its row", async ({
+  page,
+  frame,
+  open,
+  playground,
+  browserName,
+}) => {
+  await open("table");
+  await playground.set("actions", true);
+  await expect(frame.getByRole("link", { name: /^View /u })).toHaveCount(7);
+  await expect(frame.getByRole("button", { name: /^Flag /u })).toHaveCount(7);
+  const view = frame.getByRole("link", { name: "View North East" });
+  const flag = frame.getByRole("button", { name: "Flag North East" });
+  await expect(view).toHaveAttribute("href", "#north-east");
+  await expect(flag).toHaveAttribute("type", "button");
+  // The keys reach the actions after the headings, in the row's order, with GOV.UK's focus.
+  // Safari's Tab skips links and buttons unless "Press Tab to highlight each item" is on.
+  // Option-Tab does not.
+  const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+  await frame.getByRole("columnheader", { name: "Wait in days" }).getByRole("button").focus();
+  await page.keyboard.press(tab);
+  await expect(view).toBeFocused();
+  await expect(view).toHaveCSS("background-color", "rgb(255, 221, 0)");
+  await page.keyboard.press(tab);
+  await expect(flag).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(frame.getByRole("status")).toHaveText(
+    "This is an example, so North East was not flagged.",
+  );
+  await expect(flag).toBeFocused();
+  await page.keyboard.press(`Shift+${tab}`);
+  await expect(view).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#north-east$/u);
+  // A press on the button works as the keys do.
+  await frame.getByRole("button", { name: "Flag London" }).click();
+  await expect(frame.getByRole("status")).toHaveText(
+    "This is an example, so London was not flagged.",
+  );
+});
+
 test("a summary list edits in a dialog and gives focus back to Change", async ({
   page,
   frame,

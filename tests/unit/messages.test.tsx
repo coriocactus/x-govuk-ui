@@ -319,6 +319,46 @@ test("a notification banner is GOV.UK's alone until a service makes it dismissib
   );
 });
 
+test("a service's tabIndex, aria-labelledby and arrival cue reach a notification banner over its own", () => {
+  const plain = (markup: string) => markup.replace(/_R_[^"]*_/gu, "title");
+  const opening = (markup: string) => plain(/<div [^>]*>/u.exec(markup)?.[0] ?? "");
+  // Without them, a banner is named by its title, and only a success banner takes focus.
+  expect(opening(renderToStaticMarkup(<NotificationBanner>Sent</NotificationBanner>))).toBe(
+    '<div class="x-govuk-ui-notification-banner" data-type="important" role="region" aria-labelledby="title">',
+  );
+  expect(
+    opening(renderToStaticMarkup(<NotificationBanner type="success">Sent</NotificationBanner>)),
+  ).toContain('aria-labelledby="title" tabindex="-1" data-sound-enter="success"');
+  // A service's own come first.
+  const important = opening(
+    renderToStaticMarkup(
+      <NotificationBanner tabIndex={-1} aria-labelledby="page-heading">
+        Sent
+      </NotificationBanner>,
+    ),
+  );
+  expect(important).toContain('aria-labelledby="page-heading"');
+  expect(important).toContain('tabindex="-1"');
+  const success = opening(
+    renderToStaticMarkup(
+      <NotificationBanner type="success" tabIndex={0} data-sound-enter="notification">
+        Sent
+      </NotificationBanner>,
+    ),
+  );
+  expect(success).toContain('tabindex="0"');
+  expect(success).toContain('data-sound-enter="notification"');
+  // A dismissible banner arrives in its container, which carries the cue.
+  const dismissible = renderToStaticMarkup(
+    <NotificationBanner type="success" dismissible data-sound-enter="notification">
+      Sent
+    </NotificationBanner>,
+  );
+  expect(opening(dismissible)).toBe(
+    '<div class="x-govuk-ui-notification-banner-container" data-sound-enter="notification">',
+  );
+});
+
 test("rich text draws chosen elements with parts, and moves its headings down the page", () => {
   const html = renderToStaticMarkup(
     <RichText

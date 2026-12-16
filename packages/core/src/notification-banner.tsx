@@ -347,6 +347,10 @@ export function NotificationBannerRoot({
     view?.addEventListener("pointercancel", cancel);
   };
 
+  // A service's own cue for the banner's arrival comes before the banner's. SoundScope plays the
+  // cue of the element that arrives on the page, so a container carries it too.
+  const cue = (props as { "data-sound-enter"?: string })["data-sound-enter"];
+  const arrival = cue ?? (success ? "success" : undefined);
   const element = (
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: Both of its roles, region and alert, can be named by the title.
     <div
@@ -361,10 +365,9 @@ export function NotificationBannerRoot({
       }
       data-type={type}
       role={success ? "alert" : "region"}
-      aria-labelledby={titleId}
-      tabIndex={success ? -1 : undefined}
-      // SoundScope plays the cue of an element as it arrives, so the container takes it.
-      data-sound-enter={success && !dismissible ? "success" : undefined}
+      aria-labelledby={props["aria-labelledby"] ?? titleId}
+      tabIndex={props.tabIndex ?? (success ? -1 : undefined)}
+      data-sound-enter={dismissible ? cue : arrival}
       onPointerDown={dismissible ? chain(onPointerDown, press) : onPointerDown}
     >
       <BannerContext value={{ titleId, close }}>{children}</BannerContext>
@@ -378,7 +381,7 @@ export function NotificationBannerRoot({
       ref={container}
       className="x-govuk-ui-notification-banner-container"
       data-closing={closing || undefined}
-      data-sound-enter={success ? "success" : undefined}
+      data-sound-enter={arrival}
     >
       {element}
     </div>

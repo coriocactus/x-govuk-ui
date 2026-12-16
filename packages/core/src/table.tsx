@@ -13,7 +13,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { Anchor, type AnchorProps } from "./anchor";
+import type { AnchorProps } from "./anchor";
+import { LinkAction } from "./link-action";
 import { duration, easeOut, useMotionTiming } from "./motion";
 import { useMergedRef } from "./refs";
 import { ScrollArea } from "./scroll-area";
@@ -247,45 +248,6 @@ export type TableActionProps = Omit<HTMLAttributes<HTMLElement>, "onClick"> & {
  * `href` or `render`, and a button without. Its target is at least 24 pixels square, as WCAG 2.2
  * asks, though its row stays as tall as its text.
  */
-export function TableAction({
-  href,
-  onClick,
-  children,
-  hiddenText,
-  render,
-  className = "",
-  ref,
-  ...props
-}: TableActionProps) {
-  const content = (
-    <>
-      {children}
-      {hiddenText && <span className="x-govuk-ui-visually-hidden"> {hiddenText}</span>}
-    </>
-  );
-  if (href === undefined && !render) {
-    return (
-      <button
-        {...props}
-        ref={ref as Ref<HTMLButtonElement>}
-        type="button"
-        className={`x-govuk-ui-table-action ${className}`.trim()}
-        onClick={onClick}
-      >
-        {content}
-      </button>
-    );
-  }
-  return (
-    <Anchor
-      {...props}
-      ref={ref as Ref<HTMLAnchorElement>}
-      render={render}
-      href={href}
-      onClick={onClick}
-      className={`x-govuk-ui-table-action ${className}`.trim()}
-    >
-      {content}
-    </Anchor>
-  );
+export function TableAction({ className = "", ...props }: TableActionProps) {
+  return <LinkAction {...props} className={`x-govuk-ui-table-action ${className}`.trim()} />;
 }

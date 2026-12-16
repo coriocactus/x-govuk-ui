@@ -9,8 +9,9 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
-import { Anchor, type AnchorProps } from "./anchor";
+import type { AnchorProps } from "./anchor";
 import { useLabels } from "./labels";
+import { LinkAction } from "./link-action";
 import { useMotionTiming } from "./motion";
 import { useMergedRef } from "./refs";
 
@@ -137,48 +138,12 @@ export const defaultSummaryListLabels: SummaryListLabels = {
 };
 
 /** An action for a row or a card, such as Change or Remove. */
-export function SummaryListAction({
-  href,
-  onClick,
-  children: ownChildren,
-  hiddenText,
-  render,
-  className = "",
-  ref,
-  ...props
-}: SummaryListActionProps) {
+export function SummaryListAction({ children, className = "", ...props }: SummaryListActionProps) {
   const words = useLabels("summaryList", defaultSummaryListLabels);
-  const children = ownChildren ?? words.change;
-  const content = (
-    <>
-      {children}
-      {hiddenText && <span className="x-govuk-ui-visually-hidden"> {hiddenText}</span>}
-    </>
-  );
-  if (href === undefined && !render) {
-    return (
-      <button
-        {...props}
-        ref={ref as Ref<HTMLButtonElement>}
-        type="button"
-        className={`x-govuk-ui-summary-list-action ${className}`.trim()}
-        onClick={onClick}
-      >
-        {content}
-      </button>
-    );
-  }
   return (
-    <Anchor
-      {...props}
-      ref={ref as Ref<HTMLAnchorElement>}
-      render={render}
-      href={href}
-      onClick={onClick}
-      className={`x-govuk-ui-summary-list-action ${className}`.trim()}
-    >
-      {content}
-    </Anchor>
+    <LinkAction {...props} className={`x-govuk-ui-summary-list-action ${className}`.trim()}>
+      {children ?? words.change}
+    </LinkAction>
   );
 }
 

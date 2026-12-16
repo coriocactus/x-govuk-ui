@@ -176,6 +176,11 @@
   gap: 10px;
   white-space: nowrap;
 }
+/* The cell's gap already spaces a row's TableAction parts. Without a margin of its own, the line
+   between two sits halfway, as in a Table. */
+.x-govuk-ui-grouped-table-part > .x-govuk-ui-table-action + .x-govuk-ui-table-action {
+  margin-left: 0;
+}
 /* At the last step, people in a cell stand closer. They move there by transform, as the rest do. */
 .x-govuk-ui-grouped-table[data-step="tight"]
   .x-govuk-ui-avatar-group

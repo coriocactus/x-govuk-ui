@@ -246,7 +246,8 @@ export type TableActionProps = Omit<HTMLAttributes<HTMLElement>, "onClick"> & {
 /**
  * An action for one row, such as Change or Remove, as a link in GOV.UK's style. It is a link with
  * `href` or `render`, and a button without. Its target is at least 24 pixels square, as WCAG 2.2
- * asks, though its row stays as tall as its text.
+ * asks, though its row stays as tall as its text. It also works in a `DataTable` column's `cell`
+ * and in a `GroupedTableRow`'s `cells`.
  */
 export function TableAction({ className = "", ...props }: TableActionProps) {
   return <LinkAction {...props} className={`x-govuk-ui-table-action ${className}`.trim()} />;

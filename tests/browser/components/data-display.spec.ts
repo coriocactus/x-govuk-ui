@@ -134,6 +134,7 @@ test("a table's row actions keep the row's height and line, in any typeface and 
         return {
           top: rects[0]!.top,
           bottom: rects[0]!.bottom,
+          width: rects[0]!.width,
           lines: new Set(rects.map((rect) => Math.round(rect.top))).size,
         };
       };
@@ -215,11 +216,10 @@ test("a table's row actions keep the row's height and line, in any typeface and 
     content: ':root { --x-govuk-ui-font: Georgia, "DejaVu Serif", serif !important; }',
   });
   const serif = await rows();
-  // The first row of figures, after the headings, sets its text in the other typeface.
-  expect(serif[1]!.figure.bottom - serif[1]!.figure.top).not.toBeCloseTo(
-    plain[1]!.figure.bottom - plain[1]!.figure.top,
-    1,
-  );
+  // The first row of figures, after the headings, sets its text in the other typeface. Its width
+  // shows this, not its height. Where neither serif face is installed, Firefox may fall back to a
+  // face whose text is exactly as tall as the site's.
+  expect(serif[1]!.figure.width).not.toBeCloseTo(plain[1]!.figure.width, 1);
   await playground.set("actions", true);
   await check();
   await serifFace.evaluate((element) => (element as HTMLStyleElement).remove());

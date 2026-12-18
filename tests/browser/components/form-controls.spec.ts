@@ -1721,7 +1721,10 @@ test("the editor takes part in a Form: its popovers send nothing, it waits for f
   await toolbar.getByRole("button", { name: "Source" }).click();
   await expect(frame.locator(".x-govuk-ui-editor-source")).toBeVisible();
   expect((await box.boundingBox())!.width).toBe(width);
+  // Closing the source gives focus back to the document a frame later, with the editor's own
+  // selection. A selection set before then would give way to it.
   await toolbar.getByRole("button", { name: "Source" }).click();
+  await expect(document).toBeFocused();
   const square = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAIAQMAAAD+wSzIAAAABlBMVEX///+/v7+jQ3Y5AAAADklEQVQI12P4AIX8EAgALgAD/aNpbtEAAAAASUVORK5CYII=",
     "base64",

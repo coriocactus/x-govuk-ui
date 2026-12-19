@@ -179,8 +179,7 @@ export async function apiDiff(version: string): Promise<ApiChange[]> {
       continue;
     }
     const unpacked = join(into, name.replace("/", "-"));
-    Bun.spawnSync(["mkdir", "-p", unpacked]);
-    Bun.spawnSync(["tar", "xzf", join(into, tarball), "-C", unpacked]);
+    await new Bun.Archive(Bun.file(join(into, tarball))).extract(unpacked);
     const published = join(unpacked, "package");
 
     const [was, is] = await Promise.all([exportsOf(published), exportsOf(directory)]);

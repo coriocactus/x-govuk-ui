@@ -32,7 +32,6 @@ export async function compiledComposition(path: string) {
     throw: false,
     format: "cjs",
     target: "browser",
-    define: { "process.env.NODE_ENV": JSON.stringify("production") },
     plugins: [
       {
         name: "composable",

@@ -21,10 +21,7 @@ const result = await Bun.build({
   metafile: true,
   plugins: [sass],
   // The published workbench belongs to no checkout, so it shows no checkout's tag.
-  define: {
-    "process.env.NODE_ENV": JSON.stringify("production"),
-    "process.env.BUN_PUBLIC_CHECKOUT": "undefined",
-  },
+  define: { "process.env.BUN_PUBLIC_CHECKOUT": "undefined" },
 });
 if (!result.success) {
   throw new AggregateError(result.logs, "Workbench build failed");

@@ -31,15 +31,15 @@ import {
   isVariableDeclaration,
   isVariableStatement,
   type Node,
-} from "typescript/unstable/ast";
+} from "typescript/ast";
 import {
   API,
   type Symbol as CompilerSymbol,
-  NodeBuilderFlags,
   SignatureKind,
   SymbolFlags,
   type Type,
-} from "typescript/unstable/async";
+  TypeFormatFlags,
+} from "typescript/async";
 
 /** One member of an object type. */
 export type ApiMember = {
@@ -255,8 +255,8 @@ export async function readApi(): Promise<Api> {
   const api = new API({ cwd: root });
   try {
     const config = resolve(root, "tsconfig.json");
-    const snapshot = await api.updateSnapshot({ openProjects: [config] });
-    const project = snapshot.getProject(config) ?? snapshot.getProjects()[0];
+    const snapshot = await api.createSnapshot({ openProjects: [config] });
+    const project = snapshot.getConfiguredProject(config) ?? snapshot.getProjects()[0];
     if (!project) {
       throw new Error(`The compiler found no project at ${config}`);
     }
@@ -267,7 +267,7 @@ export async function readApi(): Promise<Api> {
     const ours = (path: string) => path.toLowerCase().startsWith(sources);
     const fileOf = (path: string) => path.slice(root.length + 1);
     const textOf = (type: Type) =>
-      checker.typeToString(type, undefined, NodeBuilderFlags.NoTruncation);
+      checker.typeToString(type, undefined, TypeFormatFlags.NoTruncation);
     const docOf = async (symbol: CompilerSymbol) =>
       flow(await symbol.getDocumentationComment(checker));
     const named = async (symbol: CompilerSymbol) =>
@@ -516,7 +516,7 @@ export async function readApi(): Promise<Api> {
               type: await checker.typeToString(
                 declaredType,
                 undefined,
-                NodeBuilderFlags.NoTruncation | NodeBuilderFlags.InTypeAlias,
+                TypeFormatFlags.NoTruncation | TypeFormatFlags.InTypeAlias,
               ),
             }),
       };

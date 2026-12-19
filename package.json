@@ -20,7 +20,7 @@
     "preview": "bun scripts/preview.ts",
     "typecheck": "bun check",
     "lint": "biome check .",
-    "format": "biome check --write .",
+    "fmt": "biome check --write .",
     "test": "bun test --parallel tests/unit",
     "test:browser": "bunx --bun playwright test",
     "check:static": "bun run lint && bun run typecheck && bun run test && bun run build && bun run build:lib && bun run build:mcp && bun scripts/consumer.ts",

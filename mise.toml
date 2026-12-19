@@ -11,5 +11,5 @@ run = [
   "mise install --locked",
   "mise exec -- bun update --latest --exact",
   "mise exec -- bunx --bun playwright install chromium firefox webkit",
-  "mise exec -- bun run check",
+  "mise exec -- bun run check:all",
 ]

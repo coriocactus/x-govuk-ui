@@ -42,7 +42,7 @@ try {
       include: ["app.tsx"],
     }),
   );
-  const checked = Bun.spawnSync([join(root, "node_modules/.bin/tsc"), "-p", folder], {
+  const checked = Bun.spawnSync(["bun", "check", "-p", folder], {
     stdout: "inherit",
     stderr: "inherit",
   });

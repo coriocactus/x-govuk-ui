@@ -112,7 +112,7 @@ bun run release 0.2.0
 # Install the browsers. Check lint, types, unit tests and the three builds.
 # Run the browser tests in Chromium, Firefox and WebKit.
 bunx --bun playwright install chromium firefox webkit
-bun run check
+bun run check:all
 ```
 
 ## For AI tools

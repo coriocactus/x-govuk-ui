@@ -331,9 +331,9 @@ export function ConversationContent({
   }
   return (
     <div
-      {...props}
       // A new element once streaming ends, so screen readers are given the whole reply at once.
       key={message.streaming ? "streaming" : "written"}
+      {...props}
       ref={contentRef}
       className={classes}
       aria-hidden={message.streaming || undefined}

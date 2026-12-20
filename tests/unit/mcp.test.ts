@@ -11,6 +11,9 @@ import { docsDocuments } from "../../site/llms";
 
 // The documents the site and the package build, written where the server reads them. An older
 // library's are beside them. They give no part its props, and list no hooks, functions or words.
+// Building the documents reads every part's types with TypeScript's checker. That takes about 2
+// seconds on one core, and up to 5 while the other test files run beside it, so the hook has 30
+// seconds instead of the 5 that Bun gives a hook.
 let place = "";
 let older = "";
 let index: DocsIndex;
@@ -41,7 +44,7 @@ beforeAll(async () => {
       JSON.stringify({ ...record, parts: record.parts.map(({ props, ...part }) => part) }),
     ),
   ]);
-});
+}, 30_000);
 afterAll(() =>
   Promise.all([place, older].map((path) => rm(path, { recursive: true, force: true }))),
 );

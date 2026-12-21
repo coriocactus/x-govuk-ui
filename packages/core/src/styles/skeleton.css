@@ -1,7 +1,9 @@
 /* Skeleton. Grey shapes where content will be. A soft band of light sweeps across them. The band
    only moves, so the browser's compositor runs it without painting the shapes again. The band
    crosses the width of the window at the same pace in every shape, so shapes in a column sweep
-   together. */
+   together. It keeps one pace, and takes 3.2 seconds to pass, so a shape lightens and darkens
+   over about a second. A band that eased would be at its fastest over the shapes, in the middle
+   of its way, and would flash across them. */
 .x-govuk-ui-skeleton {
   --x-govuk-ui-skeleton-base: var(--x-govuk-ui-secondary);
   --x-govuk-ui-skeleton-light: color-mix(
@@ -33,7 +35,7 @@
     var(--x-govuk-ui-skeleton-light) 50%,
     transparent 70%
   );
-  animation: x-govuk-ui-skeleton-sweep 1.6s ease-in-out infinite;
+  animation: x-govuk-ui-skeleton-sweep 3.2s linear infinite;
 }
 .x-govuk-ui-skeleton[data-variant="block"] {
   height: 48px;

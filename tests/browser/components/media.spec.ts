@@ -114,4 +114,50 @@ test("a lightbox opens, moves between photos with the keys and buttons, and retu
   const last = frame.getByRole("button", { name: /^Alexandra Palace/u });
   await expect(last).toBeFocused();
   await expect(last).toBeInViewport();
+  // Closed straight after moving through several photos, the photo still lands on its thumbnail.
+  // The gallery behind has only just followed, and must not carry the thumbnail on after the
+  // photo has set off for it. Each frame gives how far apart the two are, and the last one counts.
+  // In a short window, each row of photos is a scroll away from the next.
+  await page.setViewportSize({ width: 1280, height: 620 });
+  await frame.getByRole("button", { name: /^Tower Bridge over the Thames/u }).click();
+  await expect(viewer).toBeVisible();
+  await page.evaluate(() => {
+    const landing = { apart: -1 };
+    Object.assign(window, { landing });
+    const watch = () => {
+      const photo = [...document.querySelectorAll(".x-govuk-ui-lightbox-photo")]
+        .at(-1)
+        ?.getBoundingClientRect();
+      const place = document
+        .querySelector(".x-govuk-ui-lightbox-thumbnail[data-away]")
+        ?.getBoundingClientRect();
+      if (photo && place) {
+        landing.apart = Math.hypot(photo.left - place.left, photo.top - place.top);
+      }
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
+  // How far the gallery behind has scrolled. The viewer closes once the gallery has begun to
+  // follow the last photo, which is when a gallery that scrolled smoothly would be part of the way.
+  const scrolled = () =>
+    frame.locator(".x-govuk-ui-lightbox").evaluate((gallery) => {
+      let box = gallery.parentElement;
+      while (box && !/auto|scroll/u.test(getComputedStyle(box).overflowY)) {
+        box = box.parentElement;
+      }
+      return box?.scrollTop ?? 0;
+    });
+  for (let press = 0; press < 5; press++) {
+    await page.keyboard.press("ArrowRight");
+  }
+  await expect(viewer.locator(".x-govuk-ui-lightbox-count")).toHaveText("6 of 20");
+  const before = await scrolled();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(scrolled, { intervals: [10] }).not.toBe(before);
+  await page.keyboard.press("Escape");
+  await expect(viewer).toBeHidden();
+  expect(
+    await page.evaluate(() => (window as unknown as { landing: { apart: number } }).landing.apart),
+  ).toBeLessThan(1);
 });

@@ -48,6 +48,12 @@ const centre = (rect: Rect) => [rect.left + rect.width / 2, rect.top + rect.heig
 /**
  * Moves the photo between a thumbnail's place and its own, growing or shrinking on the way. At the
  * thumbnail's end it has the thumbnail's corners and no shadow, so the two match where they swap.
+ *
+ * The movement is an animation of its own, which the browser's compositor runs. The corners and
+ * the shadow are another. They need the photo painted again at each frame, which waits for the
+ * page's own work. In one animation with them, the movement would wait too, and the photo would
+ * stall whenever the page is busy. It is busy for about 80 milliseconds as it makes its first
+ * sound, which is often the sound of the viewer opening.
  */
 function fly(photo: HTMLElement, thumbnail: Rect, toThumbnail: boolean) {
   const style = getComputedStyle(photo);
@@ -64,23 +70,25 @@ function fly(photo: HTMLElement, thumbnail: Rect, toThumbnail: boolean) {
   const [fromX, fromY] = centre(thumbnail);
   const [toX, toY] = centre(own);
   const scale = thumbnail.width / own.width;
-  const frames = [
-    {
-      transform: `translate(${fromX - toX}px, ${fromY - toY}px) scale(${scale})`,
-      // The corners are scaled with the photo, so they are set larger to land at the thumbnail's.
-      borderRadius: `${6 / scale}px`,
-      boxShadow: "0 0 0 transparent",
-    },
-    { transform: style.transform, borderRadius: style.borderRadius, boxShadow: style.boxShadow },
+  const movement = [
+    { transform: `translate(${fromX - toX}px, ${fromY - toY}px) scale(${scale})` },
+    { transform: style.transform },
   ];
-  return photo.animate(toThumbnail ? frames.reverse() : frames, {
+  const look = [
+    // The corners are scaled with the photo, so they are set larger to land at the thumbnail's.
+    { borderRadius: `${6 / scale}px`, boxShadow: "0 0 0 transparent" },
+    { borderRadius: style.borderRadius, boxShadow: style.boxShadow },
+  ];
+  const timing: KeyframeAnimationOptions = {
     duration: toThumbnail ? 340 : 420,
     // It eases out to its place and back, without overshooting.
     easing: toThumbnail ? "cubic-bezier(0.4, 0, 0.2, 1)" : "cubic-bezier(0.22, 1, 0.36, 1)",
     // Back at the thumbnail, it stays there until the viewer has gone. Once it arrives at its own
     // place, it lets go, so it can slide away to the next photo.
     fill: toThumbnail ? "forwards" : "none",
-  });
+  };
+  photo.animate(toThumbnail ? look.reverse() : look, timing);
+  return photo.animate(toThumbnail ? movement.reverse() : movement, timing);
 }
 
 /** The words Lightbox writes, which a LabelsProvider can change. */
@@ -222,16 +230,15 @@ export function Lightbox({
   };
 
   // Behind the veil, the gallery follows the photos as they change, so each one's place is in sight
-  // for it to go back to.
+  // for it to go back to. It follows at once. A gallery still scrolling as the viewer closed
+  // would carry the place on after the photo had set off for it, and the photo would land beside
+  // its thumbnail. The other photos are faded out meanwhile, so the scrolling would not be seen.
   useEffect(() => {
     if (index === null || direction === 0) {
       return;
     }
-    thumbnails.current[index]?.scrollIntoView({
-      block: "nearest",
-      behavior: reduced ? "instant" : "smooth",
-    });
-  }, [index, direction, reduced]);
+    thumbnails.current[index]?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [index, direction]);
 
   // Focus moves to Close as it appears, where Base UI's focus would go, but at once. Base UI waits
   // for the next frame, and an arrow key pressed before then would go to the thumbnail, not the

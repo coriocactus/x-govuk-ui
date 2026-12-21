@@ -539,6 +539,12 @@ test("a question card asks in turn, takes letters and dates, skips, and lets an 
   const summary = frame.locator(".x-govuk-ui-form-steps-summary");
   await expect(frame.locator('.x-govuk-ui-question-card button[aria-busy="true"]')).toHaveCount(1);
   await expect(summary).toHaveCount(0);
+  // Meanwhile the question takes no input, so the answers listed are the answers sent. Skip
+  // would send them again, so it and Previous are disabled.
+  const questions = frame.locator(".x-govuk-ui-question-card .x-govuk-ui-form-steps-body");
+  await expect(questions).toHaveAttribute("inert", "");
+  await expect(frame.getByRole("button", { name: "Skip" })).toBeDisabled();
+  await expect(frame.getByRole("button", { name: "Previous" })).toBeDisabled();
   // Once done, the card lists the answers, and Change asks a question again with its answer.
   await expect(summary).toBeFocused();
   await expect(summary.locator(".x-govuk-ui-summary-list-value")).toHaveText([
@@ -548,6 +554,7 @@ test("a question card asks in turn, takes letters and dates, skips, and lets an 
     "Skipped",
   ]);
   await expect(frame.getByRole("status")).toHaveText("The agent carries on with your answers.");
+  await expect(questions).not.toHaveAttribute("inert");
   await summary
     .getByRole("button", {
       name: "Change your answer to Which address should I send your licence to?",

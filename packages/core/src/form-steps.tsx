@@ -347,9 +347,12 @@ export type UseFormStepsResult = {
   sent: boolean;
   /** Whether a step's `onContinue`, or `onComplete`, is running. */
   busy: boolean;
-  /** Goes back to the step before that applies. Null on the first step, and once sent. */
+  /**
+   * Goes back to the step before that applies. Null on the first step, and once sent. It does
+   * nothing while `busy`.
+   */
   back: (() => void) | null;
-  /** Skips the step on show. Null unless the step is `optional`. */
+  /** Skips the step on show. Null unless the step is `optional`. It does nothing while `busy`. */
   skip: (() => void) | null;
   /**
    * The answers as the form would send them now, leaving out steps that were skipped or do not
@@ -828,6 +831,10 @@ export function FormSteps({
   };
 
   const skip = () => {
+    // While the answers are saved or sent, a press would send them again, without this step's.
+    if (busy) {
+      return;
+    }
     const skipping = new Set(skipped).add(at);
     const answering = new Set(answered);
     answering.delete(at);
@@ -849,6 +856,9 @@ export function FormSteps({
 
   const previous = plan.filter((index) => index < at).at(-1);
   const goBack = () => {
+    if (busy) {
+      return;
+    }
     returning.current = false;
     if (previous !== undefined) {
       go(previous);
@@ -1033,7 +1043,7 @@ export function FormSteps({
   const backControl =
     drawBack && canGoBack ? (
       card ? (
-        <Button variant="outline" size="small" onClick={goBack}>
+        <Button variant="outline" size="small" disabled={busy} onClick={goBack}>
           {labels.back}
         </Button>
       ) : (
@@ -1059,6 +1069,7 @@ export function FormSteps({
     <Button
       variant={card ? "outline" : "secondary"}
       size={card ? "small" : undefined}
+      disabled={busy}
       onClick={skip}
     >
       {labels.skip}
@@ -1122,7 +1133,12 @@ export function FormSteps({
   };
 
   const body = (
-    <div className="x-govuk-ui-form-steps-body">
+    // While a step's answers are saved or sent, the steps take no input, so the answers on show
+    // are the answers sent. The keys that choose an answer pass over them too. The steps are not
+    // disabled, because a disabled field leaves the form's data, and the answers are listed from
+    // that data once they are sent. Skip and Back do nothing meanwhile, and the form's own
+    // buttons for them are disabled.
+    <div className="x-govuk-ui-form-steps-body" inert={busy}>
       {!card && drawProgress && <StepsProgress />}
       {/* On a page, once the answers are sent, a Panel above them says so, as GOV.UK's
           confirmation page does. */}

@@ -1,7 +1,7 @@
 "use client";
 
 import { type ComponentPropsWithRef, type ReactNode, useEffect, useRef, useState } from "react";
-import { AutoHeight } from "./auto-height";
+import { AutoHeight, AutoHeightStage } from "./auto-height";
 import { Button, ButtonGroup } from "./button";
 import { Form } from "./form";
 import { useLabels } from "./labels";
@@ -68,8 +68,9 @@ type Stage = "ask" | "report" | "thanks";
  * problem. It shows one stage at a time, as GOV.UK's does, so once users answer, the question
  * gives way. Yes turns to thanks. No and the report button turn to a short Form. The Form's Cancel
  * brings the question back, and sending the Form turns to thanks. The thanks take focus, so screen
- * readers hear them. Each stage fades in as the band eases to its height, with the same AutoHeight
- * as FormSteps' card. The buttons are outline Buttons, which stand out on the tinted band.
+ * readers hear them. Each stage fades out as the next fades in over it, while the band eases to the
+ * new height, with the same AutoHeight as FormSteps' card. The buttons are outline Buttons, which
+ * stand out on the tinted band.
  */
 export function Feedback({
   onAnswer,
@@ -119,7 +120,7 @@ export function Feedback({
   return (
     <div {...props} className={`x-govuk-ui-feedback ${className}`.trim()}>
       <AutoHeight stage={stage}>
-        {stage === "ask" && (
+        <AutoHeightStage show={stage === "ask"}>
           <div className="x-govuk-ui-feedback-row">
             {/* The question and its answers stay together, so on a narrow page they keep a row
                 of their own above the report button, as GOV.UK's do. */}
@@ -160,8 +161,8 @@ export function Feedback({
               {labels.report}
             </Button>
           </div>
-        )}
-        {stage === "report" && (
+        </AutoHeightStage>
+        <AutoHeightStage show={stage === "report"}>
           <Form
             ref={form}
             className="x-govuk-ui-feedback-form"
@@ -194,12 +195,12 @@ export function Feedback({
               </Button>
             </ButtonGroup>
           </Form>
-        )}
-        {stage === "thanks" && (
+        </AutoHeightStage>
+        <AutoHeightStage show={stage === "thanks"}>
           <p ref={thanks} className="x-govuk-ui-feedback-thanks" role="status" tabIndex={-1}>
             {labels.thanks}
           </p>
-        )}
+        </AutoHeightStage>
       </AutoHeight>
     </div>
   );

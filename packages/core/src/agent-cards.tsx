@@ -340,9 +340,9 @@ const icon = (
  * answer can take any words.
  *
  * Continue, or Command with Enter, moves on. Back goes back. Skip passes over a question that need
- * not be answered. Each question fades in as the card eases to its height. A ring in the header
- * fills as the questions are answered. When all are done, the card shows the answers in a Summary
- * list, each with Change.
+ * not be answered. Each question fades out as the next fades in over it, while the card eases to
+ * the new height. A ring in the header fills as the questions are answered. When all are done, the
+ * card shows the answers in a Summary list, each with Change.
  *
  * As in FormSteps, its `className` and `style` go on the card, and every other prop on its form.
  */

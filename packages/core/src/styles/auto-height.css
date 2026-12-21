@@ -10,3 +10,17 @@
 .x-govuk-ui-auto-height[data-moving] {
   overflow: clip;
 }
+/* Content that is leaving stays where it was, out of the layout, as it fades out over what takes
+   its place. The box then measures only the new content. A part that keeps its own content as it
+   leaves gives it the place it had. */
+.x-govuk-ui-auto-height > div {
+  position: relative;
+}
+.x-govuk-ui-auto-height [data-leaving] {
+  box-sizing: border-box;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}

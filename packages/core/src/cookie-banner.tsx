@@ -2,7 +2,7 @@
 
 import { AnimatePresence } from "motion/react";
 import { type ComponentPropsWithRef, type ReactNode, useEffect, useRef, useState } from "react";
-import { AutoHeight } from "./auto-height";
+import { AutoHeight, AutoHeightStage } from "./auto-height";
 import { Button, ButtonGroup } from "./button";
 import { useLabels } from "./labels";
 import { Link } from "./link";
@@ -115,9 +115,10 @@ export function CookieBanner({
           aria-label={labels.region(typeof serviceName === "string" ? serviceName : null)}
           {...fold}
         >
-          {/* The message fades in as the banner eases to its new height. */}
+          {/* The question fades out as the message fades in over it, while the banner eases to
+              its new height. */}
           <AutoHeight stage={choice}>
-            {choice === null ? (
+            <AutoHeightStage show={choice === null}>
               <WidthContainer className="x-govuk-ui-cookie-banner-message">
                 <h2 className="x-govuk-ui-cookie-banner-heading">{labels.heading(serviceName)}</h2>
                 {labels.message}
@@ -127,21 +128,25 @@ export function CookieBanner({
                   <Link href={cookiesHref}>{labels.view}</Link>
                 </ButtonGroup>
               </WidthContainer>
-            ) : (
+            </AutoHeightStage>
+            <AutoHeightStage show={choice !== null}>
               <WidthContainer
                 ref={message}
                 className="x-govuk-ui-cookie-banner-message"
                 role="alert"
                 tabIndex={-1}
               >
-                <p>{labels.chosen(choice, <Link href={cookiesHref}>{labels.change}</Link>)}</p>
+                <p>
+                  {choice !== null &&
+                    labels.chosen(choice, <Link href={cookiesHref}>{labels.change}</Link>)}
+                </p>
                 <ButtonGroup>
                   <Button variant="outline" onClick={() => setHidden(true)}>
                     {labels.hide}
                   </Button>
                 </ButtonGroup>
               </WidthContainer>
-            )}
+            </AutoHeightStage>
           </AutoHeight>
         </MotionDiv>
       )}

@@ -44,12 +44,12 @@ test("feedback folds into its form and into thanks, Cancel brings the question b
   await open("feedback");
   // The band clips the form from the frame the form comes, and the field that takes focus scrolls
   // nothing. Either fault shows for a frame or two, so each frame is counted. A frame spills when
-  // the content is taller than a band that does not clip. The frames in which the form is still
-  // fading in are counted too. The example makes a new band each time it asks again, so each
-  // frame looks for the band.
+  // the content is taller than a band that does not clip. The frames in which the question is
+  // still leaving, and those in which the form is still fading in, are counted too. The example
+  // makes a new band each time it asks again, so each frame looks for the band.
   const band = frame.locator(".x-govuk-ui-feedback > .x-govuk-ui-auto-height");
   await page.evaluate(() => {
-    const frames = { spilled: 0, scrolled: 0, fading: 0 };
+    const frames = { spilled: 0, scrolled: 0, leaving: 0, fading: 0 };
     Object.assign(window, { bandFrames: frames });
     const watch = () => {
       const box = document.querySelector<HTMLElement>(
@@ -66,7 +66,11 @@ test("feedback folds into its form and into thanks, Cancel brings the question b
         if (box.scrollTop > 0 || (box.parentElement?.scrollTop ?? 0) > 0) {
           frames.scrolled++;
         }
-        if (getComputedStyle(content).opacity !== "1") {
+        if (content.querySelector("[data-leaving]")) {
+          frames.leaving++;
+        }
+        const stage = content.querySelector(":scope > :not([data-leaving])");
+        if (stage && getComputedStyle(stage).opacity !== "1") {
           frames.fading++;
         }
       }
@@ -92,7 +96,8 @@ test("feedback folds into its form and into thanks, Cancel brings the question b
     .toBe(true);
   const frames = await bandFrames();
   expect(frames).toMatchObject({ spilled: 0, scrolled: 0 });
-  // The form took focus at once, above, and fades in as the band eases.
+  // The form took focus at once, above. It fades in as the question fades out over it.
+  expect(frames.leaving).toBeGreaterThan(0);
   expect(frames.fading).toBeGreaterThan(0);
   await frame.getByRole("button", { name: "Cancel" }).click();
   await expect(notUseful).toBeFocused();

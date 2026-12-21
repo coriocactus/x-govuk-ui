@@ -409,6 +409,32 @@ test("a question card asks in turn, takes letters and dates, skips, and lets an 
   open,
 }) => {
   await open("question-card");
+  // A question that leaves stays where it was, taking no input, while it fades out over the next.
+  // It leaves within a few frames, so each frame is counted.
+  await page.evaluate(() => {
+    const frames = { leaving: 0, astray: 0 };
+    Object.assign(window, { stepFrames: frames });
+    const watch = () => {
+      const card = document.querySelector(".x-govuk-ui-question-card");
+      const going = card?.querySelector<HTMLElement>("[data-leaving]");
+      const shown = card?.querySelector<HTMLElement>(
+        ".x-govuk-ui-form-step:not([hidden], [data-leaving])",
+      );
+      if (going) {
+        frames.leaving++;
+        const moved =
+          shown &&
+          (going.offsetTop !== shown.offsetTop ||
+            going.offsetLeft !== shown.offsetLeft ||
+            going.offsetWidth !== shown.offsetWidth);
+        if (!going.inert || moved) {
+          frames.astray++;
+        }
+      }
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
   // One question at a time. Next without an answer shows GOV.UK's error message.
   const footer = frame.locator(".x-govuk-ui-question-card .x-govuk-ui-form-steps-footer");
   const foot = (await footer.boundingBox())!.y;
@@ -423,6 +449,12 @@ test("a question card asks in turn, takes letters and dates, skips, and lets an 
   await page.keyboard.press("ControlOrMeta+Enter");
   // A question can ask for a date. One that need not be answered can be skipped.
   await expect(frame.getByRole("group", { name: /When did you move/u })).toBeVisible();
+  await expect(frame.locator(".x-govuk-ui-question-card [data-leaving]")).toHaveCount(0);
+  const stepFrames = await page.evaluate(
+    () => (window as unknown as { stepFrames: Record<string, number> }).stepFrames,
+  );
+  expect(stepFrames.leaving).toBeGreaterThan(0);
+  expect(stepFrames.astray).toBe(0);
   // The card keeps its foot still as it changes height, so the buttons stay under the pointer.
   await expect.poll(async () => Math.abs((await footer.boundingBox())!.y - foot)).toBeLessThan(1);
   // A move has already happened, so the calendar offers no future day, and a typed one is an

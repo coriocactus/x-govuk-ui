@@ -18,7 +18,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { AutoHeight } from "./auto-height";
+import { AutoHeight, fadeOut } from "./auto-height";
 import { BackLink, type BackLinkProps } from "./back-link";
 import { Button, ButtonGroup } from "./button";
 import { useControllableState } from "./controllable-state";
@@ -27,6 +27,7 @@ import { FormContext, type FormField, present } from "./field";
 import { Form, type FormErrors, type FormProps } from "./form";
 import { Kbd } from "./kbd";
 import { useLabels } from "./labels";
+import { useMotionTiming } from "./motion";
 import { Panel } from "./panel";
 import { useLatest, useMergedRef } from "./refs";
 import { inPageOrder, type Registry, useRegister, useRegistry } from "./registry";
@@ -475,7 +476,7 @@ function StepFields({
  * Its progress, its Back, its errors, its keys and its history can each be turned on or off. To
  * continue where users left off, such as with answers the service kept on its server, give
  * `defaultValues` and `defaultStep`. Focus moves to each step as it comes. In a card, each step
- * fades in as the card eases to its height.
+ * fades out as the next fades in over it, while the card eases to the new height.
  *
  * Its Back link, its progress and its list of answers are parts too: FormStepsBack,
  * FormStepsProgress and FormStepsSummary. Each one you place takes the place of the form's own. A
@@ -882,6 +883,59 @@ export function FormSteps({
   const card = layout === "card";
   const replaced = sent && Boolean(doneContent);
 
+  // What a card shows, which fades in as it changes. It is a step, the answers, or what takes
+  // their place once they are sent. The step is the one asked for, not the one on show. Steps in
+  // a wrapper register after the first render, which changes the step on show as the page loads,
+  // and that must start no fade.
+  let stage: number | "answers" | "done" = wanted;
+  if (replaced) {
+    stage = "done";
+  } else if (sent || (ready && wanted >= count)) {
+    stage = "answers";
+  }
+  // In a card, the step that was on show stays for a moment as it leaves, and fades out over what
+  // takes its place.
+  const timing = useMotionTiming();
+  const [lastStage, setLastStage] = useState(stage);
+  const [leaving, setLeaving] = useState<number | null>(null);
+  if (lastStage !== stage) {
+    setLastStage(stage);
+    const step = typeof lastStage === "number" && lastStage < count ? lastStage : null;
+    setLeaving(card && !timing.reduced ? step : null);
+  }
+  // The step that leaves keeps the place it had. Every step is in the layout only while it is on
+  // show, so the place is measured while it is, and given back as the step leaves.
+  const stepPlace = useRef({ top: 0, left: 0, width: 0 });
+  useLayoutEffect(() => {
+    const going =
+      leaving === null
+        ? null
+        : form.current?.querySelector<HTMLElement>(`[data-step="${leaving}"]`);
+    if (!going) {
+      setLeaving(null);
+      return;
+    }
+    const { top, left, width } = stepPlace.current;
+    Object.assign(going.style, { top: `${top}px`, left: `${left}px`, width: `${width}px` });
+    const stop = fadeOut(going, () => setLeaving(null));
+    return () => {
+      stop();
+      for (const side of ["top", "left", "width"]) {
+        going.style.removeProperty(side);
+      }
+    };
+  }, [leaving]);
+  useLayoutEffect(() => {
+    const shown = sent ? null : form.current?.querySelector<HTMLElement>(`[data-step="${at}"]`);
+    if (shown && !shown.hasAttribute("data-leaving")) {
+      stepPlace.current = {
+        top: shown.offsetTop,
+        left: shown.offsetLeft,
+        width: shown.offsetWidth,
+      };
+    }
+  });
+
   // The parts read the form through stable functions, so a FormStepsProvider is told of a change
   // only when the form changes.
   const latest = useLatest({ goBack, skip, change });
@@ -1038,6 +1092,7 @@ export function FormSteps({
         ...props
       } = each;
       const Title = `h${titleLevel}` as const;
+      const going = index !== null && index === leaving;
       return (
         <fieldset
           role="presentation"
@@ -1045,7 +1100,10 @@ export function FormSteps({
           ref={place}
           className={`x-govuk-ui-form-step ${className}`.trim()}
           data-step={index ?? undefined}
-          hidden={index !== at || sent}
+          hidden={(index !== at || sent) && !going}
+          // A step that is leaving takes no input, and screen readers pass over it.
+          data-leaving={going || undefined}
+          inert={going || props.inert}
           disabled={index !== null && index !== at && (skipped.has(index) || !plan.includes(index))}
         >
           {layout === "page" && title && (
@@ -1124,10 +1182,7 @@ export function FormSteps({
                   onClick={both(givenClick, replanSoon)}
                   onKeyUp={both(givenKeyUp, replanSoon)}
                 >
-                  {/* The stage is the step asked for, not the step on show. Steps in a wrapper
-                      register after the first render, which changes the step on show as the page
-                      loads, and that must start no fade. */}
-                  {card ? <AutoHeight stage={replaced ? "done" : wanted}>{body}</AutoHeight> : body}
+                  {card ? <AutoHeight stage={stage}>{body}</AutoHeight> : body}
                   {card ? (
                     <div className="x-govuk-ui-form-steps-footer">
                       {sent ? (

@@ -8,23 +8,25 @@
 .x-govuk-ui-message-rating {
   display: contents;
 }
-/* A chosen thumb fills in the text's colour and pops with a single overshoot. */
+/* A chosen thumb fills in the text's colour. The filled thumb sits over the outline. It grows from
+   its middle as it fades in, as Copy's tick does, and shrinks away the same way. It never grows
+   past its own size. */
 .x-govuk-ui-message-rate[aria-pressed="true"] {
   --x-govuk-ui-button-text: var(--x-govuk-ui-text);
 }
-.x-govuk-ui-message-rate svg path {
-  transition: fill var(--x-govuk-ui-duration-fast) ease;
-}
-.x-govuk-ui-message-rate[aria-pressed="true"] svg path {
+.x-govuk-ui-message-rate .x-govuk-ui-button-label path + path {
   fill: currentColor;
+  opacity: 0;
+  scale: 0.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    opacity var(--x-govuk-ui-duration-fast) ease,
+    scale var(--x-govuk-ui-duration-medium) var(--x-govuk-ui-ease-out);
 }
-.x-govuk-ui-message-rate[aria-pressed="true"] svg {
-  animation: x-govuk-ui-message-pop var(--x-govuk-ui-duration-slow) var(--x-govuk-ui-ease-overshoot);
-}
-@keyframes x-govuk-ui-message-pop {
-  40% {
-    scale: 1.3;
-  }
+.x-govuk-ui-message-rate[aria-pressed="true"] .x-govuk-ui-button-label path + path {
+  opacity: 1;
+  scale: 1;
 }
 /* Try again's arrow turns once round as it is pressed. */
 .x-govuk-ui-message-retry-icon {
@@ -56,9 +58,11 @@
     translate: -1px 0;
   }
 }
+/* The path has no class of the library's, so the rule that stops every part's motion passes it
+   by. */
 @media (prefers-reduced-motion: reduce) {
-  .x-govuk-ui-message-rate[aria-pressed="true"] svg {
-    animation: none;
+  .x-govuk-ui-message-rate .x-govuk-ui-button-label path + path {
+    transition: none;
   }
 }
 

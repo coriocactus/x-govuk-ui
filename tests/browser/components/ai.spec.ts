@@ -53,6 +53,11 @@ test("a conversation reply works through its steps, streams, cites and can be st
   const helpful = frame.getByRole("button", { name: "Helpful", exact: true });
   await helpful.click();
   await expect(helpful).toHaveAttribute("aria-pressed", "true");
+  // The chosen thumb fills, and the thumb itself keeps its size.
+  const thumb = helpful.locator(".x-govuk-ui-button-label svg");
+  const filled = thumb.locator("path").last();
+  await expect.poll(() => filled.evaluate((path) => getComputedStyle(path).opacity)).toBe("1");
+  expect(await thumb.evaluate((svg) => getComputedStyle(svg).animationName)).toBe("none");
   await frame.getByRole("button", { name: "Try again" }).click();
   await expect(frame.locator(".x-govuk-ui-streaming-caret")).toHaveCount(1);
   await expect(frame.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 10_000 });

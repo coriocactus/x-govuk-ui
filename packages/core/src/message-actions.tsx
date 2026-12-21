@@ -60,6 +60,14 @@ const icon = (path: ReactNode) => (
 const thumb = (
   <path d="M7 11v9H4v-9zM7 11l4-7c1.6 0 2.6 1.3 2.2 2.8L12.6 10H18a2 2 0 0 1 2 2.3l-1.1 6A2 2 0 0 1 16.9 20H7" />
 );
+// The thumb twice, one over the other. The second is the filled thumb, which the stylesheet
+// shows once the thumb is chosen.
+const thumbs = (
+  <>
+    {thumb}
+    {thumb}
+  </>
+);
 
 export type MessageRatingValue = "up" | "down";
 
@@ -89,8 +97,9 @@ export const defaultMessageRatingLabels: MessageRatingLabels = {
 };
 
 /**
- * A thumb up and a thumb down, for saying whether a reply helped. The chosen thumb fills and pops,
- * and pressing it again takes the rating back. Screen readers hear each as a pressed button.
+ * A thumb up and a thumb down, for saying whether a reply helped. The chosen thumb fills from its
+ * middle, and pressing it again takes the rating back. Screen readers hear each as a pressed
+ * button.
  */
 export function MessageRating({
   value,
@@ -107,14 +116,14 @@ export function MessageRating({
     <span {...props} className={`x-govuk-ui-message-rating ${className}`.trim()}>
       <MessageAction
         label={labels.up}
-        icon={icon(thumb)}
+        icon={icon(thumbs)}
         aria-pressed={rating === "up"}
         className="x-govuk-ui-message-rate"
         onClick={() => rate("up")}
       />
       <MessageAction
         label={labels.down}
-        icon={icon(<g transform="rotate(180 12 12)">{thumb}</g>)}
+        icon={icon(<g transform="rotate(180 12 12)">{thumbs}</g>)}
         aria-pressed={rating === "down"}
         className="x-govuk-ui-message-rate"
         onClick={() => rate("down")}

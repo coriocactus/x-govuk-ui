@@ -1,8 +1,9 @@
 "use client";
 
 import { type ComponentPropsWithRef, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { duration, easeOut, useMotionTiming } from "./motion";
-import { useMergedRef } from "./refs";
+import { useLatest, useMergedRef } from "./refs";
 
 const curve = `cubic-bezier(${easeOut.join(", ")})`;
 // Content rises into its place as it arrives, and goes on upward as it leaves. It leaves faster
@@ -75,6 +76,21 @@ export function AutoHeightStage({ show, children, ref, ...props }: AutoHeightSta
   );
 }
 
+/**
+ * Whether content is easing its own height, as a row that opens for an error message does, or a
+ * box that folds.
+ */
+function folds(content: HTMLElement) {
+  return content
+    .getAnimations({ subtree: true })
+    .some(
+      (animation) =>
+        animation instanceof CSSTransition &&
+        (animation.transitionProperty === "grid-template-rows" ||
+          animation.transitionProperty === "height"),
+    );
+}
+
 /** @internal The box is a div, which takes every other prop. */
 export type AutoHeightProps = ComponentPropsWithRef<"div"> & {
   /**
@@ -89,6 +105,11 @@ export type AutoHeightProps = ComponentPropsWithRef<"div"> & {
  * changes at once, so it can take focus at once. The box sets the height it measures as a style,
  * and its stylesheet eases it. The first height replaces `auto`, which CSS cannot ease from, so
  * the box never eases as it first shows.
+ *
+ * The box eases a change that comes in one step, such as a new stage. It does not ease a change
+ * that its content is easing already, such as an error message that opens under a question. It
+ * keeps to the content's height at each frame then. Eased twice, the box would trail the content
+ * and cut it short.
  *
  * Given a `stage`, the box fades the new content in as it eases. Content that carries
  * `data-leaving` is the old stage, kept while `fadeOut` fades it out. What stands beside it then
@@ -107,9 +128,20 @@ export function AutoHeight({
   const merged = useMergedRef(box, ref);
   const inner = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | null>(null);
+  const [following, setFollowing] = useState(false);
   const [moving, setMoving] = useState(false);
   const [fading, setFading] = useState(false);
   const timing = useMotionTiming();
+  const known = useLatest(height);
+  // A new stage is eased, whatever is folding inside the old one.
+  const staged = useRef(false);
+  const measure = () => {
+    const content = inner.current;
+    if (content && content.offsetHeight !== known.current) {
+      setFollowing(!staged.current && folds(content));
+      setHeight(content.offsetHeight);
+    }
+  };
   // A new stage rises a little as it fades in, so it does not cut in while the box moves. The
   // first stage does not fade, as the box does not ease as it first shows.
   const shown = useRef(stage);
@@ -118,6 +150,7 @@ export function AutoHeight({
       return;
     }
     shown.current = stage;
+    staged.current = true;
     const content = inner.current;
     if (timing.reduced || !content) {
       return;
@@ -157,19 +190,47 @@ export function AutoHeight({
   // clips new content from its first frame. An observer reports a new size only after that frame
   // is painted, with the new content drawn over whatever is beneath the box.
   useLayoutEffect(() => {
-    setHeight(inner.current?.offsetHeight ?? null);
+    measure();
+    staged.current = false;
   });
   // The observer finds a change that comes without a render, such as words that wrap as the page
-  // narrows.
+  // narrows, or a row that starts to open.
+  const measured = useLatest(measure);
   useLayoutEffect(() => {
     const element = inner.current;
     if (!element) {
       return;
     }
-    const observer = new ResizeObserver(() => setHeight(element.offsetHeight));
+    const observer = new ResizeObserver(() => measured.current());
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+  // While the content eases its own height, the box takes that height at the start of each frame.
+  // The observer is told of a new size after the frame is laid out, and React would set the
+  // height after the paint, so the box would stay a frame behind the content. Setting the height
+  // as the observer runs would resize what is around the box too late for the observers there,
+  // which the browser reports as an error. One frame more catches the height the content ends at.
+  useLayoutEffect(() => {
+    if (!following) {
+      return;
+    }
+    let last = false;
+    const follow = () => {
+      const content = inner.current;
+      if (!content) {
+        return;
+      }
+      if (content.offsetHeight !== known.current) {
+        flushSync(() => setHeight(content.offsetHeight));
+      }
+      if (!last) {
+        last = !folds(content);
+        frame = requestAnimationFrame(follow);
+      }
+    };
+    let frame = requestAnimationFrame(follow);
+    return () => cancelAnimationFrame(frame);
+  }, [following]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: Only a new height starts a transition.
   useLayoutEffect(() => {
     // To list the box's animations, the browser works out its styles, which starts the transition
@@ -204,6 +265,7 @@ export function AutoHeight({
       // that scrolls, which would scroll to the part that takes focus, and scroll back as the fade
       // ends.
       data-moving={moving || fading || undefined}
+      data-following={following || undefined}
       style={{ ...style, height: height ?? undefined }}
     >
       <div ref={inner}>{children}</div>

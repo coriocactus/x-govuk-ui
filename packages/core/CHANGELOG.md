@@ -34,6 +34,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed NotificationBanner and NotificationBannerRoot dropping a service's `tabIndex`, `aria-labelledby` and `data-sound-enter`. The banner set its own after them. An important banner could not take `tabIndex={-1}`, to be given focus. A banner could not be named by another heading, or arrive with another sound. A service's own now win. Without them, a banner is still named by its title. A success banner still takes `tabIndex` -1 and plays the success sound.
 - Fixed a Form's Error summary drawing over what is beneath it for a frame or two as it opened, such as a page's heading and the first field. A step of FormSteps' `card` layout, and so of QuestionCard, drew over the card's footer the same way when it was taller than the step before. The box that eases to the new height now clips its content from the frame the content comes.
 - Fixed Feedback showing the middle of its form for a frame as the form opened. The field that takes focus scrolled the band to itself, while the band was still as tall as the question.
+- Fixed FormSteps' `card` layout, and so QuestionCard, cutting a question short while an error message or a follow-up question eased open in it. The card stayed at its old height for about 100ms, then eased to the new one for 200ms more, and clipped the fields at its foot meanwhile. The card now keeps to its content's height at each frame, and closes with it the same way. Feedback and CookieBanner follow their content likewise.
 
 ## [0.8.0] - 2026-11-29
 

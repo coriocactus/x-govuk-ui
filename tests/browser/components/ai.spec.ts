@@ -410,12 +410,25 @@ test("a question card asks in turn, takes letters and dates, skips, and lets an 
 }) => {
   await open("question-card");
   // A question that leaves stays where it was, taking no input, while it fades out over the next.
-  // It leaves within a few frames, so each frame is counted.
+  // It leaves within a few frames, so each frame is counted. So is each frame in which the card
+  // cuts its question short, which is one where the question is taller than a card that clips.
   await page.evaluate(() => {
-    const frames = { leaving: 0, astray: 0 };
+    const frames = { leaving: 0, astray: 0, cut: 0 };
     Object.assign(window, { stepFrames: frames });
     const watch = () => {
       const card = document.querySelector(".x-govuk-ui-question-card");
+      const box = card?.querySelector<HTMLElement>(
+        ".x-govuk-ui-auto-height:not(.x-govuk-ui-form-summary)",
+      );
+      const content = box?.firstElementChild as HTMLElement | null | undefined;
+      if (
+        box &&
+        content &&
+        content.offsetHeight > box.offsetHeight &&
+        getComputedStyle(box).overflowY !== "visible"
+      ) {
+        frames.cut++;
+      }
       const going = card?.querySelector<HTMLElement>("[data-leaving]");
       const shown = card?.querySelector<HTMLElement>(
         ".x-govuk-ui-form-step:not([hidden], [data-leaving])",
@@ -476,8 +489,30 @@ test("a question card asks in turn, takes letters and dates, skips, and lets an 
   await frame.getByRole("textbox", { name: "Day" }).fill("1");
   await frame.getByRole("textbox", { name: "Month" }).fill("1");
   await frame.getByRole("textbox", { name: "Year" }).fill("2099");
+  // The error message eases open under the question. The card keeps to the question's height as
+  // it grows, and never cuts the fields short. A card that eased as well would trail behind.
+  await page.evaluate(() => {
+    (window as unknown as { stepFrames: Record<string, number> }).stepFrames.cut = 0;
+  });
   await frame.getByRole("button", { name: /^Next/u }).click();
   await expect(frame.getByText("Error: The date must be today or in the past")).toBeVisible();
+  await expect
+    .poll(() =>
+      frame
+        .locator(".x-govuk-ui-question-card")
+        .evaluate(
+          (card) =>
+            card
+              .getAnimations({ subtree: true })
+              .filter((animation) => animation instanceof CSSTransition).length,
+        ),
+    )
+    .toBe(0);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { stepFrames: Record<string, number> }).stepFrames.cut,
+    ),
+  ).toBe(0);
   await frame.getByRole("button", { name: "Skip" }).click();
   await expect(frame.getByRole("group", { name: "Which of these can you send me?" })).toBeVisible();
   await frame.getByRole("checkbox", { name: "Passport" }).check();

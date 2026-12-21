@@ -5,6 +5,11 @@
 .x-govuk-ui-auto-height {
   transition: height var(--x-govuk-ui-duration-glide) var(--x-govuk-ui-ease-glide);
 }
+/* The box keeps to the height of content that is easing its own height, and does not ease it
+   again. */
+.x-govuk-ui-auto-height[data-following] {
+  transition: none;
+}
 /* It clips without becoming a box that scrolls. A box with `overflow: hidden` scrolls to a field
    that takes focus below its edge, and shows the middle of its content for a frame. */
 .x-govuk-ui-auto-height[data-moving] {

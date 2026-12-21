@@ -20,14 +20,20 @@ export function AutoHeight({ className = "", style, children, ref, ...props }: A
   const inner = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   const [moving, setMoving] = useState(false);
+  // The content is measured as each render is drawn, before the browser paints it, so the box
+  // clips new content from its first frame. An observer reports a new size only after that frame
+  // is painted, with the new content drawn over whatever is beneath the box.
+  useLayoutEffect(() => {
+    setHeight(inner.current?.offsetHeight ?? null);
+  });
+  // The observer finds a change that comes without a render, such as words that wrap as the page
+  // narrows.
   useLayoutEffect(() => {
     const element = inner.current;
     if (!element) {
       return;
     }
-    const measure = () => setHeight(element.offsetHeight);
-    measure();
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(() => setHeight(element.offsetHeight));
     observer.observe(element);
     return () => observer.disconnect();
   }, []);

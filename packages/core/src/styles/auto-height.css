@@ -3,6 +3,8 @@
 .x-govuk-ui-auto-height {
   transition: height var(--x-govuk-ui-duration-slow) var(--x-govuk-ui-ease-out);
 }
+/* It clips without becoming a box that scrolls. A box with `overflow: hidden` scrolls to a field
+   that takes focus below its edge, and shows the middle of its content for a frame. */
 .x-govuk-ui-auto-height[data-moving] {
-  overflow: hidden;
+  overflow: clip;
 }

@@ -29,6 +29,8 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed a sortable TableHead leaving its arrows behind when its label wraps. The arrows sat in the middle of the heading's box, between its lines and as far as 58 pixels from the label. They now stay on the line of the word beside them, after the last word, or before the first in a numeric heading. The arrows are in the new `.x-govuk-ui-table-sort-arrows`, and `.x-govuk-ui-table-sort` is no longer a flex box, so a `gap` set on it no longer spaces them.
 - Fixed a Callout's arrow being hidden when it points at a control in a Popover, or on another floating surface, that opened after it. The callout now sits above the surface.
 - Fixed NotificationBanner and NotificationBannerRoot dropping a service's `tabIndex`, `aria-labelledby` and `data-sound-enter`. The banner set its own after them. An important banner could not take `tabIndex={-1}`, to be given focus. A banner could not be named by another heading, or arrive with another sound. A service's own now win. Without them, a banner is still named by its title. A success banner still takes `tabIndex` -1 and plays the success sound.
+- Fixed a Form's Error summary drawing over what is beneath it for a frame or two as it opened, such as a page's heading and the first field. A step of FormSteps' `card` layout, and so of QuestionCard, drew over the card's footer the same way when it was taller than the step before. The box that eases to the new height now clips its content from the frame the content comes.
+- Fixed Feedback showing the middle of its form for a frame as the form opened. The field that takes focus scrolled the band to itself, while the band was still as tall as the question.
 
 ## [0.8.0] - 2026-11-29
 

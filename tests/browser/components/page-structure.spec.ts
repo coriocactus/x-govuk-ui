@@ -42,11 +42,47 @@ test("feedback folds into its form and into thanks, Cancel brings the question b
   open,
 }) => {
   await open("feedback");
+  // The band clips the form from the frame the form comes, and the field that takes focus scrolls
+  // nothing. Either fault shows for a frame or two, so each frame is counted. A frame spills when
+  // the content is taller than a band that does not clip.
+  const band = frame.locator(".x-govuk-ui-feedback > .x-govuk-ui-auto-height");
+  await band.evaluate((box: HTMLElement) => {
+    const frames = { spilled: 0, scrolled: 0 };
+    Object.assign(window, { bandFrames: frames });
+    const watch = () => {
+      const content = box.firstElementChild as HTMLElement;
+      if (
+        content.offsetHeight > box.offsetHeight &&
+        getComputedStyle(box).overflowY === "visible"
+      ) {
+        frames.spilled++;
+      }
+      if (box.scrollTop > 0 || (box.parentElement?.scrollTop ?? 0) > 0) {
+        frames.scrolled++;
+      }
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
   // Once answered, the question gives way to the form, and Cancel brings it back.
   const notUseful = frame.getByRole("button", { name: "No this page is not useful" });
   await notUseful.click();
   await expect(frame.getByRole("textbox", { name: "What were you doing?" })).toBeFocused();
   await expect(frame.getByText("Is this page useful?")).toHaveCount(0);
+  // The counts are read once the band is as tall as the form.
+  await expect
+    .poll(() =>
+      band.evaluate(
+        (box: HTMLElement) =>
+          box.offsetHeight === (box.firstElementChild as HTMLElement).offsetHeight,
+      ),
+    )
+    .toBe(true);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { bandFrames: { spilled: number; scrolled: number } }).bandFrames,
+    ),
+  ).toEqual({ spilled: 0, scrolled: 0 });
   await frame.getByRole("button", { name: "Cancel" }).click();
   await expect(notUseful).toBeFocused();
   await notUseful.click();

@@ -26,6 +26,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 ### Changed
 
 - Changed Callout to look up a selector `anchor` again each time the page changes while it is open. The callout points at the first element that the selector names now. Before, it looked the selector up again only once the element it pointed at left the page. A selector can now follow a control into a popup and back, such as Source as it moves into the popup of the Editor's More.
+- Changed Lightbox to fade away, with every photo in it, when it closes before the photo showing has arrived, as when the arrow keys are held down. A photo has arrived once it has less than half its slide to go. Before, the photo was sent to its thumbnail from wherever it was, and crossed the page at its full size. When the photo showing does go back, the photos still sliding away now fade out in 150ms. The viewer has `data-fading` while it fades away.
 - Changed Feedback and CookieBanner to draw each stage in a `div` of its own, with no class, which stays on the page for the 150ms the stage takes to fade out. A selector that reaches a stage as the child of the element around it no longer matches, and both stages are on the page for those 150ms.
 
 ### Fixed
@@ -39,6 +40,8 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed FormSteps' `card` layout, and so QuestionCard, cutting a question short while an error message or a follow-up question eased open in it. The card stayed at its old height for about 100ms, then eased to the new one for 200ms more, and clipped the fields at its foot meanwhile. The card now keeps to its content's height at each frame, to a part of a pixel, and closes with it the same way. Feedback, CookieBanner and a Form's Error summary follow their content likewise.
 - Fixed FormSteps, and so QuestionCard, taking input while a step's `onContinue` or the form's `onComplete` ran. Users could change an answer after it was sent, and the list of answers then showed the changed one. Skip called `onComplete` a second time, without the step's answers, and Back left the step. The steps now take no input until it has run, and look as they did. Skip and a card's Back are disabled meanwhile, and `skip` and `back` from `useFormSteps` do nothing.
 - Fixed Lightbox's photo landing beside its thumbnail when the viewer closed straight after moving between photos. The gallery behind was still scrolling to the photo's place, and carried the place on after the photo had set off for it. The gallery now follows each photo at once, behind the veil.
+- Fixed Lightbox sending the wrong photo back to a thumbnail. A photo that came back while it was sliding away, as when the arrow keys go back and forth or round the gallery, was not taken for the photo showing. When the viewer then closed, the photo that had been arriving went to the other's thumbnail, at the wrong size.
+- Fixed Lightbox's photo landing off its thumbnail, and too large, when the viewer closed while the photo was still on its way out to its place.
 - Fixed Lightbox's photo stalling on its way to and from its thumbnail while the page was busy, such as for about 80ms as the page makes its first sound. The photo's movement now runs on the browser's compositor, apart from its corners and shadow.
 
 ## [0.8.0] - 2026-11-29

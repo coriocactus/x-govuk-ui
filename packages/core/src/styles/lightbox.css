@@ -121,8 +121,13 @@
   opacity: 0;
   transition: opacity 80ms ease;
 }
-.x-govuk-ui-lightbox-viewer[data-ending-style] .x-govuk-ui-lightbox-photo {
+/* A photo that has flown back is over its thumbnail, and goes at once as the thumbnail shows. A
+   viewer that closes while its photos are still sliding fades away with them instead. */
+.x-govuk-ui-lightbox-viewer[data-ending-style]:not([data-fading]) .x-govuk-ui-lightbox-photo {
   visibility: hidden;
+}
+.x-govuk-ui-lightbox-viewer[data-fading][data-ending-style] {
+  transition-duration: var(--x-govuk-ui-duration-fast);
 }
 .x-govuk-ui-lightbox-bar {
   display: flex;

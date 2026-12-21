@@ -114,50 +114,102 @@ test("a lightbox opens, moves between photos with the keys and buttons, and retu
   const last = frame.getByRole("button", { name: /^Alexandra Palace/u });
   await expect(last).toBeFocused();
   await expect(last).toBeInViewport();
-  // Closed straight after moving through several photos, the photo still lands on its thumbnail.
-  // The gallery behind has only just followed, and must not carry the thumbnail on after the
-  // photo has set off for it. Each frame gives how far apart the two are, and the last one counts.
-  // In a short window, each row of photos is a scroll away from the next.
+  // Closed while photos are still sliding, the photo showing still lands on its thumbnail. As its
+  // way back ends, before the viewer goes, the page says how far the photo is from the thumbnail,
+  // and how far out in height. The photo showing is the one with the thumbnail's address. In a
+  // short window, each row of photos is a scroll away from the next.
   await page.setViewportSize({ width: 1280, height: 620 });
-  await frame.getByRole("button", { name: /^Tower Bridge over the Thames/u }).click();
-  await expect(viewer).toBeVisible();
   await page.evaluate(() => {
-    const landing = { apart: -1 };
+    const landing = { apart: -1, taller: -1, faded: false };
     Object.assign(window, { landing });
+    let followed: Element | undefined;
     const watch = () => {
-      const photo = [...document.querySelectorAll(".x-govuk-ui-lightbox-photo")]
-        .at(-1)
-        ?.getBoundingClientRect();
-      const place = document
-        .querySelector(".x-govuk-ui-lightbox-thumbnail[data-away]")
-        ?.getBoundingClientRect();
-      if (photo && place) {
-        landing.apart = Math.hypot(photo.left - place.left, photo.top - place.top);
+      const viewer = document.querySelector(".x-govuk-ui-lightbox-viewer");
+      const place = document.querySelector(".x-govuk-ui-lightbox-thumbnail[data-away]");
+      const address = place?.querySelector("img")?.getAttribute("src");
+      const photo = [...document.querySelectorAll(".x-govuk-ui-lightbox-photo")].find(
+        (each) => each.getAttribute("src") === address,
+      );
+      landing.faded ||= Boolean(viewer?.hasAttribute("data-fading"));
+      if (viewer?.hasAttribute("data-closing") && photo && place && followed !== photo) {
+        followed = photo;
+        // The last of the photo's movements is its way back. One before it can still be running,
+        // such as its way out, if the viewer closes at once.
+        const flight = photo
+          .getAnimations()
+          .filter((animation) =>
+            (animation.effect as KeyframeEffect).getKeyframes().some((frame) => frame.transform),
+          )
+          .at(-1);
+        void flight?.finished.then(() => {
+          const [from, to] = [photo.getBoundingClientRect(), place.getBoundingClientRect()];
+          landing.apart = Math.hypot(from.left - to.left, from.top - to.top);
+          landing.taller = Math.abs(from.height - to.height);
+        });
       }
       requestAnimationFrame(watch);
     };
     requestAnimationFrame(watch);
   });
-  // How far the gallery behind has scrolled. The viewer closes once the gallery has begun to
-  // follow the last photo, which is when a gallery that scrolled smoothly would be part of the way.
-  const scrolled = () =>
-    frame.locator(".x-govuk-ui-lightbox").evaluate((gallery) => {
-      let box = gallery.parentElement;
-      while (box && !/auto|scroll/u.test(getComputedStyle(box).overflowY)) {
-        box = box.parentElement;
-      }
-      return box?.scrollTop ?? 0;
+  // What the last close saw, which is then forgotten, so the next close is read afresh.
+  const landing = () =>
+    page.evaluate(() => {
+      const seen = (
+        window as unknown as { landing: { apart: number; taller: number; faded: boolean } }
+      ).landing;
+      const last = { ...seen };
+      Object.assign(seen, { apart: -1, taller: -1, faded: false });
+      return last;
     });
-  for (let press = 0; press < 5; press++) {
+  // A photo has arrived once it has less than half its slide to go.
+  const arrived = (name: string) =>
+    viewer.getByRole("img", { name }).evaluate((photo) => {
+      const { transform } = getComputedStyle(photo);
+      return (
+        transform === "none" || Math.abs(new DOMMatrixReadOnly(transform).m41) < innerWidth / 2
+      );
+    });
+  // The gallery behind has only just followed the last of six photos. It must not carry the
+  // thumbnail on after the photo has set off for it.
+  await frame.getByRole("button", { name: /^Tower Bridge over the Thames/u }).click();
+  await expect(viewer).toBeVisible();
+  for (let press = 0; press < 6; press++) {
     await page.keyboard.press("ArrowRight");
   }
-  await expect(viewer.locator(".x-govuk-ui-lightbox-count")).toHaveText("6 of 20");
-  const before = await scrolled();
-  await page.keyboard.press("ArrowRight");
-  await expect.poll(scrolled, { intervals: [10] }).not.toBe(before);
+  await expect(viewer.locator(".x-govuk-ui-lightbox-count")).toHaveText("7 of 20");
+  await expect
+    .poll(() => arrived("The west front of Westminster Abbey, with its two towers"))
+    .toBe(true);
   await page.keyboard.press("Escape");
   await expect(viewer).toBeHidden();
-  expect(
-    await page.evaluate(() => (window as unknown as { landing: { apart: number } }).landing.apart),
-  ).toBeLessThan(1);
+  const followed = await landing();
+  expect(followed.faded).toBe(false);
+  expect(followed.apart).toBeGreaterThanOrEqual(0);
+  expect(followed.apart).toBeLessThan(1);
+  // A photo that comes back while it is sliding away is the photo that goes home, not the one
+  // that was arriving.
+  await frame.getByRole("button", { name: /^Tower Bridge over the Thames/u }).click();
+  await expect(viewer).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowLeft");
+  await expect(viewer.locator(".x-govuk-ui-lightbox-count")).toHaveText("1 of 20");
+  await expect
+    .poll(() => arrived("Tower Bridge over the Thames at dawn, its towers lit against a pale sky"))
+    .toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(viewer).toBeHidden();
+  const back = await landing();
+  expect(back.apart).toBeGreaterThanOrEqual(0);
+  expect(back.apart).toBeLessThan(1);
+  expect(back.taller).toBeLessThan(1);
+  // With the keys held down, the photo showing has not arrived when the viewer closes. It is not
+  // sent across the page. The viewer fades away with its photos.
+  await frame.getByRole("button", { name: /^Tower Bridge over the Thames/u }).click();
+  await expect(viewer).toBeVisible();
+  for (let press = 0; press < 12; press++) {
+    await page.keyboard.press("ArrowRight");
+  }
+  await page.keyboard.press("Escape");
+  await expect(viewer).toBeHidden();
+  expect((await landing()).faded).toBe(true);
 });

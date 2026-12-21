@@ -13,7 +13,7 @@ import {
 } from "react";
 import { MediaCredit } from "./card";
 import { useLabels } from "./labels";
-import { useMotionTiming } from "./motion";
+import { duration, useMotionTiming } from "./motion";
 import { useOverlaySound } from "./overlay";
 import { useScopeSound } from "./sound-scope";
 
@@ -57,16 +57,14 @@ const centre = (rect: Rect) => [rect.left + rect.width / 2, rect.top + rect.heig
  */
 function fly(photo: HTMLElement, thumbnail: Rect, toThumbnail: boolean) {
   const style = getComputedStyle(photo);
-  // A photo closed part way through sliding in leaves from where it has reached. Its own place is
-  // where it would come to rest.
-  const slid = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
+  // A photo closed part way through sliding in, or through flying out to its place, leaves from
+  // where it has reached. Its own place is where it would come to rest, at its own size. It is
+  // scaled about its middle, so its middle is as far from its place as it has been moved.
+  const moved = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
   const box = photo.getBoundingClientRect();
-  const own = {
-    left: box.left - slid.m41,
-    top: box.top - slid.m42,
-    width: box.width,
-    height: box.height,
-  };
+  const [x, y] = centre(box);
+  const [width, height] = [box.width / moved.a, box.height / moved.d];
+  const own = { left: x - moved.m41 - width / 2, top: y - moved.m42 - height / 2, width, height };
   const [fromX, fromY] = centre(thumbnail);
   const [toX, toY] = centre(own);
   const scale = thumbnail.width / own.width;
@@ -134,11 +132,12 @@ export function Lightbox({
   const [index, setIndex] = useState<number | null>(null);
   const [direction, setDirection] = useState(0);
   const [closing, setClosing] = useState(false);
+  const [fading, setFading] = useState(false);
   const thumbnails = useRef<(HTMLButtonElement | null)[]>([]);
   const returnTo = useRef<HTMLElement | null>(null);
   const opening = useRef(false);
   const swipe = useRef<number | null>(null);
-  const shown = useRef<HTMLImageElement | null>(null);
+  const frame = useRef<HTMLDivElement>(null);
   // How far a photo slides as the next takes its place. It is a whole screen's width, so each photo
   // is fully off the screen at the start and end of its slide, as in a carousel.
   const travel = () => window.innerWidth;
@@ -196,6 +195,7 @@ export function Lightbox({
     opening.current = !reduced && rect !== null;
     returnTo.current = thumbnails.current[at] ?? null;
     setClosing(false);
+    setFading(false);
     setDirection(0);
     setIndex(at);
   };
@@ -217,9 +217,24 @@ export function Lightbox({
     // The photo's place comes into sight at once, if it is not already, so it has somewhere to go.
     thumbnails.current[index]?.scrollIntoView({ block: "nearest", behavior: "instant" });
     const rect = thumbnailRect(index);
-    // The photo showing, not one still sliding away.
-    const photo = shown.current;
+    // The photo showing is the one with this photo's address, among those still sliding away. It
+    // is not always the last to arrive. A photo that comes back while it is sliding away, as
+    // when the keys go back and forth or round the gallery, is the element it was.
+    const photos = [...(frame.current?.children ?? [])].filter(
+      (each) => each instanceof HTMLElement,
+    );
+    const photo = photos.find((each) => each.getAttribute("src") === images[index]?.src);
     if (reduced || !rect || !photo) {
+      setIndex(null);
+      return;
+    }
+    // A photo with more than half its slide still to go has not arrived, as when the keys are held
+    // down. Sent back from there, it would cross the page at its full size once the veil had
+    // cleared. The viewer fades away instead, with every photo in it.
+    const { transform } = getComputedStyle(photo);
+    const slid = transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m41;
+    if (Math.abs(slid) > window.innerWidth / 2) {
+      setFading(true);
       setIndex(null);
       return;
     }
@@ -227,6 +242,13 @@ export function Lightbox({
     // closes as it lands. It stays closing until it has gone.
     setClosing(true);
     fly(photo, rect, true).finished.then(() => setIndex(null));
+    // The photos still sliding away fade out with the veil. Left to finish their slides, they
+    // would cross the page as it comes back into sight.
+    for (const other of photos) {
+      if (other !== photo) {
+        other.animate({ opacity: 0 }, { duration: duration.fast * 1000, fill: "forwards" });
+      }
+    }
   };
 
   // Behind the veil, the gallery follows the photos as they change, so each one's place is in sight
@@ -316,6 +338,7 @@ export function Lightbox({
           <Primitive.Popup
             className="x-govuk-ui-lightbox-viewer"
             data-closing={closing || undefined}
+            data-fading={fading || undefined}
             finalFocus={returnTo}
             aria-label={label}
             onKeyDown={(event) => {
@@ -387,17 +410,13 @@ export function Lightbox({
               <figure className="x-govuk-ui-lightbox-figure">
                 {/* Photos move as in a carousel. The photo showing slides away to one side as the
                     next slides in from the other. Both share one place. */}
-                <div className="x-govuk-ui-lightbox-frame">
+                <div ref={frame} className="x-govuk-ui-lightbox-frame">
                   <AnimatePresence initial={false} custom={direction}>
                     {current && (
                       <motion.img
                         key={`photo-${index}`}
                         ref={(photo: HTMLImageElement | null) => {
-                          if (!photo) {
-                            return;
-                          }
-                          shown.current = photo;
-                          if (!opening.current || index === null) {
+                          if (!photo || !opening.current || index === null) {
                             return;
                           }
                           opening.current = false;

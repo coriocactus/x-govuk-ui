@@ -53,8 +53,9 @@
   /* Small things that pop into place and overshoot a little, such as a reaction. */
   --x-govuk-ui-ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
   /* Following the pointer closely, as the Sidebar's highlight does. It moves at once, then settles
-     softly, so it answers the pointer without a lag. It is src/motion.ts's glide spring, and a
-     unit test checks the two match. */
+     softly, so it answers the pointer without a lag. A box that eases to the height of its content
+     moves on it too, because it starts from rest. It is src/motion.ts's glide spring, and a unit
+     test checks the two match. */
   --x-govuk-ui-ease-glide: linear(
     0,
     0.0414,

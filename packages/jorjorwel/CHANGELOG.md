@@ -4,6 +4,10 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 ## [Unreleased]
 
+### Visual
+
+- Changed EditorAISuggestion's panel to ease to the height of its content from rest, on the spring of `--x-govuk-ui-ease-glide`, as core's boxes that ease to their content now do. Before, it started at full speed.
+
 ### Fixed
 
 - Fixed the Editor undoing a selection that users made as one of its menus or popovers, such as Colour, finished closing. The selection went back to where the choice had left it, so the next key typed or control chosen acted there instead. The new selection now stays.

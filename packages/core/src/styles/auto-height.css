@@ -1,7 +1,9 @@
 /* A box eases to the height of its content, which it sets as a style, and clips the content while
-   it eases. */
+   it eases. It moves on the glide's spring, which starts from rest. The browser draws the new
+   content in the box's first frames, and can drop some of them. On a curve that starts at full
+   speed, the box makes most of its movement in those frames, so it seems to jump. */
 .x-govuk-ui-auto-height {
-  transition: height var(--x-govuk-ui-duration-slow) var(--x-govuk-ui-ease-out);
+  transition: height var(--x-govuk-ui-duration-glide) var(--x-govuk-ui-ease-glide);
 }
 /* It clips without becoming a box that scrolls. A box with `overflow: hidden` scrolls to a field
    that takes focus below its edge, and shows the middle of its content for a frame. */

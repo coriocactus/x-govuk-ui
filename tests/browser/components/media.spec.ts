@@ -169,6 +169,26 @@ test("a lightbox opens, moves between photos with the keys and buttons, and retu
         transform === "none" || Math.abs(new DOMMatrixReadOnly(transform).m41) < innerWidth / 2
       );
     });
+  // Moved on while it is still on its way out to its place, the photo that was opened slides
+  // away at once. It is more than half way off by the time the next photo has arrived, and is
+  // not held in its place while the next slides in over it.
+  await frame.getByRole("button", { name: /^Tower Bridge over the Thames/u }).click();
+  await expect(viewer).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect
+    .poll(() => arrived("The Elizabeth Tower, which holds Big Ben, against a blue sky"))
+    .toBe(true);
+  expect(
+    await viewer.getByRole("img", { name: /^Tower Bridge/u }).evaluateAll((photos) =>
+      photos.every((photo) => {
+        const box = photo.getBoundingClientRect();
+        return box.left + box.width / 2 < innerWidth / 4;
+      }),
+    ),
+  ).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(viewer).toBeHidden();
+  await landing();
   // The gallery behind has only just followed the last of six photos. It must not carry the
   // thumbnail on after the photo has set off for it.
   await frame.getByRole("button", { name: /^Tower Bridge over the Thames/u }).click();

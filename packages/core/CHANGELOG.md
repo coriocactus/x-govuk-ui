@@ -42,6 +42,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed Lightbox's photo landing beside its thumbnail when the viewer closed straight after moving between photos. The gallery behind was still scrolling to the photo's place, and carried the place on after the photo had set off for it. The gallery now follows each photo at once, behind the veil.
 - Fixed Lightbox sending the wrong photo back to a thumbnail. A photo that came back while it was sliding away, as when the arrow keys go back and forth or round the gallery, was not taken for the photo showing. When the viewer then closed, the photo that had been arriving went to the other's thumbnail, at the wrong size.
 - Fixed Lightbox's photo landing off its thumbnail, and too large, when the viewer closed while the photo was still on its way out to its place.
+- Fixed Lightbox holding the photo it had opened in its place when users moved on before the photo had arrived. The next photo slid in over it, and it then left in one jump, up to 355ms after the key. It now slides away at once, still growing.
 - Fixed Lightbox's photo stalling on its way to and from its thumbnail while the page was busy, such as for about 80ms as the page makes its first sound. The photo's movement now runs on the browser's compositor, apart from its corners and shadow.
 
 ## [0.8.0] - 2026-11-29

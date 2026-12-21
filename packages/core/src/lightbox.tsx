@@ -49,6 +49,13 @@ const centre = (rect: Rect) => [rect.left + rect.width / 2, rect.top + rect.heig
  * Moves the photo between a thumbnail's place and its own, growing or shrinking on the way. At the
  * thumbnail's end it has the thumbnail's corners and no shadow, so the two match where they swap.
  *
+ * The photo is moved in two ways, each by properties of its own. Its slide between photos is its
+ * `transform`. Its way to and from a thumbnail is its `translate` and `scale`, which the browser
+ * applies as well as the slide. Each therefore goes on whatever the other does. A photo that is
+ * moved on while it is still on its way out slides away at once, still growing. With both in
+ * `transform`, the way out would hold the photo in its place until it ended, as the next photo
+ * slid in over it.
+ *
  * The movement is an animation of its own, which the browser's compositor runs. The corners and
  * the shadow are another. They need the photo painted again at each frame, which waits for the
  * page's own work. In one animation with them, the movement would wait too, and the photo would
@@ -60,7 +67,11 @@ function fly(photo: HTMLElement, thumbnail: Rect, toThumbnail: boolean) {
   // A photo closed part way through sliding in, or through flying out to its place, leaves from
   // where it has reached. Its own place is where it would come to rest, at its own size. It is
   // scaled about its middle, so its middle is as far from its place as it has been moved.
-  const moved = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
+  const slide = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
+  const [left = 0, top = 0] =
+    style.translate === "none" ? [] : style.translate.split(" ").map(Number.parseFloat);
+  const grown = style.scale === "none" ? 1 : Number.parseFloat(style.scale);
+  const moved = new DOMMatrixReadOnly().translate(left, top).scale(grown).multiply(slide);
   const box = photo.getBoundingClientRect();
   const [x, y] = centre(box);
   const [width, height] = [box.width / moved.a, box.height / moved.d];
@@ -68,10 +79,15 @@ function fly(photo: HTMLElement, thumbnail: Rect, toThumbnail: boolean) {
   const [fromX, fromY] = centre(thumbnail);
   const [toX, toY] = centre(own);
   const scale = thumbnail.width / own.width;
-  const movement = [
-    { transform: `translate(${fromX - toX}px, ${fromY - toY}px) scale(${scale})` },
-    { transform: style.transform },
-  ];
+  const atThumbnail = { translate: `${fromX - toX}px ${fromY - toY}px`, scale: `${scale}` };
+  const movement = toThumbnail
+    ? [
+        // On its way back, its slide is undone as it goes, so it lands on the thumbnail wherever
+        // the slide had taken it.
+        { translate: style.translate, scale: style.scale, transform: style.transform },
+        { ...atThumbnail, transform: "none" },
+      ]
+    : [atThumbnail, { translate: "none", scale: "none" }];
   const look = [
     // The corners are scaled with the photo, so they are set larger to land at the thumbnail's.
     { borderRadius: `${6 / scale}px`, boxShadow: "0 0 0 transparent" },
@@ -82,11 +98,11 @@ function fly(photo: HTMLElement, thumbnail: Rect, toThumbnail: boolean) {
     // It eases out to its place and back, without overshooting.
     easing: toThumbnail ? "cubic-bezier(0.4, 0, 0.2, 1)" : "cubic-bezier(0.22, 1, 0.36, 1)",
     // Back at the thumbnail, it stays there until the viewer has gone. Once it arrives at its own
-    // place, it lets go, so it can slide away to the next photo.
+    // place, it lets go.
     fill: toThumbnail ? "forwards" : "none",
   };
   photo.animate(toThumbnail ? look.reverse() : look, timing);
-  return photo.animate(toThumbnail ? movement.reverse() : movement, timing);
+  return photo.animate(movement, timing);
 }
 
 /** The words Lightbox writes, which a LabelsProvider can change. */

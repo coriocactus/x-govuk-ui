@@ -115,8 +115,8 @@ export function CookieBanner({
           aria-label={labels.region(typeof serviceName === "string" ? serviceName : null)}
           {...fold}
         >
-          {/* The message changes at once, and the banner eases to its new height. */}
-          <AutoHeight>
+          {/* The message fades in as the banner eases to its new height. */}
+          <AutoHeight stage={choice}>
             {choice === null ? (
               <WidthContainer className="x-govuk-ui-cookie-banner-message">
                 <h2 className="x-govuk-ui-cookie-banner-heading">{labels.heading(serviceName)}</h2>

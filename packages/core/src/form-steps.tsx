@@ -474,8 +474,8 @@ function StepFields({
  *
  * Its progress, its Back, its errors, its keys and its history can each be turned on or off. To
  * continue where users left off, such as with answers the service kept on its server, give
- * `defaultValues` and `defaultStep`. Focus moves to each step as it comes, and a card eases to each
- * step's height.
+ * `defaultValues` and `defaultStep`. Focus moves to each step as it comes. In a card, each step
+ * fades in as the card eases to its height.
  *
  * Its Back link, its progress and its list of answers are parts too: FormStepsBack,
  * FormStepsProgress and FormStepsSummary. Each one you place takes the place of the form's own. A
@@ -1124,7 +1124,10 @@ export function FormSteps({
                   onClick={both(givenClick, replanSoon)}
                   onKeyUp={both(givenKeyUp, replanSoon)}
                 >
-                  {card ? <AutoHeight>{body}</AutoHeight> : body}
+                  {/* The stage is the step asked for, not the step on show. Steps in a wrapper
+                      register after the first render, which changes the step on show as the page
+                      loads, and that must start no fade. */}
+                  {card ? <AutoHeight stage={replaced ? "done" : wanted}>{body}</AutoHeight> : body}
                   {card ? (
                     <div className="x-govuk-ui-form-steps-footer">
                       {sent ? (

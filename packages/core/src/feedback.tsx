@@ -68,9 +68,8 @@ type Stage = "ask" | "report" | "thanks";
  * problem. It shows one stage at a time, as GOV.UK's does, so once users answer, the question
  * gives way. Yes turns to thanks. No and the report button turn to a short Form. The Form's Cancel
  * brings the question back, and sending the Form turns to thanks. The thanks take focus, so screen
- * readers hear them. The band eases to each stage's height while its words change at once, with
- * the same AutoHeight as FormSteps' card. The buttons are outline Buttons, which stand out on the
- * tinted band.
+ * readers hear them. Each stage fades in as the band eases to its height, with the same AutoHeight
+ * as FormSteps' card. The buttons are outline Buttons, which stand out on the tinted band.
  */
 export function Feedback({
   onAnswer,
@@ -119,7 +118,7 @@ export function Feedback({
 
   return (
     <div {...props} className={`x-govuk-ui-feedback ${className}`.trim()}>
-      <AutoHeight>
+      <AutoHeight stage={stage}>
         {stage === "ask" && (
           <div className="x-govuk-ui-feedback-row">
             {/* The question and its answers stay together, so on a narrow page they keep a row

@@ -2211,7 +2211,7 @@ const entries = {
     upstream: "",
     dependencies: "React",
     changes:
-      "A card that asks questions one at a time, with the steps of shadcn's Questionnaire. It is Form steps in its card layout, made from a list of questions as an agent sends them. A question can ask for a choice from Choices, with a letter or number for each answer that pressing chooses, one answer or several, and a last row that takes any words, or for some words, a number, a date, or one answer from a list. The questions come under a header whose ring fills as they are answered. Next, or Command with Enter, moves on, Previous goes back, and Skip passes over a question that need not be answered. Pressing Next without an answer shows GOV.UK's error message beside the question. The words change at once and the card eases to each question's height, while the footer stays put. Once done, the card lists the answers in a Summary list, each with Change to ask that question again. A date question can take a min and max, such as today for a date in the past, and a date outside them has GOV.UK's message, such as “The date must be today or in the past”. With calendar, it offers a Calendar beside its fields, which offers only the days between them.",
+      "A card that asks questions one at a time, with the steps of shadcn's Questionnaire. It is Form steps in its card layout, made from a list of questions as an agent sends them. A question can ask for a choice from Choices, with a letter or number for each answer that pressing chooses, one answer or several, and a last row that takes any words, or for some words, a number, a date, or one answer from a list. The questions come under a header whose ring fills as they are answered. Next, or Command with Enter, moves on, Previous goes back, and Skip passes over a question that need not be answered. Pressing Next without an answer shows GOV.UK's error message beside the question. Each question fades in as the card eases to its height, while the footer stays put. Once done, the card lists the answers in a Summary list, each with Change to ask that question again. A date question can take a min and max, such as today for a date in the past, and a date outside them has GOV.UK's message, such as “The date must be today or in the past”. With calendar, it offers a Calendar beside its fields, which offers only the days between them.",
     props: [
       choice(
         "markers",
@@ -2520,7 +2520,7 @@ const entries = {
     upstream: "cookie-banner",
     dependencies: "React · Motion",
     changes:
-      "GOV.UK's cookie banner, with its question and buttons. Once users choose, the question gives way at once to a message saying what they chose, as the banner eases to its new height, which takes focus so screen readers hear it, with an outline button to hide it. Hiding it folds the banner away.",
+      "GOV.UK's cookie banner, with its question and buttons. Once users choose, the question gives way to a message saying what they chose, with an outline button to hide it. The message fades in as the banner eases to its new height, and takes focus so screen readers hear it. Hiding it folds the banner away.",
     props: [text("serviceName", "Apply for a licence", { type: "ReactNode" })],
   },
   feedback: {
@@ -2532,7 +2532,7 @@ const entries = {
     upstream: "",
     dependencies: "React",
     changes:
-      "GOV.UK's “Is this page useful?” band, with outline Yes and No buttons and one to report a problem, which stand out on its tint. It shows one stage at a time, as GOV.UK's does. Once users answer, the question gives way. Yes turns to thanks. No and the report button turn to a short Form built from Textarea, whose Cancel brings the question back with focus on the button that opened it, and what was typed is kept. Sending turns to thanks, which takes focus so screen readers hear it. The band eases to each stage's height with the AutoHeight that FormSteps' card uses, and its words never fade or move. The example is the foot of a service's page, with the band at the end of the page's content, then the Footer.",
+      "GOV.UK's “Is this page useful?” band, with outline Yes and No buttons and one to report a problem, which stand out on its tint. It shows one stage at a time, as GOV.UK's does. Once users answer, the question gives way. Yes turns to thanks. No and the report button turn to a short Form built from Textarea, whose Cancel brings the question back with focus on the button that opened it, and what was typed is kept. Sending turns to thanks, which takes focus so screen readers hear it. Each stage fades in as the band eases to its height, with the AutoHeight that FormSteps' card uses. The example is the foot of a service's page, with the band at the end of the page's content, then the Footer.",
     props: [text("question", "Is this page useful?")],
   },
   "filter-chips": {

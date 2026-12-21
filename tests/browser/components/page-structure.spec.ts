@@ -44,10 +44,11 @@ test("feedback folds into its form and into thanks, Cancel brings the question b
   await open("feedback");
   // The band clips the form from the frame the form comes, and the field that takes focus scrolls
   // nothing. Either fault shows for a frame or two, so each frame is counted. A frame spills when
-  // the content is taller than a band that does not clip.
+  // the content is taller than a band that does not clip. The frames in which the form is still
+  // fading in are counted too.
   const band = frame.locator(".x-govuk-ui-feedback > .x-govuk-ui-auto-height");
   await band.evaluate((box: HTMLElement) => {
-    const frames = { spilled: 0, scrolled: 0 };
+    const frames = { spilled: 0, scrolled: 0, fading: 0 };
     Object.assign(window, { bandFrames: frames });
     const watch = () => {
       const content = box.firstElementChild as HTMLElement;
@@ -59,6 +60,9 @@ test("feedback folds into its form and into thanks, Cancel brings the question b
       }
       if (box.scrollTop > 0 || (box.parentElement?.scrollTop ?? 0) > 0) {
         frames.scrolled++;
+      }
+      if (getComputedStyle(content).opacity !== "1") {
+        frames.fading++;
       }
       requestAnimationFrame(watch);
     };
@@ -78,11 +82,12 @@ test("feedback folds into its form and into thanks, Cancel brings the question b
       ),
     )
     .toBe(true);
-  expect(
-    await page.evaluate(
-      () => (window as unknown as { bandFrames: { spilled: number; scrolled: number } }).bandFrames,
-    ),
-  ).toEqual({ spilled: 0, scrolled: 0 });
+  const frames = await page.evaluate(
+    () => (window as unknown as { bandFrames: Record<string, number> }).bandFrames,
+  );
+  expect(frames).toMatchObject({ spilled: 0, scrolled: 0 });
+  // The form took focus at once, above, and fades in as the band eases.
+  expect(frames.fading).toBeGreaterThan(0);
   await frame.getByRole("button", { name: "Cancel" }).click();
   await expect(notUseful).toBeFocused();
   await notUseful.click();

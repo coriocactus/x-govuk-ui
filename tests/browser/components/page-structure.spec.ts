@@ -45,29 +45,37 @@ test("feedback folds into its form and into thanks, Cancel brings the question b
   // The band clips the form from the frame the form comes, and the field that takes focus scrolls
   // nothing. Either fault shows for a frame or two, so each frame is counted. A frame spills when
   // the content is taller than a band that does not clip. The frames in which the form is still
-  // fading in are counted too.
+  // fading in are counted too. The example makes a new band each time it asks again, so each
+  // frame looks for the band.
   const band = frame.locator(".x-govuk-ui-feedback > .x-govuk-ui-auto-height");
-  await band.evaluate((box: HTMLElement) => {
+  await page.evaluate(() => {
     const frames = { spilled: 0, scrolled: 0, fading: 0 };
     Object.assign(window, { bandFrames: frames });
     const watch = () => {
-      const content = box.firstElementChild as HTMLElement;
-      if (
-        content.offsetHeight > box.offsetHeight &&
-        getComputedStyle(box).overflowY === "visible"
-      ) {
-        frames.spilled++;
-      }
-      if (box.scrollTop > 0 || (box.parentElement?.scrollTop ?? 0) > 0) {
-        frames.scrolled++;
-      }
-      if (getComputedStyle(content).opacity !== "1") {
-        frames.fading++;
+      const box = document.querySelector<HTMLElement>(
+        ".x-govuk-ui-feedback > .x-govuk-ui-auto-height",
+      );
+      const content = box?.firstElementChild as HTMLElement | null;
+      if (box && content) {
+        if (
+          content.offsetHeight > box.offsetHeight &&
+          getComputedStyle(box).overflowY === "visible"
+        ) {
+          frames.spilled++;
+        }
+        if (box.scrollTop > 0 || (box.parentElement?.scrollTop ?? 0) > 0) {
+          frames.scrolled++;
+        }
+        if (getComputedStyle(content).opacity !== "1") {
+          frames.fading++;
+        }
       }
       requestAnimationFrame(watch);
     };
     requestAnimationFrame(watch);
   });
+  const bandFrames = () =>
+    page.evaluate(() => (window as unknown as { bandFrames: Record<string, number> }).bandFrames);
   // Once answered, the question gives way to the form, and Cancel brings it back.
   const notUseful = frame.getByRole("button", { name: "No this page is not useful" });
   await notUseful.click();
@@ -82,9 +90,7 @@ test("feedback folds into its form and into thanks, Cancel brings the question b
       ),
     )
     .toBe(true);
-  const frames = await page.evaluate(
-    () => (window as unknown as { bandFrames: Record<string, number> }).bandFrames,
-  );
+  const frames = await bandFrames();
   expect(frames).toMatchObject({ spilled: 0, scrolled: 0 });
   // The form took focus at once, above, and fades in as the band eases.
   expect(frames.fading).toBeGreaterThan(0);
@@ -101,6 +107,17 @@ test("feedback folds into its form and into thanks, Cancel brings the question b
   await expect(frame.getByText("Thank you for your feedback")).toBeFocused();
   await frame.getByRole("button", { name: "Ask again" }).click();
   await expect(frame.getByRole("button", { name: "Yes this page is useful" })).toBeVisible();
+  // On a wide page the thanks are as tall as the question, so the band keeps its height. The
+  // thanks start below their place as they fade in, and they take focus. The band must not scroll
+  // to them. It would show them above their place, and drop them back as the fade ends.
+  await page.setViewportSize({ width: 1600, height: 800 });
+  await frame.getByRole("button", { name: "Yes this page is useful" }).click();
+  await expect(frame.getByText("Thank you for your feedback")).toBeFocused();
+  await expect
+    .poll(() => band.evaluate((box) => box.getAnimations({ subtree: true }).length))
+    .toBe(0);
+  expect(await bandFrames()).toMatchObject({ spilled: 0, scrolled: 0 });
+  await frame.getByRole("button", { name: "Ask again" }).click();
   // On a phone, as GOV.UK's does, Yes and No sit on one row, with the report button across the band
   // beneath them.
   await page.setViewportSize({ width: 375, height: 800 });

@@ -35,6 +35,7 @@ export function AutoHeight({
   const inner = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   const [moving, setMoving] = useState(false);
+  const [fading, setFading] = useState(false);
   const timing = useMotionTiming();
   // A new stage rises a little as it fades in, so it does not cut in while the box moves. The
   // first stage does not fade, as the box does not ease as it first shows. The browser runs the
@@ -45,16 +46,30 @@ export function AutoHeight({
       return;
     }
     shown.current = stage;
-    if (timing.reduced) {
+    const fade = timing.reduced
+      ? undefined
+      : inner.current?.animate(
+          [
+            { opacity: 0, translate: "0 3px" },
+            { opacity: 1, translate: "0 0" },
+          ],
+          { duration: duration.medium * 1000, easing: `cubic-bezier(${easeOut.join(", ")})` },
+        );
+    if (!fade) {
       return;
     }
-    inner.current?.animate(
-      [
-        { opacity: 0, translate: "0 3px" },
-        { opacity: 1, translate: "0 0" },
-      ],
-      { duration: duration.medium * 1000, easing: `cubic-bezier(${easeOut.join(", ")})` },
-    );
+    setFading(true);
+    let current = true;
+    // A fade that is cancelled ends too.
+    void Promise.allSettled([fade.finished]).then(() => {
+      if (current) {
+        setFading(false);
+      }
+    });
+    return () => {
+      current = false;
+      setFading(false);
+    };
   }, [stage, timing.reduced]);
   // The content is measured as each render is drawn, before the browser paints it, so the box
   // clips new content from its first frame. An observer reports a new size only after that frame
@@ -101,9 +116,12 @@ export function AutoHeight({
       {...props}
       ref={merged}
       className={`x-govuk-ui-auto-height ${className}`.trim()}
-      // It clips its content only while its height changes. At rest, anything that reaches outside
-      // it, such as a Date input's turning drum or a focus ring, shows in full.
-      data-moving={moving || undefined}
+      // It clips its content only while its height changes or a stage fades in. At rest, anything
+      // that reaches outside it, such as a Date input's turning drum or a focus ring, shows in
+      // full. A stage that fades in starts below its place. Unclipped, it would reach below a box
+      // that scrolls, which would scroll to the part that takes focus, and scroll back as the fade
+      // ends.
+      data-moving={moving || fading || undefined}
       style={{ ...style, height: height ?? undefined }}
     >
       <div ref={inner}>{children}</div>

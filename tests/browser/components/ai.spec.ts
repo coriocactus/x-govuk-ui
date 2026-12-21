@@ -490,9 +490,25 @@ test("a question card asks in turn, takes letters and dates, skips, and lets an 
   await frame.getByRole("textbox", { name: "Month" }).fill("1");
   await frame.getByRole("textbox", { name: "Year" }).fill("2099");
   // The error message eases open under the question. The card keeps to the question's height as
-  // it grows, and never cuts the fields short. A card that eased as well would trail behind.
+  // it grows, and never cuts the fields short. A card that eased as well would trail behind. A
+  // card even one frame behind would move the fields off their place and back, so the card is as
+  // tall as the question at each frame. An observer made after the card's own is told of each
+  // size after it, and so reads what the frame paints.
   await page.evaluate(() => {
-    (window as unknown as { stepFrames: Record<string, number> }).stepFrames.cut = 0;
+    const frames = (window as unknown as { stepFrames: Record<string, number> }).stepFrames;
+    frames.cut = 0;
+    frames.behind = 0;
+    const box = document.querySelector(
+      ".x-govuk-ui-question-card .x-govuk-ui-auto-height:not(.x-govuk-ui-form-summary)",
+    );
+    const content = box?.firstElementChild;
+    if (!box || !content) {
+      return;
+    }
+    new ResizeObserver(() => {
+      const apart = content.getBoundingClientRect().height - box.getBoundingClientRect().height;
+      frames.behind = Math.max(frames.behind, Math.abs(apart));
+    }).observe(content);
   });
   await frame.getByRole("button", { name: /^Next/u }).click();
   await expect(frame.getByText("Error: The date must be today or in the past")).toBeVisible();
@@ -508,11 +524,11 @@ test("a question card asks in turn, takes letters and dates, skips, and lets an 
         ),
     )
     .toBe(0);
-  expect(
-    await page.evaluate(
-      () => (window as unknown as { stepFrames: Record<string, number> }).stepFrames.cut,
-    ),
-  ).toBe(0);
+  const opened = await page.evaluate(
+    () => (window as unknown as { stepFrames: Record<string, number> }).stepFrames,
+  );
+  expect(opened.cut).toBe(0);
+  expect(opened.behind).toBeLessThan(0.5);
   await frame.getByRole("button", { name: "Skip" }).click();
   await expect(frame.getByRole("group", { name: "Which of these can you send me?" })).toBeVisible();
   await frame.getByRole("checkbox", { name: "Passport" }).check();

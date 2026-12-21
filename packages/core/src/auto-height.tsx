@@ -76,19 +76,22 @@ export function AutoHeightStage({ show, children, ref, ...props }: AutoHeightSta
   );
 }
 
+/** The properties by which the library's parts ease their own height. */
+const eased = new Set(["grid-template-rows", "height"]);
+
 /**
  * Whether content is easing its own height, as a row that opens for an error message does, or a
- * box that folds.
+ * box that folds. Content that is leaving is out of the layout, so it does not count.
  */
 function folds(content: HTMLElement) {
-  return content
-    .getAnimations({ subtree: true })
-    .some(
-      (animation) =>
-        animation instanceof CSSTransition &&
-        (animation.transitionProperty === "grid-template-rows" ||
-          animation.transitionProperty === "height"),
+  return content.getAnimations({ subtree: true }).some((animation) => {
+    const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+    return (
+      animation instanceof CSSTransition &&
+      eased.has(animation.transitionProperty) &&
+      !target?.closest("[data-leaving]")
     );
+  });
 }
 
 /** @internal The box is a div, which takes every other prop. */
@@ -133,15 +136,22 @@ export function AutoHeight({
   const [fading, setFading] = useState(false);
   const timing = useMotionTiming();
   const known = useLatest(height);
-  // A new stage is eased, whatever is folding inside the old one.
-  const staged = useRef(false);
+  // The height is the content's own, to a part of a pixel. Rounded, the box would be up to half a
+  // pixel out at each frame it follows its content, and what is beneath would shake. A height is
+  // new when it differs by a hundredth of a pixel, which is less than the least a browser lays
+  // out. The same height read at two places on the page can differ by less, and is no change.
+  const tall = (content: HTMLElement) => content.getBoundingClientRect().height;
+  const changed = (content: HTMLElement) =>
+    known.current === null || Math.abs(tall(content) - known.current) >= 0.01;
   const measure = () => {
     const content = inner.current;
-    if (content && content.offsetHeight !== known.current) {
-      setFollowing(!staged.current && folds(content));
-      setHeight(content.offsetHeight);
+    if (content && changed(content)) {
+      setFollowing(false);
+      setHeight(tall(content));
     }
   };
+  // The frame at which the box next takes the height of content that eases itself, or 0.
+  const frame = useRef(0);
   // A new stage rises a little as it fades in, so it does not cut in while the box moves. The
   // first stage does not fade, as the box does not ease as it first shows.
   const shown = useRef(stage);
@@ -150,7 +160,9 @@ export function AutoHeight({
       return;
     }
     shown.current = stage;
-    staged.current = true;
+    // A new stage is eased, whatever was folding in the old one.
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
     const content = inner.current;
     if (timing.reduced || !content) {
       return;
@@ -191,7 +203,6 @@ export function AutoHeight({
   // is painted, with the new content drawn over whatever is beneath the box.
   useLayoutEffect(() => {
     measure();
-    staged.current = false;
   });
   // The observer finds a change that comes without a render, such as words that wrap as the page
   // narrows, or a row that starts to open.
@@ -205,32 +216,50 @@ export function AutoHeight({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  // While the content eases its own height, the box takes that height at the start of each frame.
-  // The observer is told of a new size after the frame is laid out, and React would set the
-  // height after the paint, so the box would stay a frame behind the content. Setting the height
-  // as the observer runs would resize what is around the box too late for the observers there,
-  // which the browser reports as an error. One frame more catches the height the content ends at.
-  useLayoutEffect(() => {
-    if (!following) {
+  // While the content eases its own height, the box takes that height at the start of each frame,
+  // and does not ease it again. The content says when it starts, by the event that every CSS
+  // transition sends before its first frame. The observer would find the new size only after
+  // that frame is laid out, and React would set the height after the paint, so the box would stay
+  // a frame behind. What is beneath it would then jump at the first frame, and again at the last.
+  // Setting the height as the observer runs is no better. It resizes what is around the box too
+  // late for the observers there, which the browser reports as an error.
+  const follow = useLatest(() => {
+    const content = inner.current;
+    frame.current = 0;
+    if (!content) {
       return;
     }
-    let last = false;
-    const follow = () => {
-      const content = inner.current;
-      if (!content) {
-        return;
-      }
-      if (content.offsetHeight !== known.current) {
-        flushSync(() => setHeight(content.offsetHeight));
-      }
-      if (!last) {
-        last = !folds(content);
-        frame = requestAnimationFrame(follow);
+    if (changed(content)) {
+      flushSync(() => {
+        setFollowing(true);
+        setHeight(tall(content));
+      });
+    }
+    // One frame more catches the height the content ends at.
+    if (folds(content) || !ending.current) {
+      ending.current = !folds(content);
+      frame.current = requestAnimationFrame(() => follow.current());
+    }
+  });
+  const ending = useRef(false);
+  useLayoutEffect(() => {
+    const content = inner.current;
+    if (!content) {
+      return;
+    }
+    const start = (event: TransitionEvent) => {
+      const leaving = event.target instanceof Element && event.target.closest("[data-leaving]");
+      if (eased.has(event.propertyName) && !leaving && !frame.current) {
+        ending.current = false;
+        frame.current = requestAnimationFrame(() => follow.current());
       }
     };
-    let frame = requestAnimationFrame(follow);
-    return () => cancelAnimationFrame(frame);
-  }, [following]);
+    content.addEventListener("transitionrun", start);
+    return () => {
+      content.removeEventListener("transitionrun", start);
+      cancelAnimationFrame(frame.current);
+    };
+  }, []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: Only a new height starts a transition.
   useLayoutEffect(() => {
     // To list the box's animations, the browser works out its styles, which starts the transition

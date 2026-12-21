@@ -708,6 +708,14 @@
   line-height: 1.5;
   color: var(--x-govuk-ui-muted);
 }
+/* In a page, a footer follows the content, so status text has no space beneath the example to sit
+   in, and a second line of it went under the footer. There it keeps room for two lines from the
+   start, so the footer stays still as the words come. Words that need more room move the footer
+   down. */
+.x-govuk-ui-page .preview-message {
+  position: static;
+  min-height: 3em;
+}
 .preview-kbd {
   margin-inline-start: 6px;
   padding: 1px 5px;

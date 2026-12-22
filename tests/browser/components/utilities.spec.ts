@@ -58,6 +58,66 @@ test("the sound board plays each cue from its card, which acts it out, by pointe
   await expect.poll(voices).toBe(before + 2);
 });
 
+test("a user's first key or tap opens the audio, so the press after it never stalls", async ({
+  page,
+  open,
+}) => {
+  // Opening the audio blocks the page, for about 80ms in Chromium. The page counts each time.
+  // Playwright counts as a user, so the page is told that no one has used it until a press is over,
+  // as a browser tells it at a first tap.
+  await page.addInitScript(() => {
+    localStorage.setItem("x-govuk-ui-muted", "false");
+    const Audio = window.AudioContext;
+    const opened = { times: 0, used: false };
+    Object.assign(window, { opened });
+    window.AudioContext = class extends Audio {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        opened.times++;
+      }
+    };
+    Object.defineProperty(navigator, "userActivation", {
+      get: () => ({ hasBeenActive: opened.used, isActive: opened.used }),
+    });
+    for (const event of ["keydown", "pointerup"]) {
+      window.addEventListener(event, () => {
+        opened.used = true;
+      });
+    }
+  });
+  const state = () =>
+    page.evaluate(() => {
+      const { opened, voices } = window as unknown as {
+        opened: { times: number };
+        voices: number;
+      };
+      return { opened: opened.times, voices };
+    });
+  // Tab plays nothing, and opens the audio for the key that presses a control.
+  await open("button");
+  await expect(page.locator(".preview-frame button").first()).toBeVisible();
+  expect(await state()).toEqual({ opened: 0, voices: 0 });
+  await page.keyboard.press("Tab");
+  await expect.poll(state).toEqual({ opened: 1, voices: 0 });
+  // A first tap comes before the browser allows sound. It is silent, and the audio opens after.
+  await open("button");
+  await page.locator(".preview-frame button").first().click();
+  expect(await state()).toEqual({ opened: 0, voices: 0 });
+  await expect.poll(state).toEqual({ opened: 1, voices: 0 });
+  // The next press plays, in the audio that is open.
+  await page.locator(".preview-frame button").first().click();
+  await expect.poll(async () => (await state()).voices).toBeGreaterThan(0);
+  expect((await state()).opened).toBe(1);
+  // With the sounds off, the audio never opens.
+  await page.addInitScript(() => localStorage.setItem("x-govuk-ui-muted", "true"));
+  await page.reload();
+  await expect(page.locator(".preview-frame button").first()).toBeVisible();
+  await page.keyboard.press("Tab");
+  // biome-ignore lint/suspicious/noPlaywrightWaitForTimeout: Only time shows that it stays closed.
+  await page.waitForTimeout(700);
+  expect((await state()).opened).toBe(0);
+});
+
 test("words only screen readers hear, at the end of a line, never widen a box that scrolls", async ({
   frame,
   open,

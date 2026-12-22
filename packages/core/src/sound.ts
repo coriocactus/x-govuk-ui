@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 
 /**
  * x-govuk-ui's interface sounds. Every cue is synthesised with the Web Audio API from a few short
@@ -591,14 +591,62 @@ function playNow(cue: SoundCue, volume: number, detune: number, velocity: number
 }
 
 /**
+ * Makes the AudioContext ahead of the first cue, where a user's first act on the page plays none.
+ * Making it blocks the page, as `play` says. A mouse press is long enough to cover that, because
+ * its cue comes as the button goes down, and what it moves starts as the button comes up. A key
+ * and a tap give no such time, and what they move would stall.
+ *
+ * A key press is usually Tab, before the one that presses a control, so the context is made once
+ * the key's frame has painted. The browser allows no sound until a first tap is over, so that tap
+ * is silent. The context is made once what the tap moved has come to rest, for the next one.
+ * Returns a way to stop waiting.
+ */
+function openEarly() {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const events = ["keydown", "pointerup"] as const;
+  const wait = ({ type }: Event) => {
+    if (context) {
+      stop();
+      return;
+    }
+    clearTimeout(timer);
+    // A key's own frame has painted by then, and every movement that answers a tap is over.
+    const rest = type === "keydown" ? 50 : 600;
+    timer = setTimeout(() => {
+      // Escape, for one, does not count as a user's act, and the wait goes on.
+      if (!context && navigator.userActivation?.hasBeenActive !== false) {
+        stop();
+        audio();
+      }
+    }, rest);
+  };
+  const stop = () => {
+    clearTimeout(timer);
+    for (const event of events) {
+      removeEventListener(event, wait, true);
+    }
+  };
+  for (const event of events) {
+    addEventListener(event, wait, true);
+  }
+  return stop;
+}
+
+/**
  * A function that plays a cue, for a SoundScope to respond to presses with, or for you to play a
  * cue yourself. It waits until the user has interacted with the page, as browsers require, and
  * never throws for a cue that cannot play.
  */
 export function useSound({ muted = false, volume = 0.5 }: SoundOptions = {}): PlaySound {
+  const silent = muted || !(volume > 0);
+  useEffect(() => {
+    if (!silent && !context && typeof AudioContext !== "undefined") {
+      return openEarly();
+    }
+  }, [silent]);
   return useCallback(
     async (cue, { detune = 0, velocity = 1 } = {}) => {
-      if (muted || !(volume > 0)) {
+      if (silent) {
         return;
       }
       if (typeof AudioContext === "undefined") {
@@ -613,6 +661,6 @@ export function useSound({ muted = false, volume = 0.5 }: SoundOptions = {}): Pl
       const level = Math.max(0, Math.min(1, velocity)) * (0.9 + Math.random() * 0.1);
       play(cue, Math.min(1, volume), detune, level);
     },
-    [muted, volume],
+    [silent, volume],
   );
 }

@@ -191,6 +191,153 @@ body {
   text-align: center;
 }
 
+/* The front page's notice, as a rubber stamp's print. The rows above and below the logo and the links
+   are equal, so those stay in the middle of the window, and the notice is in the middle of the space
+   beneath them. Where there is too little space, the row grows and nothing overlaps. */
+.home[data-stamped] {
+  position: relative;
+  grid-template-rows: 1fr auto auto 1fr;
+  place-content: stretch;
+}
+.home[data-stamped] > .home-lockup {
+  grid-row: 2;
+}
+.home[data-stamped] > .home-links {
+  grid-row: 3;
+}
+/* The content is above the prints. A press between its links goes through to the pad. */
+.home[data-stamped] > :is(.home-lockup, .home-links, .stamp-notice) {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+.home[data-stamped] > * :is(a, button) {
+  pointer-events: auto;
+}
+.stamp-notice {
+  grid-area: 4 / 1;
+  align-self: center;
+  margin: 0;
+  rotate: -5deg;
+  /* The paper behind it hides any print beneath, so the notice is always clear. */
+  background: var(--paper);
+}
+.stamp-print {
+  --stamp-size: clamp(12px, min(3.6vw, 2.6vh), 21px);
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  width: max-content;
+  padding: 0.5em 0.8em;
+  border: 0.28em solid;
+  border-radius: var(--x-govuk-ui-radius-control);
+  color: var(--x-govuk-ui-error);
+  font-size: var(--stamp-size);
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  /* Ink takes unevenly, so small flecks of the paper show through. */
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='i' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 0 0 0 6.9'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23i)'/%3E%3C/svg%3E");
+}
+.stamp-not {
+  font-size: 4.5em;
+  letter-spacing: -0.02em;
+}
+.stamp-rest {
+  display: grid;
+  gap: 0.25em;
+  letter-spacing: 0.04em;
+}
+.stamp-name {
+  font-size: 2.05em;
+  letter-spacing: 0;
+}
+.stamp-prints,
+.stamp-crowns {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.stamp-prints {
+  z-index: 1;
+}
+.stamp-crowns {
+  z-index: 3;
+}
+.stamp-copy {
+  position: absolute;
+  translate: -50% -50%;
+}
+/* The button is the space beneath the links, where the notice is, and its ::before reaches across
+   the page. The button is not positioned, so the page is what its ::before fills. */
+.stamp-pad {
+  grid-area: 4 / 1;
+  place-self: stretch;
+  padding: 0;
+  border: 0;
+  background: none;
+  /* The pointer is the stamp, held by its handle, with its base where it prints. */
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='-3 -1 70 70'%3E%3Cpath fill='%230b0c0c' stroke='%23fff' stroke-width='5' paint-order='stroke' d='M18 10 0 28l18 18 6-6-12-12 12-12Z M28 4h8v36h-8Z M46 10l18 18-18 18-6-6 12-12-12-12Z M0 50h28l-4 10H0Z M36 50h28v10H32Z'/%3E%3C/svg%3E")
+    16 28,
+    pointer;
+  touch-action: manipulation;
+}
+.stamp-pad::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+:root[data-theme="dark"] .stamp-pad {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='-3 -1 70 70'%3E%3Cpath fill='%23fff' stroke='%230b0c0c' stroke-width='5' paint-order='stroke' d='M18 10 0 28l18 18 6-6-12-12 12-12Z M28 4h8v36h-8Z M46 10l18 18-18 18-6-6 12-12-12-12Z M0 50h28l-4 10H0Z M36 50h28v10H32Z'/%3E%3C/svg%3E")
+    16 28,
+    pointer;
+}
+.stamp-pad:focus-visible {
+  outline-offset: -6px;
+}
+/* While the crown is away, its place in the logo is empty. */
+.home:has(.stamp-crown) .brand-crown {
+  visibility: hidden;
+}
+.stamp-crown {
+  position: absolute;
+  /* The middle of the crown's base, in the logo's box, which is 328 units wide. */
+  transform-origin: calc(32 / 328 * 100%) 100%;
+  animation: stamp-press 620ms both;
+}
+/* The print shows as the crown comes down, a third of the way through the crown's movement. */
+.stamp-copy[data-landing] {
+  animation: stamp-land 1ms 210ms backwards;
+}
+@keyframes stamp-press {
+  from {
+    animation-timing-function: var(--x-govuk-ui-ease-out);
+  }
+  22% {
+    transform: translate(var(--stamp-across), calc(var(--stamp-down) - 70px))
+      rotate(calc(var(--stamp-tilt) * 1.8)) scale(calc(var(--stamp-scale) * 1.12));
+    animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6);
+  }
+  /* It gives a little as it lands. */
+  34% {
+    transform: translate(var(--stamp-across), var(--stamp-down)) rotate(var(--stamp-tilt))
+      scale(calc(var(--stamp-scale) * 1.05), calc(var(--stamp-scale) * 0.88));
+  }
+  46% {
+    transform: translate(var(--stamp-across), var(--stamp-down)) rotate(var(--stamp-tilt))
+      scale(var(--stamp-scale));
+    animation-timing-function: var(--x-govuk-ui-ease-drawer);
+  }
+}
+@keyframes stamp-land {
+  from {
+    opacity: 0;
+  }
+}
+
 /* The component list uses the library sidebar, on the workbench's own surface. */
 .workbench-sidebar {
   --x-govuk-ui-sidebar-fill: var(--paper);

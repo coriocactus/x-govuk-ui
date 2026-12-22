@@ -2,6 +2,7 @@ import { Fragment, type ReactNode, useEffect } from "react";
 import { SoundScope, ThemePicker, TooltipGroup, TooltipProvider, useSound } from "x-govuk-ui";
 import { useStoredState } from "../packages/core/src/stored-state";
 import { BrandLockup } from "./brand";
+import { Stamp } from "./stamp";
 
 type SiteLink = { label: string; href: string };
 
@@ -12,7 +13,7 @@ type SiteLink = { label: string; href: string };
  * theme picker still opens in the chosen theme, which index.html sets before the page is drawn.
  *
  * The heading names the page for screen readers and in the window's title. It shows unless the
- * lock-up already says it. The front page's heading is the mark's own words, GOV/UK UI. The pages
+ * lock-up already says it. The front page's heading is the library's name, x-govuk-ui. The pages
  * share the workbench's sounds, and its mute, kept in this browser.
  */
 function SitePage({
@@ -22,6 +23,7 @@ function SitePage({
   links,
   theme = false,
   source = false,
+  stamped = false,
 }: {
   heading: string;
   showHeading?: boolean;
@@ -31,6 +33,8 @@ function SitePage({
   theme?: boolean;
   /** Whether GitHub's mark dots the lock-up's I, as a link to the source. */
   source?: boolean;
+  /** Whether the notice that the site is not GOV.UK's is stamped beneath the links. */
+  stamped?: boolean;
 }) {
   // Whether the sounds are muted, as chosen on any page of the site.
   const [muted] = useStoredState("x-govuk-ui-muted", false);
@@ -41,7 +45,7 @@ function SitePage({
   return (
     <SoundScope play={play}>
       <TooltipProvider>
-        <main className="home">
+        <main className="home" data-stamped={stamped || undefined}>
           <BrandLockup className="home-lockup" source={source} />
           <h1 className={showHeading ? "home-heading" : "visually-hidden"}>{heading}</h1>
           {message && <p className="home-note">{message}</p>}
@@ -59,6 +63,7 @@ function SitePage({
               </Fragment>
             ))}
           </nav>
+          {stamped && <Stamp play={play} />}
         </main>
       </TooltipProvider>
     </SoundScope>
@@ -67,12 +72,15 @@ function SitePage({
 
 const home: SiteLink = { label: "home", href: "/" };
 
-/** The site's front page, leading to the workbench and the workspace. */
+/**
+ * The site's front page, leading to the workbench and the workspace, and stamped as not GOV.UK's.
+ */
 export function Home() {
   return (
     <SitePage
-      heading="GOV/UK UI"
+      heading="x-govuk-ui"
       showHeading={false}
+      stamped
       theme
       source
       links={[

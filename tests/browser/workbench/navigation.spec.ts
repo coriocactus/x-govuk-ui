@@ -1,12 +1,19 @@
 import type { SidebarArrangement } from "x-govuk-ui";
+import { notice } from "../../../site/brand";
 import { expect, test } from "../fixtures";
 
 test("the site's front page leads to the workbench and the workspace, with the theme between", async ({
   page,
 }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle("GOV/UK UI");
-  await expect(page.getByRole("heading", { level: 1, name: "GOV/UK UI" })).toBeVisible();
+  await expect(page).toHaveTitle("x-govuk-ui");
+  await expect(page.getByRole("heading", { level: 1, name: "x-govuk-ui" })).toBeVisible();
+  // The page says that it is not GOV.UK's, and so does its description.
+  await expect(page.getByRole("paragraph").filter({ hasText: notice })).toBeVisible();
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    new RegExp(notice, "u"),
+  );
   // GitHub's mark dots the lock-up's I and links to the source. It is centred on the I, and stands
   // just clear of the I's ink, which the font's own measure of the I finds.
   const source = page.getByRole("link", { name: "Source on GitHub" });
@@ -48,10 +55,71 @@ test("the site's front page leads to the workbench and the workspace, with the t
   await page.getByRole("link", { name: "workbench" }).click();
   await expect(page).toHaveURL(/\/workbench$/u);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  // The workbench's brand leads back to the front page. It is a link, so its I has no dot.
+  // The workbench's brand leads back to the front page. It is a link, so its I has no dot. The
+  // workbench says that it is not GOV.UK's too, as its examples show GOV.UK's own marks.
   await expect(page.getByRole("link", { name: "Source on GitHub" })).toHaveCount(0);
+  await expect(page.getByText(notice)).toBeVisible();
   await page.getByRole("link", { name: "GOV/UK UI" }).click();
   await expect(page).toHaveURL(/\/$/u);
+});
+
+test("the front page's crown stamps the notice wherever the page is pressed, and goes back to the logo", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const copies = page.locator(".stamp-copy");
+  const crown = page.locator(".stamp-crown");
+  const place = () =>
+    copies.last().evaluate((copy) => {
+      const box = copy.getBoundingClientRect();
+      return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+    });
+  await expect(page.locator(".stamp-notice")).toBeVisible();
+  await expect(copies).toHaveCount(0);
+  // Pressed twice, faster than the crown moves, it prints in both places. The crown leaves the logo
+  // empty while it is away.
+  await page.mouse.click(300, 200);
+  await expect(page.locator(".brand-crown")).toBeHidden();
+  // It ends its way back in the logo's crown's place, at its size, so nothing jumps as they swap.
+  const [returned, logoCrown] = await crown.evaluate((element) => {
+    const [flight] = element.getAnimations();
+    flight!.pause();
+    flight!.currentTime = 619.99;
+    const boxes = [".stamp-crown path", ".brand-crown"].map((part) => {
+      const { x, y, width, height } = document.querySelector(part)!.getBoundingClientRect();
+      return { x, y, width, height };
+    });
+    flight!.play();
+    return boxes;
+  });
+  for (const side of ["x", "y", "width", "height"] as const) {
+    expect(Math.abs(returned![side] - logoCrown![side])).toBeLessThan(0.1);
+  }
+  await page.mouse.click(1000, 250);
+  await expect(copies).toHaveCount(2);
+  expect(await place()).toEqual({ x: 1000, y: 250 });
+  await expect(crown).toHaveCount(0);
+  await expect(page.locator(".brand-crown")).toBeVisible();
+  // The logo lets a press through, so it prints behind the logo.
+  const logo = (await page.locator(".brand-logo").boundingBox())!;
+  await page.mouse.click(logo.x + logo.width / 2, logo.y + logo.height / 2);
+  await expect(copies).toHaveCount(3);
+  // The keyboard prints it too, and screen readers hear only the first notice.
+  const again = page.getByRole("button", { name: "Stamp the notice on the page again" });
+  await again.focus();
+  await page.keyboard.press("Enter");
+  await expect(copies).toHaveCount(4);
+  await expect(page.getByRole("paragraph").filter({ hasText: notice })).toHaveCount(1);
+  await expect(crown).toHaveCount(0);
+  // With reduced motion, the notice prints and the crown stays in the logo.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.mouse.click(300, 900);
+  await expect(copies).toHaveCount(5);
+  await expect(crown).toHaveCount(0);
+  await expect(copies.last()).toHaveCSS("opacity", "1");
+  // The prints are behind the links, which still work.
+  await page.getByRole("link", { name: "workbench" }).click();
+  await expect(page).toHaveURL(/\/workbench$/u);
 });
 
 test("an address the site does not have shows a page that says so, with a way home", async ({

@@ -221,22 +221,36 @@ h4.x-govuk-ui-form-steps-review-title {
   font-size: 16px;
 }
 /* The footer is one row of small buttons. Buttons of a service's own that do not fit wrap onto
-   another row, and the footer grows to hold them. */
+   another row, and the footer grows to hold them. The row keeps some of the footer's space around
+   its buttons, because its box clips it while the buttons fade to Answered. A button's focus and
+   the shade beneath it then show in full. */
 .x-govuk-ui-form-steps-footer {
   box-sizing: border-box;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
   min-height: 56px;
   margin: 2px -20px -18px;
-  padding: 10px 20px;
+  padding: 4px 14px;
   border-top: 1px solid var(--x-govuk-ui-line);
   background: var(--x-govuk-ui-surface);
   font-size: 16px;
 }
+.x-govuk-ui-form-steps-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+}
+/* Back and Skip come and go with the steps. */
+.x-govuk-ui-form-steps-actions > .x-govuk-ui-button[data-came] {
+  animation: x-govuk-ui-form-steps-came var(--x-govuk-ui-duration-medium) var(--x-govuk-ui-ease-out);
+}
+@keyframes x-govuk-ui-form-steps-came {
+  from {
+    opacity: 0;
+  }
+}
 /* A Tag in the footer, such as Answered, is as tall as the small buttons beside it. */
-.x-govuk-ui-form-steps-footer > .x-govuk-ui-tag {
+.x-govuk-ui-form-steps-actions > .x-govuk-ui-tag {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;

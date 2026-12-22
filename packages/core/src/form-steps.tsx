@@ -18,9 +18,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { AutoHeight, fadeOut } from "./auto-height";
+import { AutoHeight, AutoHeightStages, fadeOut } from "./auto-height";
 import { BackLink, type BackLinkProps } from "./back-link";
-import { Button, ButtonGroup } from "./button";
+import { Button, ButtonGroup, type ButtonProps } from "./button";
 import { useControllableState } from "./controllable-state";
 import { both, chain } from "./events";
 import { FormContext, type FormField, present } from "./field";
@@ -171,6 +171,16 @@ export function FormStep(props: FormStepProps): ReactNode {
     return null;
   }
   return host.draw(id, host.indexOf(id) ?? direct, props, element);
+}
+
+/**
+ * A button that a card's footer has at some steps and not at others, such as Skip. It fades in as
+ * it comes. One that is there as the page loads does not, so whether the form has moved is kept
+ * from when the button came.
+ */
+function PassingButton({ moved, ...props }: ButtonProps & { moved: boolean }) {
+  const [came] = useState(moved);
+  return <Button {...props} variant="outline" size="small" data-came={came || undefined} />;
 }
 
 /** Gives each direct child that is a FormStep its place, so the first HTML shows the right step. */
@@ -908,8 +918,10 @@ export function FormSteps({
   const timing = useMotionTiming();
   const [lastStage, setLastStage] = useState(stage);
   const [leaving, setLeaving] = useState<number | null>(null);
+  const [moved, setMoved] = useState(false);
   if (lastStage !== stage) {
     setLastStage(stage);
+    setMoved(true);
     const step = typeof lastStage === "number" && lastStage < count ? lastStage : null;
     setLeaving(card && !timing.reduced ? step : null);
   }
@@ -1043,9 +1055,9 @@ export function FormSteps({
   const backControl =
     drawBack && canGoBack ? (
       card ? (
-        <Button variant="outline" size="small" disabled={busy} onClick={goBack}>
+        <PassingButton moved={moved} disabled={busy} onClick={goBack}>
           {labels.back}
-        </Button>
+        </PassingButton>
       ) : (
         <StepsBack />
       )
@@ -1065,16 +1077,13 @@ export function FormSteps({
       )}
     </Button>
   );
-  const skipControl = canSkip ? (
-    <Button
-      variant={card ? "outline" : "secondary"}
-      size={card ? "small" : undefined}
-      disabled={busy}
-      onClick={skip}
-    >
-      {labels.skip}
-    </Button>
-  ) : null;
+  const skipProps = { disabled: busy, onClick: skip, children: labels.skip };
+  const skipButton = card ? (
+    <PassingButton moved={moved} {...skipProps} />
+  ) : (
+    <Button variant="secondary" {...skipProps} />
+  );
+  const skipControl = canSkip ? skipButton : null;
 
   // Every step stays in the form, so answers are kept as users move back and forth. Steps
   // skipped or not asked are disabled while out of sight, so their answers are not sent. A step
@@ -1201,17 +1210,24 @@ export function FormSteps({
                   {card ? <AutoHeight stage={stage}>{body}</AutoHeight> : body}
                   {card ? (
                     <div className="x-govuk-ui-form-steps-footer">
-                      {sent ? (
-                        <Tag colour="green">{doneLabel}</Tag>
-                      ) : (
-                        <>
-                          {backControl}
-                          <span className="x-govuk-ui-form-steps-gap" />
-                          {actions}
-                          {skipControl}
-                          {submit}
-                        </>
-                      )}
+                      <AutoHeight stage={sent ? "sent" : "asking"}>
+                        <AutoHeightStages
+                          stage={sent ? "sent" : "asking"}
+                          className="x-govuk-ui-form-steps-actions"
+                        >
+                          {sent ? (
+                            <Tag colour="green">{doneLabel}</Tag>
+                          ) : (
+                            <>
+                              {backControl}
+                              <span className="x-govuk-ui-form-steps-gap" />
+                              {actions}
+                              {skipControl}
+                              {submit}
+                            </>
+                          )}
+                        </AutoHeightStages>
+                      </AutoHeight>
                     </div>
                   ) : (
                     !sent && (

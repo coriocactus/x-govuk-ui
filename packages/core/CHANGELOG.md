@@ -7,6 +7,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 ### Breaking Changes
 
 - Removed `data-direction` from `.x-govuk-ui-inline-citation-source`. The box around it, `.x-govuk-ui-inline-citation-sources`, is new, and has `data-from` in its place. Where you style `[data-direction="next"]`, style `.x-govuk-ui-inline-citation-sources[data-from="end"]`, and `start` for `previous`.
+- Changed the footer of FormSteps' `card` layout, and so QuestionCard's, to hold its buttons in a row of its own, `.x-govuk-ui-form-steps-actions`. The row has the footer's `gap`, and part of its padding. Where you set `gap` on `.x-govuk-ui-form-steps-footer`, or style what is directly inside it, do so on the row.
 
 ### Visual
 
@@ -20,6 +21,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Changed Stats to draw the keyline above a row across the whole width, when the row has fewer stats than the one above. The line stopped at the row's last stat, such as a third of the way across for one stat beneath three.
 - Changed NavigationMenu to fade from one menu's links to the next while the panel is open. The new links come in 8 pixels from the side their trigger is on, over 220ms. The old links go out 4 pixels by the other side, over 150ms, and take no input meanwhile. Before, the links were replaced in one frame.
 - Changed InlineCitation's card to fade from each source to the next, and to ease to the new source's height. The new source comes in 8 pixels from the side its arrow points to, as the old one goes out by the other side. Before, the old source went in one frame, and the card's height changed in one frame.
+- Changed the footer of FormSteps' `card` layout, and so QuestionCard's, to fade from its buttons to Answered once the answers are sent, and back. Back and Skip fade in over 220ms as they come with a step. Before, each changed in one frame.
 
 ### Added
 

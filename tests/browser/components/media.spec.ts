@@ -226,10 +226,17 @@ test("a lightbox opens, moves between photos with the keys and buttons, and retu
   // sent across the page. The viewer fades away with its photos.
   await frame.getByRole("button", { name: /^Tower Bridge over the Thames/u }).click();
   await expect(viewer).toBeVisible();
-  for (let press = 0; press < 12; press++) {
-    await page.keyboard.press("ArrowRight");
-  }
-  await page.keyboard.press("Escape");
+  // The page sends the keys itself, each as soon as the last has been acted on. A photo would have
+  // time to arrive between slower ones, as when the machine is busy.
+  await expect(viewer.getByRole("button", { name: "Close" })).toBeFocused();
+  await page.evaluate(async () => {
+    for (const key of [...Array.from({ length: 12 }, () => "ArrowRight"), "Escape"]) {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+      );
+      await new Promise((acted) => setTimeout(acted));
+    }
+  });
   await expect(viewer).toBeHidden();
   expect((await landing()).faded).toBe(true);
 });

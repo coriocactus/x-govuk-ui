@@ -1,6 +1,7 @@
 "use client";
 
-import { type ComponentPropsWithRef, type ReactNode, useId } from "react";
+import { type ComponentPropsWithRef, isValidElement, type ReactNode, useId } from "react";
+import { AutoHeight, AutoHeightStages } from "./auto-height";
 import { Choices } from "./choices";
 import { DateInput } from "./date-input";
 import type { FormErrors } from "./form";
@@ -22,7 +23,11 @@ export type PlanCardProps = Omit<ComponentPropsWithRef<"section">, "title"> & {
   description?: ReactNode;
   /** The plan's steps, as `ReasoningStep` parts, so they show what is done as the plan runs. */
   children: ReactNode;
-  /** Buttons to approve or reject the plan, or what has happened to it. */
+  /**
+   * Buttons to approve or reject the plan, or what has happened to it. Give each its own `key`,
+   * such as on a Fragment, and the card fades from one to the next. Without a `key`, they change
+   * at once.
+   */
   actions?: ReactNode;
   /** Names the kind of card above the title. */
   eyebrow?: ReactNode;
@@ -43,6 +48,7 @@ export function PlanCard({
   ...props
 }: PlanCardProps) {
   const heading = useId();
+  const stage = isValidElement(actions) ? actions.key : null;
   return (
     <section
       {...props}
@@ -60,7 +66,15 @@ export function PlanCard({
       </h3>
       {description && <p className="x-govuk-ui-agent-card-description">{description}</p>}
       <ol className="x-govuk-ui-reasoning-steps x-govuk-ui-plan-card-steps">{children}</ol>
-      {actions && <div className="x-govuk-ui-agent-card-footer">{actions}</div>}
+      {actions && (
+        <div className="x-govuk-ui-agent-card-footer">
+          <AutoHeight className="x-govuk-ui-agent-card-stage" stage={stage}>
+            <AutoHeightStages stage={stage} className="x-govuk-ui-agent-card-actions">
+              {actions}
+            </AutoHeightStages>
+          </AutoHeight>
+        </div>
+      )}
     </section>
   );
 }

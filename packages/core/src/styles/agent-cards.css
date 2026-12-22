@@ -38,16 +38,30 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 10px;
   height: 56px;
   margin: 2px -20px -18px;
-  padding: 0 20px;
+  padding: 0 14px;
   border-top: 1px solid var(--x-govuk-ui-line);
   background: var(--x-govuk-ui-surface);
   font-size: 16px;
 }
+/* The row keeps space around its buttons, because its box clips it while one row fades to the next.
+   A button's focus and the shade beneath it then show in full. Every row is as tall as a row of
+   small buttons, so its words stay level with what they replace. */
+.x-govuk-ui-agent-card-stage {
+  flex: 1;
+  min-width: 0;
+}
+.x-govuk-ui-agent-card-actions {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px;
+}
 /* A Tag in the footer, such as Done, is as tall as the small buttons beside it. */
-.x-govuk-ui-agent-card-footer > .x-govuk-ui-tag {
+.x-govuk-ui-agent-card-actions > .x-govuk-ui-tag {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;

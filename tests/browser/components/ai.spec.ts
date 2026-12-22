@@ -436,15 +436,34 @@ test("a citation of a document with no address names where it is, and its title 
   await expect(card.locator(".x-govuk-ui-inline-citation-detail")).toHaveText("Page 2");
 });
 
-test("a plan runs its steps without changing height", async ({ frame, open }) => {
+test("a plan runs its steps without changing height", async ({ page, frame, open }) => {
   await open("plan-card");
   const card = frame.locator(".x-govuk-ui-plan-card");
   const height = (await card.boundingBox())!.height;
+  // The buttons fade out over what takes their place, and take no input as they go. They leave
+  // within a few frames, so the page keeps what each row that left had in it.
+  await card.evaluate((element) => {
+    const left: string[] = [];
+    Object.assign(window, { rowsLeft: left });
+    new MutationObserver((records) => {
+      for (const { target } of records) {
+        if (target instanceof HTMLElement && target.matches("[data-leaving]")) {
+          left.push(
+            `${target.textContent.trim().split(/\s+/u)[0]}${target.inert ? ", inert" : ""}`,
+          );
+        }
+      }
+    }).observe(element, { attributeFilter: ["data-leaving"], subtree: true });
+  });
   await frame.getByRole("button", { name: "Approve" }).click();
   await expect(frame.getByRole("status")).toContainText("Running step 1 of 3");
   expect((await card.boundingBox())!.height).toBe(height);
   await expect(frame.getByText("Done", { exact: true })).toBeVisible({ timeout: 8000 });
   expect((await card.boundingBox())!.height).toBe(height);
+  // The steps of the run share one row, which changes its words in place.
+  expect(await page.evaluate(() => (window as unknown as { rowsLeft: string[] }).rowsLeft)).toEqual(
+    ["ApproveReject, inert", "Running, inert"],
+  );
 });
 
 test("a question card asks in turn, takes letters and dates, skips, and lets an answer be changed", async ({

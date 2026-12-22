@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { Button, PlanCard, ReasoningStep, Spinner, Tag } from "x-govuk-ui";
 
 type Props = { title?: string; description?: boolean };
@@ -40,36 +40,37 @@ export default function PlanCardExample({
     setStep(0);
   };
   // The card's actions, which are Approve and Reject while proposed, progress while running, and
-  // the outcome with Start again afterwards.
+  // the outcome with Start again afterwards. Each has a key, so the card fades from one to the
+  // next.
   let actions: ReactNode;
   if (state === "proposed") {
     actions = (
-      <>
+      <Fragment key="proposed">
         <Button size="small" onClick={approve}>
           Approve
         </Button>
         <Button size="small" variant="outline" onClick={() => setState("rejected")}>
           Reject
         </Button>
-      </>
+      </Fragment>
     );
   } else if (state === "running") {
     actions = (
-      <span className="preview-plan-status" role="status">
+      <span key="running" className="preview-plan-status" role="status">
         <Spinner size="small" />
         Running step {step + 1} of {steps.length}
       </span>
     );
   } else {
     actions = (
-      <>
+      <Fragment key="over">
         <Tag colour={state === "done" ? "green" : "grey"} variant="outline">
           {state === "done" ? "Done" : "Rejected"}
         </Tag>
         <Button size="small" variant="outline" onClick={reset}>
           Start again
         </Button>
-      </>
+      </Fragment>
     );
   }
   // Where each step is. It is done once the plan is, or once the run passes it.

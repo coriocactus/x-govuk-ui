@@ -8,6 +8,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 - Removed `data-direction` from `.x-govuk-ui-inline-citation-source`. The box around it, `.x-govuk-ui-inline-citation-sources`, is new, and has `data-from` in its place. Where you style `[data-direction="next"]`, style `.x-govuk-ui-inline-citation-sources[data-from="end"]`, and `start` for `previous`.
 - Changed the footer of FormSteps' `card` layout, and so QuestionCard's, to hold its buttons in a row of its own, `.x-govuk-ui-form-steps-actions`. The row has the footer's `gap`, and part of its padding. Where you set `gap` on `.x-govuk-ui-form-steps-footer`, or style what is directly inside it, do so on the row.
+- Changed PlanCard's footer to hold its `actions` in a row of its own, `.x-govuk-ui-agent-card-actions`. The row has the footer's `gap`, and part of its padding. Where you set `gap` on `.x-govuk-ui-agent-card-footer`, or style what is directly inside it, do so on the row.
 
 ### Visual
 
@@ -31,6 +32,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Added NotificationBannerClose, the ×, for a banner composed from its parts.
 - Added `.x-govuk-ui-notification-banner-container` and `.x-govuk-ui-notification-banner-close` to NotificationBanner's styling contract, with `data-closing` and `data-dragging` on the container.
 - Added TableActions and TableAction, for a row's actions in a Table, such as View, Change or Remove. They are GOV.UK's link-style actions, as SummaryListActions and SummaryListAction are, with a line between several. A TableAction is a link when it has `href` or `render`, and a button when it has neither. Its `hiddenText` names the row for screen readers, as in "Change North East". A row with actions is exactly as tall as a row without. Each action sits on the line of the row's text, and its target is at least 24 pixels square. TableActions keeps its actions on one line at the row's end, so on a narrow screen the other columns wrap first. Use them in place of a Button in a TableCell. A Button made its row taller, sat below the row's text, and took the full width on a phone. A TableAction also works in a DataTable column's `cell` and in a GroupedTableRow's `cells`.
+- Added fading to PlanCard's `actions`. Give each of them its own `key`, such as on a Fragment, and the card fades from one to the next, as from Approve and Reject to how far the plan has run. Without a `key`, they change at once, as before.
 
 ### Changed
 

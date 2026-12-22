@@ -78,6 +78,10 @@
     var(--x-govuk-ui-black)
   );
 }
+/* A link Button is a link among the card's words, so it has their colour, as their links do. */
+.x-govuk-ui-callout[data-variant="brand"] .x-govuk-ui-button--link {
+  --x-govuk-ui-button-text: var(--x-govuk-ui-callout-ink);
+}
 .x-govuk-ui-callout[data-variant="brand"] .x-govuk-ui-button--quiet {
   --x-govuk-ui-button-hover: color-mix(in srgb, var(--x-govuk-ui-callout-ink) 16%, transparent);
   --x-govuk-ui-button-text: var(--x-govuk-ui-callout-ink);

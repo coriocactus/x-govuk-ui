@@ -220,7 +220,13 @@ test("a tour steps through its targets, and a service chooses its dimming, memor
   await expect(page.getByRole("dialog", { name: "Get help" })).toBeVisible();
   // A button among a step's words moves the tour too, back to its first step. It leaves with its
   // step, so focus moves on to Next.
-  await card.getByRole("button", { name: "See the tour from the start" }).click();
+  const startAgain = card.getByRole("button", { name: "See the tour from the start" });
+  // A link among the words has their colour. In a page's link blue, it would not show on the card's.
+  await expect(startAgain).toHaveCSS(
+    "color",
+    await card.evaluate((element) => getComputedStyle(element).color),
+  );
+  await startAgain.click();
   await expect(card).toContainText("1 of 4");
   await expect(next).toBeFocused();
   for (let step = 0; step < 3; step++) {

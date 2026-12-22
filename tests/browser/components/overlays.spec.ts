@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { expect, test } from "../fixtures";
+import { expect, stagesLeft, test } from "../fixtures";
 
 /**
  * The space above each part that a box stacks, after the first, from the layout. A box that grows
@@ -238,20 +238,19 @@ test("a tour steps through its targets, and a service chooses its dimming, memor
   // once, and does not change sides part of the way. Each frame is read once it is laid out.
   await expect(card.locator("[data-leaving], [data-moving]")).toHaveCount(0);
   await card.evaluate((element) => {
-    const frames = { both: 0, empty: 0, live: 0, card: [] as number[], placed: [] as number[] };
+    const frames = { empty: 0, eased: false, placed: [] as number[] };
     Object.assign(window, { tourFrames: frames });
-    const heights = { card: new Set<number>(), placed: new Set<number>() };
+    const placed = new Set<number>();
+    element.addEventListener("transitionrun", (event) => {
+      frames.eased ||= (event as TransitionEvent).propertyName === "height";
+    });
     const painted = new MessageChannel();
     painted.port1.onmessage = () => {
       const steps = [...element.querySelectorAll<HTMLElement>(".x-govuk-ui-tour-step")];
-      frames.both += steps.length > 1 ? 1 : 0;
-      frames.live += steps.filter((step) => !step.inert).length > 1 ? 1 : 0;
       const seen = steps.map((step) => Number(getComputedStyle(step).opacity));
       frames.empty += Math.max(...seen) < 0.2 ? 1 : 0;
-      heights.card.add(Math.round(element.getBoundingClientRect().height));
-      heights.placed.add(Math.round(element.parentElement!.getBoundingClientRect().height));
-      frames.card = [...heights.card];
-      frames.placed = [...heights.placed];
+      placed.add(Math.round(element.parentElement!.getBoundingClientRect().height));
+      frames.placed = [...placed];
     };
     const watch = () => {
       painted.port2.postMessage(0);
@@ -259,6 +258,7 @@ test("a tour steps through its targets, and a service chooses its dimming, memor
     };
     requestAnimationFrame(watch);
   });
+  const left = await stagesLeft(card);
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByRole("dialog", { name: "Start something new" })).toBeVisible();
   await expect(card.locator("[data-leaving], [data-moving]")).toHaveCount(0);
@@ -266,14 +266,12 @@ test("a tour steps through its targets, and a service chooses its dimming, memor
     () =>
       (
         window as unknown as {
-          tourFrames: Record<"both" | "empty" | "live", number> &
-            Record<"card" | "placed", number[]>;
+          tourFrames: { empty: number; eased: boolean; placed: number[] };
         }
       ).tourFrames,
   );
-  expect(between.both).toBeGreaterThan(0);
-  expect(between).toMatchObject({ empty: 0, live: 0 });
-  expect(between.card.length).toBeGreaterThan(3);
+  expect(await left()).toEqual([{ inert: true, from: "0px 3px" }]);
+  expect(between).toMatchObject({ empty: 0, eased: true });
   expect(between.placed.length).toBeLessThanOrEqual(3);
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("dialog", { name: "Get help" })).toBeVisible();

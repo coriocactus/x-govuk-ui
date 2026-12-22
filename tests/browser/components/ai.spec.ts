@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { confirmComposition, expect, middleOf, test } from "../fixtures";
+import { confirmComposition, expect, middleOf, stagesLeft, test } from "../fixtures";
 
 test("a conversation reply works through its steps, streams, cites and can be stopped", async ({
   page,
@@ -375,43 +375,29 @@ test("a citation stack opens from the keyboard, takes focus, and steps through i
   // input. The card eases to the new height, and is never empty. It takes a few frames, so each
   // frame is counted.
   await card.evaluate((element: HTMLElement) => {
-    const frames = { both: 0, empty: 0, live: 0, heights: 0, sides: [] as number[] };
+    const frames = { empty: 0, eased: false };
     Object.assign(window, { sourceFrames: frames });
-    const heights = new Set<number>();
-    const sides = new Set<number>();
+    element.addEventListener("transitionrun", (event) => {
+      frames.eased ||= event.propertyName === "height";
+    });
     const watch = () => {
       const sources = [
         ...element.querySelectorAll<HTMLElement>(".x-govuk-ui-inline-citation-source"),
       ];
-      frames.both += sources.length > 1 ? 1 : 0;
-      frames.live += sources.filter((source) => !source.inert).length > 1 ? 1 : 0;
       const seen = sources.map((source) => Number(getComputedStyle(source).opacity));
       frames.empty += Math.max(...seen) < 0.2 ? 1 : 0;
-      const arriving = sources.find((source) => !source.inert);
-      if (arriving) {
-        sides.add(Math.sign(Number.parseFloat(getComputedStyle(arriving).translate) || 0));
-        frames.sides = [...sides].sort();
-      }
-      heights.add(Math.round(element.offsetHeight));
-      frames.heights = heights.size;
       requestAnimationFrame(watch);
     };
     requestAnimationFrame(watch);
   });
+  const left = await stagesLeft(card);
   await card.getByRole("button", { name: "Next source" }).click();
   await expect(card.getByRole("link", { name: "Passport photo checker" })).toBeVisible();
   await expect(card.locator(".x-govuk-ui-inline-citation-source")).toHaveCount(1);
-  const stepped = await page.evaluate(
-    () =>
-      (
-        window as unknown as {
-          sourceFrames: Record<"both" | "empty" | "live" | "heights", number> & { sides: number[] };
-        }
-      ).sourceFrames,
-  );
-  expect(stepped.both).toBeGreaterThan(0);
-  expect(stepped).toMatchObject({ empty: 0, live: 0, sides: [0, 1] });
-  expect(stepped.heights).toBeGreaterThan(2);
+  expect(await left()).toEqual([{ inert: true, from: "8px" }]);
+  expect(
+    await page.evaluate(() => (window as unknown as { sourceFrames: object }).sourceFrames),
+  ).toEqual({ empty: 0, eased: true });
   // Screen readers hear "Source 2 of 3", and the card shows 2/3.
   const count = card.locator(".x-govuk-ui-inline-citation-count");
   await expect(count.locator(".x-govuk-ui-visually-hidden")).toHaveText("Source 2 of 3");
@@ -436,34 +422,20 @@ test("a citation of a document with no address names where it is, and its title 
   await expect(card.locator(".x-govuk-ui-inline-citation-detail")).toHaveText("Page 2");
 });
 
-test("a plan runs its steps without changing height", async ({ page, frame, open }) => {
+test("a plan runs its steps without changing height", async ({ frame, open }) => {
   await open("plan-card");
   const card = frame.locator(".x-govuk-ui-plan-card");
   const height = (await card.boundingBox())!.height;
-  // The buttons fade out over what takes their place, and take no input as they go. They leave
-  // within a few frames, so the page keeps what each row that left had in it.
-  await card.evaluate((element) => {
-    const left: string[] = [];
-    Object.assign(window, { rowsLeft: left });
-    new MutationObserver((records) => {
-      for (const { target } of records) {
-        if (target instanceof HTMLElement && target.matches("[data-leaving]")) {
-          left.push(
-            `${target.textContent.trim().split(/\s+/u)[0]}${target.inert ? ", inert" : ""}`,
-          );
-        }
-      }
-    }).observe(element, { attributeFilter: ["data-leaving"], subtree: true });
-  });
+  const left = await stagesLeft(card);
   await frame.getByRole("button", { name: "Approve" }).click();
   await expect(frame.getByRole("status")).toContainText("Running step 1 of 3");
   expect((await card.boundingBox())!.height).toBe(height);
   await expect(frame.getByText("Done", { exact: true })).toBeVisible({ timeout: 8000 });
   expect((await card.boundingBox())!.height).toBe(height);
-  // The steps of the run share one row, which changes its words in place.
-  expect(await page.evaluate(() => (window as unknown as { rowsLeft: string[] }).rowsLeft)).toEqual(
-    ["ApproveReject, inert", "Running, inert"],
-  );
+  // The buttons fade out over how far the run is, and that over the outcome. Neither takes input as
+  // it goes. The steps of the run share one row, which changes its words in place.
+  const stage = { inert: true, from: "0px 3px" };
+  expect(await left()).toEqual([stage, stage]);
 });
 
 test("a question card asks in turn, takes letters and dates, skips, and lets an answer be changed", async ({
@@ -473,10 +445,10 @@ test("a question card asks in turn, takes letters and dates, skips, and lets an 
 }) => {
   await open("question-card");
   // A question that leaves stays where it was, taking no input, while it fades out over the next.
-  // It leaves within a few frames, so each frame is counted. So is each frame in which the card
+  // Each frame in which it is astray is counted. So is each frame in which the card
   // cuts its question short, which is one where the question is taller than a card that clips.
   await page.evaluate(() => {
-    const frames = { leaving: 0, astray: 0, cut: 0 };
+    const frames = { astray: 0, cut: 0 };
     Object.assign(window, { stepFrames: frames });
     const watch = () => {
       const card = document.querySelector(".x-govuk-ui-question-card");
@@ -497,7 +469,6 @@ test("a question card asks in turn, takes letters and dates, skips, and lets an 
         ".x-govuk-ui-form-step:not([hidden], [data-leaving])",
       );
       if (going) {
-        frames.leaving++;
         const moved =
           shown &&
           (going.offsetTop !== shown.offsetTop ||
@@ -522,6 +493,7 @@ test("a question card asks in turn, takes letters and dates, skips, and lets an 
   await frame.getByRole("radio", { name: /12 High Street/u }).focus();
   await page.keyboard.press("b");
   await expect(frame.getByRole("radio", { name: /PO Box 34/u })).toBeChecked();
+  const left = await stagesLeft(frame.locator(".x-govuk-ui-question-card"));
   await page.keyboard.press("ControlOrMeta+Enter");
   // A question can ask for a date. One that need not be answered can be skipped.
   await expect(frame.getByRole("group", { name: /When did you move/u })).toBeVisible();
@@ -529,7 +501,7 @@ test("a question card asks in turn, takes letters and dates, skips, and lets an 
   const stepFrames = await page.evaluate(
     () => (window as unknown as { stepFrames: Record<string, number> }).stepFrames,
   );
-  expect(stepFrames.leaving).toBeGreaterThan(0);
+  expect(await left()).toEqual([{ inert: true, from: "0px 3px" }]);
   expect(stepFrames.astray).toBe(0);
   // The card keeps its foot still as it changes height, so the buttons stay under the pointer.
   await expect.poll(async () => Math.abs((await footer.boundingBox())!.y - foot)).toBeLessThan(1);
@@ -654,12 +626,19 @@ test("a file diff opens its folded lines, and can be accepted", async ({ page, f
   const lines = frame.locator(".x-govuk-ui-diff-line");
   const before = await lines.count();
   const fold = frame.getByRole("button", { name: "Show 8 unchanged lines" });
-  // The lines beneath the fold ease down to make room, over many frames, and never back up. The
-  // page keeps each place that the line after the fold has been.
+  // The lines beneath the fold ease down to make room, and never back up. The page keeps each
+  // place that the line after the fold has been. How many it sees depends on how many frames the
+  // machine draws, so the box's own transition says that it eased.
   await fold.evaluate((button) => {
     const places: number[] = [];
-    Object.assign(window, { linePlaces: places });
-    const after = button.closest(".x-govuk-ui-auto-height")?.nextElementSibling as HTMLElement;
+    Object.assign(window, { linePlaces: places, foldEased: false });
+    const box = button.closest(".x-govuk-ui-auto-height");
+    box?.addEventListener("transitionrun", (event) => {
+      if (event.target === box && (event as TransitionEvent).propertyName === "height") {
+        Object.assign(window, { foldEased: true });
+      }
+    });
+    const after = box?.nextElementSibling as HTMLElement;
     const watch = () => {
       if (places.at(-1) !== after.offsetTop) {
         places.push(after.offsetTop);
@@ -672,10 +651,12 @@ test("a file diff opens its folded lines, and can be accepted", async ({ page, f
   await expect(lines).toHaveCount(before + 8);
   await expect(fold).toHaveCount(0);
   await expect(frame.locator(".x-govuk-ui-file-diff [data-moving]")).toHaveCount(0);
-  const places = await page.evaluate(
-    () => (window as unknown as { linePlaces: number[] }).linePlaces,
-  );
-  expect(places.length).toBeGreaterThan(4);
+  const { linePlaces: places, foldEased } = await page.evaluate(() => {
+    const seen = window as unknown as { linePlaces: number[]; foldEased: boolean };
+    return { linePlaces: seen.linePlaces, foldEased: seen.foldEased };
+  });
+  expect(foldEased).toBe(true);
+  expect(places.at(-1)).toBeGreaterThan(places[0]!);
   expect(places).toEqual([...places].sort((a, b) => a - b));
   await frame.getByRole("button", { name: "Accept" }).click();
   await expect(frame.getByText("Accepted")).toBeVisible();

@@ -127,6 +127,40 @@ export const test = base.extend<Fixtures>({
 
 export { expect } from "@playwright/test";
 
+/** A stage that left, such as a form's step, and how the one that took its place came in. */
+export type StageLeft = {
+  /** Whether it took no input as it left. */
+  inert: boolean;
+  /** Where the new stage's fade started, as its `translate`. Null if the new stage did not fade. */
+  from: string | null;
+};
+
+/**
+ * Notes each stage inside the element that leaves from now on. Gives a function that reads them.
+ * A stage takes about 150ms to leave, and a slow machine may draw no frame in that time, so a
+ * count of frames cannot say that it did. The page marks the stage, and this notes the mark.
+ */
+export async function stagesLeft(locator: Locator) {
+  await locator.evaluate((element) => {
+    const left: StageLeft[] = [];
+    Object.assign(window, { stagesLeft: left });
+    new MutationObserver((records) => {
+      for (const { target } of records) {
+        if (!(target instanceof HTMLElement) || !target.matches("[data-leaving]")) {
+          continue;
+        }
+        const fades = [...(target.parentElement?.children ?? [])]
+          .filter((beside) => !beside.matches("[data-leaving], [hidden]"))
+          .flatMap((beside) => beside.getAnimations());
+        const [first] = (fades[0]?.effect as KeyframeEffect | undefined)?.getKeyframes() ?? [];
+        left.push({ inert: target.inert, from: first ? String(first.translate) : null });
+      }
+    }).observe(element, { attributeFilter: ["data-leaving"], subtree: true });
+  });
+  return () =>
+    locator.page().evaluate(() => (window as unknown as { stagesLeft: StageLeft[] }).stagesLeft);
+}
+
 /** True once the element has stopped moving vertically, measured across two animation frames. */
 export async function settledTop(locator: Locator) {
   return locator.evaluate(

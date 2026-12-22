@@ -3,8 +3,8 @@
 import { Popover as Primitive } from "@base-ui/react/popover";
 import { useRender } from "@base-ui/react/use-render";
 import { type ComponentPropsWithRef, type ReactNode, useState } from "react";
+import { AutoHeight, AutoHeightStages } from "./auto-height";
 import { Button } from "./button";
-import { directionOf } from "./helpers";
 import { useLabels } from "./labels";
 import { GOVUKCrown } from "./logo";
 import { useOverlaySound } from "./overlay";
@@ -221,24 +221,32 @@ export function InlineCitation({ sources, className = "", ...props }: InlineCita
                 </span>
               </div>
             )}
-            <div
-              key={index}
-              className="x-govuk-ui-inline-citation-source"
-              data-direction={directionOf(direction)}
+            {/* Each source comes in from the side its arrow points to, as the one before it goes
+                out by the other, while the card eases to the new height. */}
+            <AutoHeight
+              className="x-govuk-ui-inline-citation-sources"
+              stage={index}
+              from={direction < 0 ? "start" : "end"}
             >
-              <span className="x-govuk-ui-inline-citation-from">
-                <SiteMark source={shown} />
-                {siteOf(shown)}
-              </span>
-              <CitationTitle source={shown} />
-              {shown.detail && (
-                <span className="x-govuk-ui-inline-citation-detail">{shown.detail}</span>
-              )}
-              {shown.description && (
-                <span className="x-govuk-ui-inline-citation-description">{shown.description}</span>
-              )}
-              {shown.date && <span className="x-govuk-ui-inline-citation-date">{shown.date}</span>}
-            </div>
+              <AutoHeightStages stage={index} className="x-govuk-ui-inline-citation-source">
+                <span className="x-govuk-ui-inline-citation-from">
+                  <SiteMark source={shown} />
+                  {siteOf(shown)}
+                </span>
+                <CitationTitle source={shown} />
+                {shown.detail && (
+                  <span className="x-govuk-ui-inline-citation-detail">{shown.detail}</span>
+                )}
+                {shown.description && (
+                  <span className="x-govuk-ui-inline-citation-description">
+                    {shown.description}
+                  </span>
+                )}
+                {shown.date && (
+                  <span className="x-govuk-ui-inline-citation-date">{shown.date}</span>
+                )}
+              </AutoHeightStages>
+            </AutoHeight>
           </Primitive.Popup>
         </Primitive.Positioner>
       </Primitive.Portal>

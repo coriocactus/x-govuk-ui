@@ -371,8 +371,47 @@ test("a citation stack opens from the keyboard, takes focus, and steps through i
   const card = page.getByRole("dialog", { name: "Sources" });
   await expect(card.getByRole("link", { name: "Get a passport photo" })).toBeVisible();
   await expect(card.getByRole("button", { name: "Previous source" })).toBeFocused();
+  // The next source comes in from the end side as the one before it fades out over it, taking no
+  // input. The card eases to the new height, and is never empty. It takes a few frames, so each
+  // frame is counted.
+  await card.evaluate((element: HTMLElement) => {
+    const frames = { both: 0, empty: 0, live: 0, heights: 0, sides: [] as number[] };
+    Object.assign(window, { sourceFrames: frames });
+    const heights = new Set<number>();
+    const sides = new Set<number>();
+    const watch = () => {
+      const sources = [
+        ...element.querySelectorAll<HTMLElement>(".x-govuk-ui-inline-citation-source"),
+      ];
+      frames.both += sources.length > 1 ? 1 : 0;
+      frames.live += sources.filter((source) => !source.inert).length > 1 ? 1 : 0;
+      const seen = sources.map((source) => Number(getComputedStyle(source).opacity));
+      frames.empty += Math.max(...seen) < 0.2 ? 1 : 0;
+      const arriving = sources.find((source) => !source.inert);
+      if (arriving) {
+        sides.add(Math.sign(Number.parseFloat(getComputedStyle(arriving).translate) || 0));
+        frames.sides = [...sides].sort();
+      }
+      heights.add(Math.round(element.offsetHeight));
+      frames.heights = heights.size;
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
   await card.getByRole("button", { name: "Next source" }).click();
   await expect(card.getByRole("link", { name: "Passport photo checker" })).toBeVisible();
+  await expect(card.locator(".x-govuk-ui-inline-citation-source")).toHaveCount(1);
+  const stepped = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          sourceFrames: Record<"both" | "empty" | "live" | "heights", number> & { sides: number[] };
+        }
+      ).sourceFrames,
+  );
+  expect(stepped.both).toBeGreaterThan(0);
+  expect(stepped).toMatchObject({ empty: 0, live: 0, sides: [0, 1] });
+  expect(stepped.heights).toBeGreaterThan(2);
   // Screen readers hear "Source 2 of 3", and the card shows 2/3.
   const count = card.locator(".x-govuk-ui-inline-citation-count");
   await expect(count.locator(".x-govuk-ui-visually-hidden")).toHaveText("Source 2 of 3");

@@ -4,6 +4,10 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- Removed `data-direction` from `.x-govuk-ui-inline-citation-source`. The box around it, `.x-govuk-ui-inline-citation-sources`, is new, and has `data-from` in its place. Where you style `[data-direction="next"]`, style `.x-govuk-ui-inline-citation-sources[data-from="end"]`, and `start` for `previous`.
+
 ### Visual
 
 - Changed a Table's heading row, where its headings sort, to be as tall as one line of text, as a row of figures is. Each TableHead's sort button sat on a baseline of its own, which made the row 1 to 2 pixels taller, by browser. The labels and arrows look as they did, in the same places.
@@ -15,6 +19,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Changed Skeleton's band of light to cross at one pace, in 3.2 seconds. It eased across in 1.6 seconds, which put it at its fastest over the shapes. On a 1280 pixel window it now passes at 800 pixels a second, where it passed at about 2,450.
 - Changed Stats to draw the keyline above a row across the whole width, when the row has fewer stats than the one above. The line stopped at the row's last stat, such as a third of the way across for one stat beneath three.
 - Changed NavigationMenu to fade from one menu's links to the next while the panel is open. The new links come in 8 pixels from the side their trigger is on, over 220ms. The old links go out 4 pixels by the other side, over 150ms, and take no input meanwhile. Before, the links were replaced in one frame.
+- Changed InlineCitation's card to fade from each source to the next, and to ease to the new source's height. The new source comes in 8 pixels from the side its arrow points to, as the old one goes out by the other side. Before, the old source went in one frame, and the card's height changed in one frame.
 
 ### Added
 

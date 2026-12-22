@@ -1,6 +1,12 @@
 "use client";
 
-import { type ComponentPropsWithRef, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ComponentPropsWithRef,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import { duration, easeOut, useMotionTiming } from "./motion";
 import { useLatest, useMergedRef } from "./refs";
@@ -9,9 +15,22 @@ const curve = `cubic-bezier(${easeOut.join(", ")})`;
 // Content rises into its place as it arrives, and goes on upward as it leaves. It leaves faster
 // than it arrives, and travels less, so the content that arrives is what users watch. A little
 // blur softens the frames in which the two overlap.
-const away = { opacity: 0, translate: "0 -2px", filter: "blur(2px)" };
-const below = { translate: "0 3px", filter: "blur(2px)" };
+const blurred = "blur(2px)";
 const there = { opacity: 1, translate: "0 0", filter: "blur(0px)" };
+
+/**
+ * Where content in an AutoHeight arrives from, and where it leaves to. That is from below and
+ * upward, unless the box says which side content comes from. The sides follow the writing
+ * direction.
+ */
+function ways(element: HTMLElement) {
+  const box = element.closest<HTMLElement>(".x-govuk-ui-auto-height");
+  if (!box?.dataset.from) {
+    return { arrive: "0 3px", leave: "0 -2px" };
+  }
+  const right = (box.dataset.from === "end") === (getComputedStyle(box).direction === "ltr");
+  return right ? { arrive: "8px 0", leave: "-4px 0" } : { arrive: "-8px 0", leave: "4px 0" };
+}
 
 /**
  * Fades out content that is leaving an AutoHeight, and calls `left` once it has gone. The content
@@ -20,6 +39,7 @@ const there = { opacity: 1, translate: "0 0", filter: "blur(0px)" };
  * @internal
  */
 export function fadeOut(element: HTMLElement, left: () => void) {
+  const away = { opacity: 0, translate: ways(element).leave, filter: blurred };
   const fade = element.animate([there, away], {
     duration: duration.fast * 1000,
     easing: curve,
@@ -76,6 +96,40 @@ export function AutoHeightStage({ show, children, ref, ...props }: AutoHeightSta
   );
 }
 
+/** @internal */
+export type AutoHeightStagesProps = {
+  /** Names the content, as the AutoHeight's own `stage` does. */
+  stage: string | number | null;
+  /** Goes on the box around each stage. */
+  className?: string;
+  children: ReactNode;
+};
+
+/**
+ * What an AutoHeight shows, for content that is replaced as its `stage` changes. The old content
+ * stays as it last was while it fades out, so whoever gives the content gives only what shows now.
+ * A part that knows all its stages can write each as an AutoHeightStage instead.
+ * @internal
+ */
+export function AutoHeightStages({ stage, children, className }: AutoHeightStagesProps) {
+  const [now, setNow] = useState({ stage, children });
+  const [before, setBefore] = useState<typeof now | null>(null);
+  if (now.stage !== stage) {
+    setBefore(now);
+  }
+  if (now.stage !== stage || now.children !== children) {
+    setNow({ stage, children });
+  }
+  return [before, now].map(
+    (each) =>
+      each && (
+        <AutoHeightStage key={String(each.stage)} show={each.stage === stage} className={className}>
+          {each.children}
+        </AutoHeightStage>
+      ),
+  );
+}
+
 /** The properties by which the library's parts ease their own height. */
 const eased = new Set(["grid-template-rows", "height"]);
 
@@ -101,6 +155,11 @@ export type AutoHeightProps = ComponentPropsWithRef<"div"> & {
    * The new content fades in each time the name changes.
    */
   stage?: string | number | null;
+  /**
+   * The side a new stage comes from, for stages in a row, such as the sources of a citation. The
+   * old stage leaves by the other side. Without it, a new stage rises into place.
+   */
+  from?: "start" | "end";
 };
 
 /**
@@ -121,6 +180,7 @@ export type AutoHeightProps = ComponentPropsWithRef<"div"> & {
  */
 export function AutoHeight({
   stage,
+  from,
   className = "",
   style,
   children,
@@ -139,8 +199,9 @@ export function AutoHeight({
   // The height is the content's own, to a part of a pixel. Rounded, the box would be up to half a
   // pixel out at each frame it follows its content, and what is beneath would shake. A height is
   // new when it differs by a hundredth of a pixel, which is less than the least a browser lays
-  // out. The same height read at two places on the page can differ by less, and is no change.
-  const tall = (content: HTMLElement) => content.getBoundingClientRect().height;
+  // out. The same height read at two places on the page can differ by less, and is no change. It
+  // is read from the style, which leaves out any scale, such as of a popup that grows as it opens.
+  const tall = (content: HTMLElement) => Number.parseFloat(getComputedStyle(content).height) || 0;
   const changed = (content: HTMLElement) =>
     known.current === null || Math.abs(tall(content) - known.current) >= 0.01;
   const measure = () => {
@@ -177,9 +238,13 @@ export function AutoHeight({
     for (const element of leaving) {
       arriving.delete(element);
     }
-    const from = { ...below, opacity: leaving.length > 0 ? 0 : 0.4 };
+    const first = {
+      opacity: leaving.length > 0 ? 0 : 0.4,
+      translate: ways(content).arrive,
+      filter: blurred,
+    };
     const fades = [...(leaving.length > 0 ? arriving : [content])].map((element) =>
-      element.animate([from, there], { duration: duration.medium * 1000, easing: curve }),
+      element.animate([first, there], { duration: duration.medium * 1000, easing: curve }),
     );
     setFading(true);
     let current = true;
@@ -295,6 +360,7 @@ export function AutoHeight({
       // ends.
       data-moving={moving || fading || undefined}
       data-following={following || undefined}
+      data-from={from}
       style={{ ...style, height: height ?? undefined }}
     >
       <div ref={inner}>{children}</div>

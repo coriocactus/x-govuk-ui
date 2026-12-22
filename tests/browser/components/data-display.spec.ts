@@ -1137,6 +1137,24 @@ test("a row of stats that is not full keeps its keyline across the whole grid", 
     };
   });
   expect(last).toEqual({ alone: true, own: true, reaches: true, matches: true });
+  // The first column lines up with the headline and has no keyline beside it, whichever way the
+  // page reads. The keyline is at the side where reading starts, which the grid's box clips.
+  for (const direction of ["ltr", "rtl"]) {
+    const first = await stats.last().evaluate((stat, dir) => {
+      const figure = stat.closest<HTMLElement>(".x-govuk-ui-stats")!;
+      figure.dir = dir;
+      const start = (box: DOMRect) => (dir === "rtl" ? -box.right : box.left);
+      const grid = stat.closest(".x-govuk-ui-stats-grid")!.getBoundingClientRect();
+      const style = getComputedStyle(stat);
+      return {
+        words: start(stat.querySelector("dl")!.getBoundingClientRect()) - start(grid),
+        clipped: start(stat.getBoundingClientRect()) < start(grid),
+        inside: dir === "rtl" ? style.borderLeftWidth : style.borderRightWidth,
+      };
+    }, direction);
+    expect(first.words).toBeCloseTo(0, 0);
+    expect(first).toMatchObject({ clipped: true, inside: "0px" });
+  }
   // The part of the line beyond the grid is clipped, so the preview does not scroll sideways.
   expect(
     await frame

@@ -4,9 +4,10 @@
    Figure, which gives them a Chart's rule, headline and source. */
 /* The stats sit in a grid of equal cells, as many across as fit at the least width a stat needs.
    The grid wraps into another row of the same cells when it runs out of space. Every stat draws a
-   keyline at its left and its top. The grid sits a pixel up and to the left of the box around it,
-   which clips those two sides, so the first row and the first column show no keyline. The first
-   column's padding is clipped too, so its words line up with the headline. In a column, the cells
+   keyline at its top, and at the side where reading starts. The grid sits past those two sides of
+   the box around it, which clips them, so the first row and the first column show no keyline. The
+   first column's padding is clipped too, so its words line up with the headline. The sides follow
+   the writing direction, so a page written right to left mirrors them. In a column, the cells
    stack. */
 .x-govuk-ui-stats-grid {
   /* A block formatting root of its own, so the grid's margin cannot collapse through it. It also
@@ -17,12 +18,13 @@
 .x-govuk-ui-stats-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(var(--x-govuk-ui-stat-width, 180px), 1fr));
-  margin: -1px 0 0 -21px;
+  margin-top: -1px;
+  margin-inline-start: -21px;
 }
 .x-govuk-ui-stats-row > .x-govuk-ui-stat {
   position: relative;
   border-top: 1px solid var(--x-govuk-ui-line);
-  border-left: 1px solid var(--x-govuk-ui-line);
+  border-inline-start: 1px solid var(--x-govuk-ui-line);
 }
 /* A row that is not full has no stat above its empty cells to draw the keyline there, so the line
    would stop at the row's last stat. Each stat's keyline therefore runs on past it, beyond the
@@ -46,7 +48,8 @@
 .x-govuk-ui-stat {
   container-type: inline-size;
   box-sizing: border-box;
-  padding: 10px 24px 12px 20px;
+  padding-block: 10px 12px;
+  padding-inline: 20px 24px;
   color: var(--x-govuk-ui-text);
   font-family: var(--x-govuk-ui-font);
 }

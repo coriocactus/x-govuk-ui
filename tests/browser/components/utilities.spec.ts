@@ -99,19 +99,21 @@ test("a user's first key or tap opens the audio, so the press after it never sta
   expect(await state()).toEqual({ opened: 0, voices: 0 });
   await page.keyboard.press("Tab");
   await expect.poll(state).toEqual({ opened: 1, voices: 0 });
-  // A first tap comes before the browser allows sound. It is silent, and the audio opens after.
-  await open("button");
-  await page.locator(".preview-frame button").first().click();
+  // A first tap comes before the browser allows sound. It is silent, and the audio opens after. The
+  // tap is on a switch, which plays nothing later, as the button does once it has saved.
+  await open("switch");
+  const control = page.locator(".preview-frame").getByRole("switch");
+  await control.click();
   expect(await state()).toEqual({ opened: 0, voices: 0 });
   await expect.poll(state).toEqual({ opened: 1, voices: 0 });
   // The next press plays, in the audio that is open.
-  await page.locator(".preview-frame button").first().click();
+  await control.click();
   await expect.poll(async () => (await state()).voices).toBeGreaterThan(0);
   expect((await state()).opened).toBe(1);
   // With the sounds off, the audio never opens.
   await page.addInitScript(() => localStorage.setItem("x-govuk-ui-muted", "true"));
   await page.reload();
-  await expect(page.locator(".preview-frame button").first()).toBeVisible();
+  await expect(control).toBeVisible();
   await page.keyboard.press("Tab");
   // biome-ignore lint/suspicious/noPlaywrightWaitForTimeout: Only time shows that it stays closed.
   await page.waitForTimeout(700);

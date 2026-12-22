@@ -117,8 +117,33 @@ test("the front page's crown stamps the notice wherever the page is pressed, and
   await expect(copies).toHaveCount(5);
   await expect(crown).toHaveCount(0);
   await expect(copies.last()).toHaveCSS("opacity", "1");
+  // A near miss, beside or beneath a link or the theme's button, presses it and not the page.
+  const near = await page.locator(".home-links").evaluate((nav) =>
+    [...nav.querySelectorAll("a, button")].flatMap((control) => {
+      const { left, right, top, bottom, x, width } = control.getBoundingClientRect();
+      const middle = (top + bottom) / 2;
+      const points = [
+        [left - 8, middle],
+        [right + 8, middle],
+        [x + width / 2, top - 4],
+        [x + width / 2, bottom + 10],
+      ] as const;
+      return points.map(([across, down]) =>
+        control.contains(document.elementFromPoint(across, down)),
+      );
+    }),
+  );
+  expect(near).toEqual(new Array(12).fill(true));
+  // On the narrowest phone, the links and the space around them fit, so nothing scrolls sideways.
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 568 });
+  expect(await page.locator(".home").evaluate((home) => home.scrollWidth - home.clientWidth)).toBe(
+    0,
+  );
+  await page.setViewportSize({ width, height });
   // The prints are behind the links, which still work.
-  await page.getByRole("link", { name: "workbench" }).click();
+  const link = (await page.getByRole("link", { name: "workbench" }).boundingBox())!;
+  await page.mouse.click(link.x + link.width / 2, link.y + link.height + 10);
   await expect(page).toHaveURL(/\/workbench$/u);
 });
 

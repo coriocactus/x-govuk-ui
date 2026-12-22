@@ -157,7 +157,8 @@ body {
 .home-links {
   display: flex;
   align-items: center;
-  gap: 40px;
+  /* On the narrowest phones, the links move closer so the page never scrolls sideways. */
+  gap: clamp(20px, 50vw - 140px, 40px);
   font-size: clamp(19px, 3vw, 24px);
   line-height: 1.3;
 }
@@ -197,6 +198,8 @@ body {
 .home[data-stamped] {
   position: relative;
   grid-template-rows: 1fr auto auto 1fr;
+  /* The column never grows with the logo, which on the narrowest phones reaches into the padding. */
+  grid-template-columns: 100%;
   place-content: stretch;
 }
 .home[data-stamped] > .home-lockup {
@@ -213,6 +216,17 @@ body {
 }
 .home[data-stamped] > * :is(a, button) {
   pointer-events: auto;
+}
+/* Each link, and the theme's button, takes a press from a little way around it too, so a near miss
+   does not stamp the page. They reach further below, because the pointer is a crown that presses
+   with its base, so users who aim with its middle press beneath it. */
+.home[data-stamped] > .home-links :is(a, button) {
+  position: relative;
+}
+.home[data-stamped] > .home-links :is(a, button)::before {
+  content: "";
+  position: absolute;
+  inset: -6px -10px -12px;
 }
 .stamp-notice {
   grid-area: 4 / 1;
@@ -403,11 +417,11 @@ body {
   translate: -50% calc(-100% - 1cap - var(--brand-source-gap));
   color: inherit;
 }
-/* The target is at least 24px square, as WCAG 2.2 asks, without making the mark larger. */
+/* The target is 32px square, without making the mark larger, so it is easy to press. */
 .brand-source::before {
   content: "";
   position: absolute;
-  inset: min(0px, (var(--brand-source-size) - 24px) / 2);
+  inset: calc((var(--brand-source-size) - 32px) / 2);
 }
 .brand-source svg {
   display: block;

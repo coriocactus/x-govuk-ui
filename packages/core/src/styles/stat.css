@@ -20,8 +20,21 @@
   margin: -1px 0 0 -21px;
 }
 .x-govuk-ui-stats-row > .x-govuk-ui-stat {
+  position: relative;
   border-top: 1px solid var(--x-govuk-ui-line);
   border-left: 1px solid var(--x-govuk-ui-line);
+}
+/* A row that is not full has no stat above its empty cells to draw the keyline there, so the line
+   would stop at the row's last stat. Each stat's keyline therefore runs on past it, beyond the
+   grid's edge, where the box around the grid clips it. */
+.x-govuk-ui-stats-row > .x-govuk-ui-stat::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  inset-inline-start: 100%;
+  width: 100vw;
+  border-top: 1px solid var(--x-govuk-ui-line);
+  pointer-events: none;
 }
 .x-govuk-ui-stats[data-orientation="vertical"] .x-govuk-ui-stats-row {
   grid-template-columns: minmax(0, 1fr);

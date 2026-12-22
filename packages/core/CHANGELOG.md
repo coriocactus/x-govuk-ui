@@ -13,6 +13,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Changed the boxes that ease to the height of their content to start from rest and settle softly. They are a Form's Error summary, FormSteps' `card` layout, QuestionCard, Feedback and CookieBanner. A box now moves on the spring of `--x-govuk-ui-ease-glide`, over `--x-govuk-ui-duration-glide`. It covers half of the way in about 70ms and 95% in about 220ms. Before, it started at full speed and covered 60% of the way in its first three frames, so a tall change seemed to jump.
 - Changed MessageRating's chosen thumb to fill from its middle, as CopyButton's tick arrives. The filled thumb fades in over 150ms and grows from half its size over 220ms, and a thumb taken back fades and shrinks the same way. Before, the thumb filled in one frame and grew to 1.3 times its size, then dipped below it.
 - Changed Skeleton's band of light to cross at one pace, in 3.2 seconds. It eased across in 1.6 seconds, which put it at its fastest over the shapes. On a 1280 pixel window it now passes at 800 pixels a second, where it passed at about 2,450.
+- Changed Stats to draw the keyline above a row across the whole width, when the row has fewer stats than the one above. The line stopped at the row's last stat, such as a third of the way across for one stat beneath three.
 
 ### Added
 

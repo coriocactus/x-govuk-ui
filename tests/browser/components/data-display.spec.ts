@@ -1114,6 +1114,38 @@ test("a board fills the preview, and its cards drag between others, in a stage o
   await expect(live).toContainText("Solway Wind Services");
 });
 
+test("a row of stats that is not full keeps its keyline across the whole grid", async ({
+  page,
+  frame,
+  open,
+}) => {
+  // At this width the four stats sit three across, so the fourth is alone in its row.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open("stat");
+  const stats = frame.locator(".x-govuk-ui-stats-row > .x-govuk-ui-stat");
+  await expect(stats).toHaveCount(4);
+  const last = await stats.last().evaluate((stat) => {
+    const others = [...(stat.parentElement?.children ?? [])].slice(0, -1);
+    const box = stat.getBoundingClientRect();
+    const grid = stat.closest(".x-govuk-ui-stats-grid")!.getBoundingClientRect();
+    const line = getComputedStyle(stat, "::after");
+    return {
+      alone: others.every((other) => other.getBoundingClientRect().top < box.top),
+      own: box.right < grid.right,
+      reaches: box.right + Number.parseFloat(line.width) >= grid.right,
+      matches: line.borderTop === getComputedStyle(stat).borderTop,
+    };
+  });
+  expect(last).toEqual({ alone: true, own: true, reaches: true, matches: true });
+  // The part of the line beyond the grid is clipped, so the preview does not scroll sideways.
+  expect(
+    await frame
+      .locator(".x-govuk-ui-scroll-area-viewport")
+      .first()
+      .evaluate((view) => view.scrollWidth - view.clientWidth),
+  ).toBe(0);
+});
+
 test("an avatar group lifts the avatar under the pointer most, and its neighbours less", async ({
   page,
   frame,

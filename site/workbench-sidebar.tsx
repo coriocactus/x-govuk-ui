@@ -15,7 +15,7 @@ import {
   Tooltip,
   useSidebar,
 } from "x-govuk-ui";
-import { BrandLockup } from "./brand";
+import { BrandLockup, notice } from "./brand";
 import { type ComponentName, catalogue } from "./catalogue";
 import { Icon } from "./icon";
 
@@ -133,6 +133,8 @@ export function WorkbenchSidebar({
         </nav>
       </SidebarContent>
       <SidebarFooter className="sidebar-links">
+        {/* The examples show GOV.UK's own marks, so the workbench says that it is not GOV.UK's. */}
+        <p className="sidebar-notice">{notice}</p>
         <a href="https://design-system.service.gov.uk/" target="_blank" rel="noreferrer">
           GOV.UK Design System <Icon name="external" size={13} />
         </a>

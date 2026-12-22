@@ -9,6 +9,9 @@ import { Tooltip } from "x-govuk-ui";
 /** The library's source, which GitHub's mark on the lock-up links to. */
 const repository = "https://github.com/coriocactus/x-govuk-ui";
 
+/** Says that the site is not GOV.UK's. index.html says the same to a browser without JavaScript. */
+export const notice = "Not affiliated with or endorsed by GOV.UK";
+
 /** The shapes of the GOV/UK crown, the wordmark's letters, and the wordmark's slash. */
 export const brandPaths = {
   crown:
@@ -29,7 +32,7 @@ export function BrandLogo() {
       aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <path d={brandPaths.crown} />
+      <path className="brand-crown" d={brandPaths.crown} />
       <path d={brandPaths.wordmark} />
       <path d={brandPaths.slash} />
     </svg>

@@ -119,6 +119,12 @@
   font-weight: 400;
 }
 
+/* The notice that the workspace is a demonstration, beneath the bar, on one slim line where it fits. */
+.workspace-demo.x-govuk-ui-phase-banner {
+  flex: none;
+  padding: 6px 16px;
+}
+
 /* The page beside the sidebar is a SidebarInset, which scrolls as a whole beneath its bar. The bar
    is a SidebarPageBar, here 52 pixels tall, with the page's name between its two ends. */
 .workspace-bar {

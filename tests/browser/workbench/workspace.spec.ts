@@ -10,6 +10,8 @@ test("the workspace opens on its overview, its sidebar leads to the parts, and t
   await page.goto("/workspace");
   await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
   await expect(page).toHaveTitle("Overview · Fishing licences");
+  // It looks like a government service in use, so it says that it is not one.
+  await expect(page.getByText("This is not a government service.")).toBeVisible();
   const sidebar = page.locator(".x-govuk-ui-sidebar");
   // The parts still to come say so, and lead back.
   await sidebar.getByRole("button", { name: /^Applications/u }).click();

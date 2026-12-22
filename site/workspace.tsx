@@ -62,6 +62,7 @@ import {
   MessageScrollerItem,
   MessageSuggestion,
   MessageSuggestions,
+  PhaseBanner,
   Sidebar,
   SidebarContent,
   SidebarCustomise,
@@ -299,7 +300,7 @@ const PLOT = { min: 140, max: 520 };
 const overview: TilesLayout = {
   type: "split",
   direction: "column",
-  splitPercentages: [48, 52],
+  splitPercentages: [51, 49],
   children: [
     {
       type: "split",
@@ -612,6 +613,10 @@ function Shell() {
                 <ShowAssist />
               </div>
             </SidebarPageBar>
+            {/* The workspace looks like a government service in use, so it says that it is not. */}
+            <PhaseBanner tag="Demo" className="workspace-demo">
+              The data is made up. This is not a government service.
+            </PhaseBanner>
             {/* Piscine Assist stays open, with its conversation, from part to part, beside the
                 work, as wide as its handle is dragged. It is a Side panel of a fixed width, not a
                 tile, so it keeps its pixels as the window changes. Where the body is too narrow

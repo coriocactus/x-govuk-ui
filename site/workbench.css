@@ -285,6 +285,12 @@ body {
 .sidebar-links {
   padding: 9px 16px 6px;
 }
+.sidebar-notice {
+  margin: 6px 6px 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
 
 .sidebar-links > a {
   display: flex;

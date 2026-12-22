@@ -649,12 +649,34 @@ test("a card's choices answer to their keys as soon as it shows, but not while s
   await expect(frame.getByRole("radio", { name: /12 High Street/u })).toBeChecked();
 });
 
-test("a file diff opens its folded lines, and can be accepted", async ({ frame, open }) => {
+test("a file diff opens its folded lines, and can be accepted", async ({ page, frame, open }) => {
   await open("file-diff");
   const lines = frame.locator(".x-govuk-ui-diff-line");
   const before = await lines.count();
-  await frame.getByRole("button", { name: "Show 8 unchanged lines" }).click();
+  const fold = frame.getByRole("button", { name: "Show 8 unchanged lines" });
+  // The lines beneath the fold ease down to make room, over many frames, and never back up. The
+  // page keeps each place that the line after the fold has been.
+  await fold.evaluate((button) => {
+    const places: number[] = [];
+    Object.assign(window, { linePlaces: places });
+    const after = button.closest(".x-govuk-ui-auto-height")?.nextElementSibling as HTMLElement;
+    const watch = () => {
+      if (places.at(-1) !== after.offsetTop) {
+        places.push(after.offsetTop);
+      }
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
+  await fold.click();
   await expect(lines).toHaveCount(before + 8);
+  await expect(fold).toHaveCount(0);
+  await expect(frame.locator(".x-govuk-ui-file-diff [data-moving]")).toHaveCount(0);
+  const places = await page.evaluate(
+    () => (window as unknown as { linePlaces: number[] }).linePlaces,
+  );
+  expect(places.length).toBeGreaterThan(4);
+  expect(places).toEqual([...places].sort((a, b) => a - b));
   await frame.getByRole("button", { name: "Accept" }).click();
   await expect(frame.getByText("Accepted")).toBeVisible();
 });

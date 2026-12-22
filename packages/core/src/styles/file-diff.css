@@ -119,14 +119,6 @@
 .x-govuk-ui-diff-line[data-kind="remove"] {
   background: var(--x-govuk-ui-diff-remove);
 }
-.x-govuk-ui-diff-line[data-revealed] {
-  animation: x-govuk-ui-diff-reveal var(--x-govuk-ui-duration-slow) var(--x-govuk-ui-ease-out);
-}
-@keyframes x-govuk-ui-diff-reveal {
-  from {
-    opacity: 0;
-  }
-}
 /* Numbers and signs are left out of selections and copies. */
 .x-govuk-ui-diff-number {
   flex: none;

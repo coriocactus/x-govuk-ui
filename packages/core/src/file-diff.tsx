@@ -7,6 +7,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { AutoHeight, AutoHeightStages } from "./auto-height";
 import { highlight } from "./code-block";
 import { useLabels } from "./labels";
 import { ScrollArea } from "./scroll-area";
@@ -161,14 +162,10 @@ const marks: Record<Kind, { sign: string; words: string }> = {
   remove: { sign: "−", words: "Removed: " },
 };
 
-function DiffLine({ line, revealed = false }: { line: Line; revealed?: boolean }) {
+function DiffLine({ line }: { line: Line }) {
   const { sign, words } = marks[line.kind];
   return (
-    <span
-      className="x-govuk-ui-diff-line"
-      data-kind={line.kind}
-      data-revealed={revealed || undefined}
-    >
+    <span className="x-govuk-ui-diff-line" data-kind={line.kind}>
       <span className="x-govuk-ui-diff-number" aria-hidden="true">
         {line.old === undefined ? "" : line.old + 1}
       </span>
@@ -228,28 +225,40 @@ export function FileDiff({
   }, [before, after, language]);
   const pieces = useMemo(() => fold(lines, context), [lines, context]);
   const [open, setOpen] = useState<Set<number>>(new Set());
-  /** A line as it is, a fold's lines once it is opened, or the button that opens it. */
+  const lineOf = (line: Line) => <DiffLine key={`${line.old}-${line.new}`} line={line} />;
+  /**
+   * A line as it is, or a fold. A fold is a button until it is opened. The button then fades out
+   * over the fold's lines, as the lines beneath it move down to make room.
+   */
   const show = (piece: Piece) => {
     if (piece.type === "line") {
-      return <DiffLine key={`${piece.line.old}-${piece.line.new}`} line={piece.line} />;
+      return lineOf(piece.line);
     }
-    if (open.has(piece.id)) {
-      return piece.lines.map((line) => (
-        <DiffLine key={`${line.old}-${line.new}`} line={line} revealed />
-      ));
-    }
+    const stage = open.has(piece.id) ? "open" : "folded";
     return (
-      <button
-        key={`fold-${piece.id}`}
-        type="button"
-        className="x-govuk-ui-diff-fold"
-        onClick={() => setOpen((previous) => new Set(previous).add(piece.id))}
-      >
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-          <path d="m5 6 3-3 3 3M5 10l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" />
-        </svg>
-        {labels.unchanged(piece.lines.length)}
-      </button>
+      <AutoHeight key={`fold-${piece.id}`} stage={stage}>
+        <AutoHeightStages stage={stage}>
+          {stage === "open" ? (
+            piece.lines.map(lineOf)
+          ) : (
+            <button
+              type="button"
+              className="x-govuk-ui-diff-fold"
+              onClick={() => setOpen((previous) => new Set(previous).add(piece.id))}
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path
+                  d="m5 6 3-3 3 3M5 10l3 3 3-3"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                />
+              </svg>
+              {labels.unchanged(piece.lines.length)}
+            </button>
+          )}
+        </AutoHeightStages>
+      </AutoHeight>
     );
   };
 

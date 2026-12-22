@@ -9,6 +9,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Removed `data-direction` from `.x-govuk-ui-inline-citation-source`. The box around it, `.x-govuk-ui-inline-citation-sources`, is new, and has `data-from` in its place. Where you style `[data-direction="next"]`, style `.x-govuk-ui-inline-citation-sources[data-from="end"]`, and `start` for `previous`.
 - Changed the footer of FormSteps' `card` layout, and so QuestionCard's, to hold its buttons in a row of its own, `.x-govuk-ui-form-steps-actions`. The row has the footer's `gap`, and part of its padding. Where you set `gap` on `.x-govuk-ui-form-steps-footer`, or style what is directly inside it, do so on the row.
 - Changed PlanCard's footer to hold its `actions` in a row of its own, `.x-govuk-ui-agent-card-actions`. The row has the footer's `gap`, and part of its padding. Where you set `gap` on `.x-govuk-ui-agent-card-footer`, or style what is directly inside it, do so on the row.
+- Removed `data-revealed` from `.x-govuk-ui-diff-line`, which marked the lines of a fold that users had opened in FileDiff. The box around the lines eases them open, so the lines need no animation of their own. A style of yours for `[data-revealed]` can go.
 
 ### Visual
 
@@ -23,6 +24,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Changed NavigationMenu to fade from one menu's links to the next while the panel is open. The new links come in 8 pixels from the side their trigger is on, over 220ms. The old links go out 4 pixels by the other side, over 150ms, and take no input meanwhile. Before, the links were replaced in one frame.
 - Changed InlineCitation's card to fade from each source to the next, and to ease to the new source's height. The new source comes in 8 pixels from the side its arrow points to, as the old one goes out by the other side. Before, the old source went in one frame, and the card's height changed in one frame.
 - Changed the footer of FormSteps' `card` layout, and so QuestionCard's, to fade from its buttons to Answered once the answers are sent, and back. Back and Skip fade in over 220ms as they come with a step. Before, each changed in one frame.
+- Changed FileDiff to ease a fold open. The fold's button fades out over the lines, and the lines beneath move down as the fold grows. Before, the button went and the lines beneath moved down in one frame.
 
 ### Added
 

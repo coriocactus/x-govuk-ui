@@ -130,21 +130,53 @@
   max-width: min(380px, calc(100vw - 48px));
   padding: 8px;
   transition:
-    opacity var(--x-govuk-ui-duration-fast) ease,
-    transform var(--x-govuk-ui-duration-medium) var(--x-govuk-ui-ease-out);
+    opacity var(--x-govuk-ui-duration-medium) var(--x-govuk-ui-ease-out),
+    translate var(--x-govuk-ui-duration-medium) var(--x-govuk-ui-ease-out),
+    filter var(--x-govuk-ui-duration-medium) var(--x-govuk-ui-ease-out);
 }
-/* When moving between menus, only the panel moves. It glides and resizes to the new menu. The links
-   swap at once and never fade, slide or reflow. The panel clips them while it catches up. Opening
-   and closing the menu still fade. */
-.x-govuk-ui-navigation-menu-content[data-starting-style]:not([data-activation-direction]),
-.x-govuk-ui-navigation-menu-content[data-ending-style]:not([data-activation-direction]) {
+.x-govuk-ui-navigation-menu-content[data-starting-style],
+.x-govuk-ui-navigation-menu-content[data-ending-style] {
   opacity: 0;
 }
-.x-govuk-ui-navigation-menu-content[data-activation-direction] {
-  transition: none;
+/* The old links start to fade a frame or more before the new ones do, and more on a slow device.
+   They fade gently at first, so the panel is not empty meanwhile. */
+.x-govuk-ui-navigation-menu-content[data-ending-style] {
+  transition-duration: var(--x-govuk-ui-duration-fast);
+  transition-timing-function: ease, var(--x-govuk-ui-ease-out), var(--x-govuk-ui-ease-out);
 }
-.x-govuk-ui-navigation-menu-content[data-activation-direction][data-ending-style] {
-  display: none;
+/* Between menus, the panel glides and resizes to the new menu, and clips the links meanwhile. The
+   new links come in from the side their trigger is on, as the old links go out by the other. The
+   old links travel less, so the new ones are what users watch. Base UI takes the old links out of
+   the layout, so neither menu's links reflow. */
+.x-govuk-ui-navigation-menu-content[data-activation-direction]:is(
+  [data-starting-style],
+  [data-ending-style]
+) {
+  filter: blur(2px);
+}
+.x-govuk-ui-navigation-menu-content[data-activation-direction="right"][data-starting-style] {
+  translate: 8px 0;
+}
+.x-govuk-ui-navigation-menu-content[data-activation-direction="right"][data-ending-style] {
+  translate: -4px 0;
+}
+.x-govuk-ui-navigation-menu-content[data-activation-direction="left"][data-starting-style] {
+  translate: -8px 0;
+}
+.x-govuk-ui-navigation-menu-content[data-activation-direction="left"][data-ending-style] {
+  translate: 4px 0;
+}
+/* With reduced motion, one menu's links replace the other's at once. Base UI keeps both for a frame,
+   and neither would show in it. */
+@media (prefers-reduced-motion: reduce) {
+  .x-govuk-ui-navigation-menu-content[data-activation-direction][data-starting-style] {
+    opacity: 1;
+    filter: none;
+    translate: none;
+  }
+  .x-govuk-ui-navigation-menu-content[data-activation-direction][data-ending-style] {
+    display: none;
+  }
 }
 .x-govuk-ui-navigation-menu-description {
   color: var(--x-govuk-ui-muted);

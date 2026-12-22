@@ -411,6 +411,48 @@ test("a navigation menu opens a panel of links from its trigger, and Escape clos
   const benefits = page.getByRole("link", { name: /Benefits/u });
   await expect(benefits).toBeVisible();
   await expect(benefits).toContainText("Find out what support you can get.");
+  const menu = page.locator(".x-govuk-ui-navigation-menu-content");
+  await expect(menu).toHaveCSS("opacity", "1");
+  // Between menus, the old links fade out over the new ones, and take no input as they go. The
+  // panel does not go empty between them. It lasts a few frames, so each frame is counted.
+  await page.evaluate(() => {
+    const frames = { both: 0, empty: 0, live: 0 };
+    Object.assign(window, { menuFrames: frames });
+    const watch = () => {
+      const menus = [
+        ...document.querySelectorAll<HTMLElement>(".x-govuk-ui-navigation-menu-content"),
+      ].filter((menu) => menu.getClientRects().length > 0);
+      const seen = menus.map((menu) => Number(getComputedStyle(menu).opacity));
+      frames.both += menus.length > 1 ? 1 : 0;
+      frames.empty += menus.length > 0 && Math.max(...seen) < 0.2 ? 1 : 0;
+      frames.live += menus.filter((menu) => !menu.inert).length > 1 ? 1 : 0;
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
+  // The pointer opens the next menu as it comes over its trigger.
+  const account = (await frame.getByRole("button", { name: "Your account" }).boundingBox())!;
+  await page.mouse.move(account.x + account.width / 2, account.y + account.height / 2, {
+    steps: 5,
+  });
+  await expect(page.getByRole("link", { name: /Sign in/u })).toBeVisible();
+  await expect(menu).toHaveCount(1);
+  await expect(menu).toHaveCSS("opacity", "1");
+  const frames = await page.evaluate(
+    () => (window as unknown as { menuFrames: Record<string, number> }).menuFrames,
+  );
+  expect(frames.both).toBeGreaterThan(0);
+  expect(frames.live).toBe(0);
+  // Base UI starts the new links a frame after the old ones start to leave. On a busy machine that
+  // frame is long, and the old links can be faint by then.
+  expect(frames.empty).toBeLessThanOrEqual(2);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  // Opened and closed from the keyboard, focus goes back to the trigger.
+  await page.mouse.move(0, 0);
+  await services.focus();
+  await page.keyboard.press("Enter");
+  await expect(benefits).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(benefits).toBeHidden();
   await expect(services).toHaveAttribute("aria-expanded", "false");

@@ -210,9 +210,11 @@ export function useCalloutSide(
     if (!open || !anchor) {
       return;
     }
+    // The box Base UI places, which has the size the card ends at while a Tour's card eases to it.
+    const box = card?.closest<HTMLElement>(".x-govuk-ui-floating-positioner") ?? card;
     const choose = () => {
       // The card's laid-out size, not its size part way through growing in.
-      const size = card ? { width: card.offsetWidth, height: card.offsetHeight } : null;
+      const size = box ? { width: box.offsetWidth, height: box.offsetHeight } : null;
       const others = [...placed].filter((other) => other !== card);
       const boundary = boundaryOf(anchor);
       setChosen((current) =>
@@ -228,8 +230,8 @@ export function useCalloutSide(
     };
     choose();
     const observer = new ResizeObserver(choose);
-    if (card) {
-      observer.observe(card);
+    if (box) {
+      observer.observe(box);
     }
     addEventListener("resize", choose);
     return () => {

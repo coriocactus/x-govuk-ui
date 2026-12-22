@@ -10,12 +10,14 @@ import {
   type ReactNode,
   useContext,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { AutoHeight, AutoHeightStages } from "./auto-height";
 import { Button } from "./button";
 import {
   type CalloutAnchor,
@@ -286,12 +288,17 @@ export function Tour({
   const [positioner, setPositioner] = useState<HTMLDivElement | null>(null);
   const [moving, setMoving] = useState(false);
   const [heard, setHeard] = useState("");
+  const id = useId();
+  /** The id of the step's title or description, which no other step's shares. */
+  const wordsId = (part: "title" | "description") => `${id}-${part}-${step}`;
   const { reduced } = useMotionTiming();
   const sound = useOverlaySound();
   const next = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<HTMLElement | null>(null);
   const direction = useRef(1);
-  const glideFrom = useRef<{ box: DOMRect; until: number } | null>(null);
+  const glideFrom = useRef<{ box: DOMRect; until: number; since?: Animation["startTime"] } | null>(
+    null,
+  );
   const flip = useRef<Animation | null>(null);
   const current = steps[step];
   const last = step === steps.length - 1;
@@ -344,7 +351,9 @@ export function Tour({
   }, [open, step, aim, count, reduced, setOpen, setStep]);
 
   // The card glides from where it was to its next place. Base UI places it a moment after the
-  // step changes, so the glide starts as it does, before the new place is ever drawn.
+  // step changes, so the glide starts as it does, before the new place is ever drawn. It can place
+  // the card more than once, as when the card changes sides. The glide then goes on to the newer
+  // place from the time it had reached, instead of starting again.
   useEffect(() => {
     if (!positioner || !card) {
       return;
@@ -361,10 +370,12 @@ export function Tour({
       if (Math.abs(x) + Math.abs(y) < 1) {
         return;
       }
+      from.since ??= document.timeline.currentTime;
       flip.current = card.animate([{ translate: `${x}px ${y}px` }, { translate: "0px 0px" }], {
         duration: glideEasing.duration,
         easing: glideEasing.easing,
       });
+      flip.current.startTime = from.since;
     });
     observer.observe(positioner, { attributes: true, attributeFilter: ["style"] });
     return () => observer.disconnect();
@@ -382,8 +393,11 @@ export function Tour({
       return;
     }
     steppedTo.current = step;
+    // The step before stays for a moment as it fades out, and is not read again.
     const words = [
-      ...card.querySelectorAll(".x-govuk-ui-callout-title, .x-govuk-ui-callout-description"),
+      ...card.querySelectorAll(
+        ".x-govuk-ui-tour-step:not([data-leaving]) > :is(.x-govuk-ui-callout-title, .x-govuk-ui-callout-description)",
+      ),
     ]
       // biome-ignore lint/performance/useDomNodeTextContent: The region repeats the words as shown, without any part hidden by CSS.
       .map((part) => (part as HTMLElement).innerText)
@@ -535,6 +549,11 @@ export function Tour({
             collisionAvoidance={{ side: "flip", align: "shift", fallbackAxisSide: "end" }}
           >
             <Primitive.Popup
+              // The card names itself by the step on show. Base UI's own Title and Description
+              // would take the name away as the step before leaves, a moment after the new one
+              // comes.
+              aria-labelledby={wordsId("title")}
+              aria-describedby={current?.children ? wordsId("description") : undefined}
               {...props}
               ref={cardRef}
               className={`x-govuk-ui-floating x-govuk-ui-callout x-govuk-ui-tour ${className} ${current?.className ?? ""}`.trim()}
@@ -551,20 +570,20 @@ export function Tour({
                     <ArrowShape />
                   </Primitive.Arrow>
                 )}
-                {/* Each step's words fade in as it comes. */}
-                <div key={step} className="x-govuk-ui-tour-step">
-                  <Primitive.Title className="x-govuk-ui-callout-title">
-                    {current?.title}
-                  </Primitive.Title>
-                  {current?.children && (
-                    <Primitive.Description
-                      className="x-govuk-ui-callout-description"
-                      render={<div />}
-                    >
-                      {current.children}
-                    </Primitive.Description>
-                  )}
-                </div>
+                {/* Each step's words fade out as the next step's fade in, while the card eases to
+                    the new height. */}
+                <AutoHeight className="x-govuk-ui-tour-words" stage={step}>
+                  <AutoHeightStages className="x-govuk-ui-tour-step" stage={step}>
+                    <h2 id={wordsId("title")} className="x-govuk-ui-callout-title">
+                      {current?.title}
+                    </h2>
+                    {current?.children && (
+                      <div id={wordsId("description")} className="x-govuk-ui-callout-description">
+                        {current.children}
+                      </div>
+                    )}
+                  </AutoHeightStages>
+                </AutoHeight>
                 <div className="x-govuk-ui-tour-foot">
                   <span className="x-govuk-ui-tour-count">
                     <span className="x-govuk-ui-tour-dots" aria-hidden="true">
@@ -583,7 +602,12 @@ export function Tour({
                     <span className="x-govuk-ui-tour-actions">{current.actions}</span>
                   )}
                   {step > 0 && (
-                    <Button variant="quiet" size="small" onClick={() => go(step - 1)}>
+                    <Button
+                      variant="quiet"
+                      size="small"
+                      className="x-govuk-ui-tour-back"
+                      onClick={() => go(step - 1)}
+                    >
                       {labels.back}
                     </Button>
                   )}

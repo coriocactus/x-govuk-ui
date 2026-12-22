@@ -25,6 +25,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Changed InlineCitation's card to fade from each source to the next, and to ease to the new source's height. The new source comes in 8 pixels from the side its arrow points to, as the old one goes out by the other side. Before, the old source went in one frame, and the card's height changed in one frame.
 - Changed the footer of FormSteps' `card` layout, and so QuestionCard's, to fade from its buttons to Answered once the answers are sent, and back. Back and Skip fade in over 220ms as they come with a step. Before, each changed in one frame.
 - Changed FileDiff to ease a fold open. The fold's button fades out over the lines, and the lines beneath move down as the fold grows. Before, the button went and the lines beneath moved down in one frame.
+- Changed Tour to fade from each step's words to the next step's, while the card eases to the new height. Back fades in as it comes. Before, the words went in one frame, which left the card empty, and the card's height changed in one frame.
 
 ### Added
 

@@ -227,6 +227,50 @@ test("a tour steps through its targets, and a service chooses its dimming, memor
     await page.keyboard.press("ArrowRight");
   }
   await expect(page.getByRole("dialog", { name: "Get help" })).toBeVisible();
+  // Between steps, the words fade over each other, so the card is never empty. The card eases to
+  // the new height, but the box Base UI places has that height at once. The card is then placed
+  // once, and does not change sides part of the way. Each frame is read once it is laid out.
+  await expect(card.locator("[data-leaving], [data-moving]")).toHaveCount(0);
+  await card.evaluate((element) => {
+    const frames = { both: 0, empty: 0, live: 0, card: [] as number[], placed: [] as number[] };
+    Object.assign(window, { tourFrames: frames });
+    const heights = { card: new Set<number>(), placed: new Set<number>() };
+    const painted = new MessageChannel();
+    painted.port1.onmessage = () => {
+      const steps = [...element.querySelectorAll<HTMLElement>(".x-govuk-ui-tour-step")];
+      frames.both += steps.length > 1 ? 1 : 0;
+      frames.live += steps.filter((step) => !step.inert).length > 1 ? 1 : 0;
+      const seen = steps.map((step) => Number(getComputedStyle(step).opacity));
+      frames.empty += Math.max(...seen) < 0.2 ? 1 : 0;
+      heights.card.add(Math.round(element.getBoundingClientRect().height));
+      heights.placed.add(Math.round(element.parentElement!.getBoundingClientRect().height));
+      frames.card = [...heights.card];
+      frames.placed = [...heights.placed];
+    };
+    const watch = () => {
+      painted.port2.postMessage(0);
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("dialog", { name: "Start something new" })).toBeVisible();
+  await expect(card.locator("[data-leaving], [data-moving]")).toHaveCount(0);
+  const between = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          tourFrames: Record<"both" | "empty" | "live", number> &
+            Record<"card" | "placed", number[]>;
+        }
+      ).tourFrames,
+  );
+  expect(between.both).toBeGreaterThan(0);
+  expect(between).toMatchObject({ empty: 0, live: 0 });
+  expect(between.card.length).toBeGreaterThan(3);
+  expect(between.placed.length).toBeLessThanOrEqual(3);
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("dialog", { name: "Get help" })).toBeVisible();
   // Done ends it, and focus goes back to where the tour began.
   await card.getByRole("button", { name: "Done" }).click();
   await expect(card).toHaveCount(0);

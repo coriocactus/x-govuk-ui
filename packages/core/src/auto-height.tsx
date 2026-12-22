@@ -148,6 +148,35 @@ function folds(content: HTMLElement) {
   });
 }
 
+/**
+ * Gives a floating card its new size at once, as Base UI sees it, while a box inside it eases, such
+ * as a Tour's card at a new step. Base UI places a card by its size. A card that grew step by step
+ * would be placed for its old size, and would change sides part of the way, where it stopped
+ * fitting. A margin makes up the difference to the size the card ends at, on the height's own
+ * curve and from the same moment. It is on the side away from the anchor, so the card's edge by the
+ * anchor stays still.
+ */
+function reserve(box: HTMLElement, height: CSSTransition) {
+  const card = box.closest<HTMLElement>(".x-govuk-ui-floating-positioner > *");
+  const { effect } = height;
+  if (!card || !(effect instanceof KeyframeEffect)) {
+    return;
+  }
+  const [from = 0, to = 0] = effect
+    .getKeyframes()
+    .map((keyframe) => Number.parseFloat(String(keyframe.height)));
+  const side = card.dataset.side === "top" ? "marginTop" : "marginBottom";
+  const { duration, easing } = effect.getTiming();
+  const margin = card.animate([{ [side]: `${to - from}px` }, { [side]: "0px" }], {
+    duration,
+    easing,
+  });
+  // Left to themselves, the two can start a frame apart, and the size would then be out.
+  height.startTime = document.timeline.currentTime;
+  margin.startTime = height.startTime;
+  return margin;
+}
+
 /** @internal The box is a div, which takes every other prop. */
 export type AutoHeightProps = ComponentPropsWithRef<"div"> & {
   /**
@@ -337,6 +366,7 @@ export function AutoHeight({
     if (running.length === 0) {
       return;
     }
+    const reserved = box.current && reserve(box.current, running[0] as CSSTransition);
     let current = true;
     // A transition that is cancelled, as when the box stops being displayed, ends the movement too.
     void Promise.allSettled(running.map((animation) => animation.finished)).then(() => {
@@ -346,6 +376,7 @@ export function AutoHeight({
     });
     return () => {
       current = false;
+      reserved?.cancel();
     };
   }, [height]);
   return (

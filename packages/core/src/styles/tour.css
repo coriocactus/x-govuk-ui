@@ -1,15 +1,20 @@
-/* Tour. Each step's words fade in as it comes. How far along the tour is shows at the foot, as dots
-   and words. The card fades while the page scrolls to a step out of sight. */
+/* Tour. Each step's words fade into the next step's. How far along the tour is shows at the foot,
+   as dots and words. The card fades while the page scrolls to a step out of sight. */
 .x-govuk-ui-tour {
   width: min(var(--x-govuk-ui-callout-width, 320px), calc(100vw - 16px));
 }
-.x-govuk-ui-tour-step {
-  animation: x-govuk-ui-tour-step var(--x-govuk-ui-duration-medium) var(--x-govuk-ui-ease-out);
+/* The box that eases reaches the card's sides, so a link's focus shows in full while it moves. */
+.x-govuk-ui-tour-words {
+  margin-inline: -20px;
+  padding-inline: 20px;
 }
-@keyframes x-govuk-ui-tour-step {
+/* There is no Back at the first step, so it fades in as it comes. */
+.x-govuk-ui-tour-back {
+  animation: x-govuk-ui-tour-back var(--x-govuk-ui-duration-medium) var(--x-govuk-ui-ease-out);
+}
+@keyframes x-govuk-ui-tour-back {
   from {
     opacity: 0;
-    translate: 0 3px;
   }
 }
 /* Buttons of a step's own that do not fit beside Back and Next wrap onto another row, at its end. */
@@ -88,16 +93,6 @@
 }
 .x-govuk-ui-tour-spotlight[data-closing] {
   opacity: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .x-govuk-ui-tour-step {
-    animation-name: x-govuk-ui-tour-step-fade;
-  }
-  @keyframes x-govuk-ui-tour-step-fade {
-    from {
-      opacity: 0;
-    }
-  }
 }
 /* Forced colours drop shadows, so the card keeps a keyline, and the gap a ring, instead. */
 @media (forced-colors: active) {

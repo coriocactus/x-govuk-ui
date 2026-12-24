@@ -875,13 +875,10 @@ function EditorCore({
   // The value follows the document. It is written out once a frame, not at each key, because it is
   // the whole document. It is written at once where it is read sooner. That is as a form's data is
   // gathered, by sending it, by `form.submit()` or by `new FormData(form)`. It is also as the page
-  // is hidden, where frames stop, and as the editor is removed.
+  // is hidden, where frames stop, and as the editor is removed. `pending` is the frame it is to be
+  // written in, or 0 while there is nothing to write.
   const pending = useRef(0);
-  const flush = useCallback(() => {
-    if (!pending.current) {
-      return;
-    }
-    cancelAnimationFrame(pending.current);
+  const write = useCallback(() => {
     pending.current = 0;
     const next = editor
       .getEditorState()
@@ -892,6 +889,12 @@ function EditorCore({
     text.set(next);
     change.current?.(next);
   }, [editor, options.format, transformers, text]);
+  const flush = useCallback(() => {
+    if (pending.current) {
+      cancelAnimationFrame(pending.current);
+      write();
+    }
+  }, [write]);
   useEffect(() => {
     const form = box.current?.closest("form");
     const doc = box.current?.ownerDocument;
@@ -965,20 +968,15 @@ function EditorCore({
         // A hidden page draws no frames, so its value, such as an upload's address, is written
         // at once.
         if (editor.getRootElement()?.ownerDocument.visibilityState === "hidden") {
-          pending.current = -1;
-          flush();
-          return;
+          return write();
         }
-        pending.current = requestAnimationFrame(() => {
-          pending.current = -1;
-          flush();
-        });
+        pending.current = requestAnimationFrame(write);
       }),
       effect(() => {
         history.set({ undo: canUndo.value, redo: canRedo.value });
       }),
     );
-  }, [editor, format, history, flush]);
+  }, [editor, format, history, write]);
 
   // A `value` from outside replaces the document. A value the document wrote is its owner echoing
   // it back, which may come after more typing, because React renders after the document changes. If

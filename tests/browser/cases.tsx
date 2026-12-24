@@ -1,3 +1,5 @@
+import { Editor, EditorContent, EditorPrompt } from "@x-govuk-ui/jorjorwel";
+
 import { type ComponentType, StrictMode, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -124,6 +126,28 @@ function StepsRefused() {
   );
 }
 
+/** A document whose mentions come from a service's search. */
+function PromptSearches() {
+  const service = useService();
+  return (
+    <>
+      <Editor label="Notes">
+        <EditorContent />
+        <EditorPrompt
+          trigger="@"
+          name="person"
+          label="Team members"
+          search={async () => {
+            await service.ask();
+            return [{ value: "baldwin", label: "Stanley Baldwin" }];
+          }}
+        />
+      </Editor>
+      {service.controls}
+    </>
+  );
+}
+
 /** Reasoning steps that a reply from an earlier visit shows open, with the work long done. */
 function ReasoningOpen() {
   const [active, setActive] = useState(false);
@@ -239,6 +263,7 @@ const cases = {
   "notice-again": NoticeAgain,
   "notice-button-goes": NoticeButtonGoes,
   "notice-drawn-again": NoticeDrawnAgain,
+  "prompt-searches": PromptSearches,
   "reasoning-open": ReasoningOpen,
   "steps-refused": StepsRefused,
   "steps-save": StepsSave,

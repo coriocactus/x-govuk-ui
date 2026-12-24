@@ -11,6 +11,8 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 ### Fixed
 
 - Fixed the Editor undoing a selection that users made as one of its menus or popovers, such as Colour, finished closing. The selection went back to where the choice had left it, so the next key typed or control chosen acted there instead. The new selection now stays.
+- Fixed EditorPrompt taking keys before its menu showed, while a `search` or an `items` function had yet to answer. Enter started no line, and the arrow keys moved nothing. The keys are now the document's until the menu shows.
+- Fixed EditorPrompt showing nothing when its `search` rejects, such as when the network drops, or going on showing the suggestions for an earlier search. The menu now says that nothing was found, as it does when an `items` function rejects.
 
 ## [0.8.0] - 2026-11-29
 

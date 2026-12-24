@@ -251,7 +251,8 @@ export type EditorPromptProps = Omit<ComponentPropsWithRef<"div">, "children"> &
   items?: readonly EditorPromptItem[] | (() => Promise<readonly EditorPromptItem[]>);
   /**
    * Finds the suggestions for what has been typed, such as from a service's search, instead of
-   * `items`. It is called once typing pauses, and aborted when more is typed.
+   * `items`. It is called once typing pauses, and aborted when more is typed. The menu shows once
+   * it answers. If it rejects, the menu says that nothing was found.
    */
   search?: (query: string, signal: AbortSignal) => Promise<readonly EditorPromptItem[]>;
   /**
@@ -607,7 +608,7 @@ export function EditorPrompt({
       timer = setTimeout(() => {
         find(query, controller.signal).then(
           (found) => show(found, found.slice(0, most)),
-          () => {},
+          () => show([]),
         );
       }, SEARCH_MS);
     } else if (typeof source === "function") {
@@ -631,13 +632,14 @@ export function EditorPrompt({
     };
   }, [open, query]);
 
-  // While the menu is open, it handles the keys before Lexical does.
+  // While the menu shows, it handles the keys before Lexical does. It shows once its first
+  // suggestions are found. Until then users see no menu, so the keys are the document's.
   useEffect(() => {
     if (!open) {
       return;
     }
     const handle = (run: (event: KeyboardEvent) => void) => (event: KeyboardEvent | null) => {
-      if (!event) {
+      if (!event || state.current.results === null) {
         return false;
       }
       event.preventDefault();
@@ -677,7 +679,14 @@ export function EditorPrompt({
       ),
       editor.registerCommand(
         KEY_ESCAPE_COMMAND,
-        handle(() => close()),
+        (event) => {
+          const handled = handle(close)(event);
+          // A menu still looking for suggestions gives up, and Escape goes on to what is around it.
+          if (!handled) {
+            close();
+          }
+          return handled;
+        },
         COMMAND_PRIORITY_CRITICAL,
       ),
       editor.registerCommand(

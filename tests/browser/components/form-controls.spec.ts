@@ -2071,6 +2071,40 @@ test("the editor's prompt closes once focus leaves the document, but not for a p
   await expect(team).toHaveCount(0);
 });
 
+test("the editor's prompt takes no keys until it shows, and says so when a search fails", async ({
+  page,
+  openCase,
+}) => {
+  await openCase("prompt-searches");
+  const document = page.getByRole("textbox", { name: "Notes" });
+  const lines = document.locator("p");
+  const team = page.getByRole("listbox", { name: "Team members" });
+  await document.click();
+  await page.keyboard.type("Ask @Stan");
+  // The search has not answered, so users see no menu, and Enter starts a line as ever.
+  await page.keyboard.press("Enter");
+  await expect(lines).toHaveCount(2);
+  await page.keyboard.type("Ask @Stan");
+  // The search is asked once typing pauses, so the first presses may come before it.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Service fails" }).click();
+    await expect(team).toHaveText("Nothing found", { timeout: 200 });
+  }).toPass();
+  // The menu that shows takes Enter, which closes it.
+  await page.keyboard.press("Enter");
+  await expect(team).toHaveCount(0);
+  await expect(lines).toHaveCount(2);
+  await page.keyboard.press("Enter");
+  await expect(lines).toHaveCount(3);
+  await page.keyboard.type("Ask @Stan");
+  await expect(async () => {
+    await page.getByRole("button", { name: "Service answers" }).click();
+    await expect(team).toHaveText("Stanley Baldwin", { timeout: 200 });
+  }).toPass();
+  await page.keyboard.press("Enter");
+  await expect(document.locator("[data-mention]")).toHaveText("Stanley Baldwin");
+});
+
 test("closing punctuation chooses the prompt's highlighted suggestion, and follows it", async ({
   browserName,
   page,

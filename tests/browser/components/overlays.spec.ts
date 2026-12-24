@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { expect, stagesLeft, test } from "../fixtures";
+import { expect, serveCases, stagesLeft, test } from "../fixtures";
 
 /**
  * The space above each part that a box stacks, after the first, from the layout. A box that grows
@@ -144,8 +144,10 @@ test("a callout finds clear space, help opens from its question mark, and a noti
   await playground.set("variant", "Plain");
   await help.click();
   await expect(card).toHaveAttribute("data-variant", "plain");
-  // With a timeout, the notice closes by itself, as a toast does.
+  // With a timeout, the notice closes by itself, as a toast does. Focus goes back to the question
+  // mark first, or it would leave the playground's field as the timeout is typed.
   await page.keyboard.press("Escape");
+  await expect(help).toBeFocused();
   await playground.set("timeout", 600);
   await frame.getByRole("button", { name: "Show the notice again" }).click();
   await expect(notice).toBeVisible();
@@ -179,7 +181,7 @@ test("a callout shows the time left, which stops while held, and its closing is 
   await expect.poll(running).toBe("running");
   // The line can be turned off, and so can the close button.
   await playground.set("countdown", false);
-  await expect(line).toHaveCount(0);
+  await expect(line).toBeHidden();
   await playground.set("closeButton", false);
   await expect(notice.getByRole("button", { name: "Close" })).toHaveCount(0);
   // Help can be kept open when users press outside it.
@@ -189,6 +191,105 @@ test("a callout shows the time left, which stops while held, and its closing is 
   await expect(help).toBeVisible();
   await frame.locator("#callout-reference").click();
   await expect(help).toBeVisible();
+});
+
+/** Whether a notice's time runs, which its line keeps. */
+const clockOf = (notice: Locator) =>
+  notice
+    .locator(".x-govuk-ui-countdown")
+    .evaluate((line) => line.getAnimations()[0]?.playState ?? "none");
+
+test("a notice with a timeout still closes itself once the button with focus has gone from it", async ({
+  page,
+  openCase,
+}) => {
+  await openCase("notice-button-goes");
+  const notice = page.getByRole("dialog", { name: "Keep your reference" });
+  const save = notice.getByRole("button", { name: "Save" });
+  // The time stops while the button has focus.
+  await save.focus();
+  await expect.poll(() => clockOf(notice)).toBe("paused");
+  await save.press("Enter");
+  await expect(notice.getByText("Saved")).toBeVisible();
+  // Firefox and Safari report nothing as the button takes focus with it, and the time goes on.
+  // Chrome does report it, and Base UI then puts focus on the notice a moment later, which stays
+  // until users press elsewhere.
+  await expect(async () => {
+    await page.mouse.click(5, 5);
+    await expect(notice).toHaveCount(0, { timeout: 2500 });
+  }).toPass();
+});
+
+test("a notice with a timeout waits under the pointer as its page is drawn again", async ({
+  page,
+  openCase,
+}) => {
+  await openCase("notice-drawn-again");
+  const notice = page.getByRole("dialog", { name: "Keep your reference" });
+  await notice.hover();
+  await expect.poll(() => clockOf(notice)).toBe("paused");
+  await page.getByRole("button", { name: "Draw again" }).press("Enter");
+  await expect(page.locator("[role=status]", { hasText: "Drawn 2 times" })).toBeAttached();
+  expect(await clockOf(notice)).toBe("paused");
+  await page.mouse.move(5, 5);
+  await expect.poll(() => clockOf(notice)).toBe("running");
+});
+
+test("a notice's time starts again as it opens again, and waits in a menu of its own, with no line drawn", async ({
+  page,
+  openCase,
+}) => {
+  await openCase("notice-again");
+  const notice = page.getByRole("dialog", { name: "Keep your reference" });
+  const line = notice.locator(".x-govuk-ui-countdown");
+  const gone = () => line.evaluate((each) => Number(each.getAnimations()[0]?.currentTime ?? -1));
+  await expect(line).toBeHidden();
+  // Focus in a menu that one of its controls opens is elsewhere in the page.
+  await notice.getByRole("button", { name: "Options" }).click();
+  await expect(page.getByRole("menu")).toBeFocused();
+  await page.mouse.move(5, 5);
+  await expect.poll(() => clockOf(notice)).toBe("paused");
+  await page.keyboard.press("Escape");
+  // Opened again as it fades, it has all its time, even if that had run out.
+  await line.evaluate((each) => each.getAnimations()[0]?.finish());
+  await expect(notice).toHaveAttribute("data-closed", "");
+  await page.evaluate(() => document.querySelector<HTMLElement>("#open-notice")?.click());
+  await expect(notice).toHaveAttribute("data-open", "");
+  expect(await gone()).toBeLessThan(1500);
+  await expect(async () => {
+    await page.mouse.click(5, 5);
+    await expect(notice).toHaveCount(0, { timeout: 3000 });
+  }).toPass();
+});
+
+test("a notice that users tap waits until they tap another control, and has all its time under reduced motion", async ({
+  browser,
+  browserName,
+  baseURL,
+}) => {
+  test.skip(browserName === "firefox", "Firefox has no touch in Playwright's contexts.");
+  const context = await browser.newContext({
+    baseURL,
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "reduce",
+  });
+  const page = await context.newPage();
+  await serveCases(page);
+  await page.goto("/cases/cases.html#notice-drawn-again");
+  const notice = page.getByRole("dialog", { name: "Keep your reference" });
+  // A tap puts focus on it, which holds it.
+  await notice.getByText("Keep your reference").tap();
+  await expect.poll(() => clockOf(notice)).toBe("paused");
+  // Linux's WebKit moves focus for a tap on a control, and not for one on the bare page.
+  await page.getByRole("button", { name: "Draw again" }).tap();
+  await expect.poll(() => clockOf(notice)).toBe("running");
+  const time = notice
+    .locator(".x-govuk-ui-countdown")
+    .evaluate((line) => getComputedStyle(line).animationDuration);
+  expect(await time).toBe("2s");
+  await expect(notice).toHaveCount(0);
+  await context.close();
 });
 
 test("a tour steps through its targets, and a service chooses its dimming, memory, resuming, closing and welcome", async ({

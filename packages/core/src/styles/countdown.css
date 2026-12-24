@@ -1,6 +1,7 @@
 /* Countdown. A thin line along the foot of a Callout or a toast that closes by itself. It shrinks
-   as the time runs out, in step with the timer, and stops whenever the timer stops. Users can then
-   see that it will close, and that holding it keeps it open. Set its colour with
+   as the time runs out, and stops whenever the time stops. Users can then see that the card will
+   close, and that holding it keeps it open. It is a Callout's only clock, so the Callout closes as
+   this animation ends, and stays while it is paused. Set its colour with
    --x-govuk-ui-countdown-colour and its thickness with --x-govuk-ui-countdown-height. */
 .x-govuk-ui-countdown {
   position: absolute;
@@ -23,11 +24,23 @@
     transform: scaleX(0);
   }
 }
-/* The timer stops while the card is held, and while the window is in the background. */
-.x-govuk-ui-callout[data-held] .x-govuk-ui-countdown,
+/* It keeps the time all the same. */
+.x-govuk-ui-countdown[data-hidden] {
+  visibility: hidden;
+}
+/* The time stops while focus is on a Callout, or in a popup that one of its controls has opened,
+   which is elsewhere in the page. It stops while the pointer is on a Callout too, but not after a
+   tap, which leaves `:hover` behind until the next. A toast's stops while its stack is held, and
+   while the window is in the background. */
+.x-govuk-ui-callout:is(:focus-within, :has([data-popup-open])) .x-govuk-ui-countdown,
 .x-govuk-ui-toast-viewport[data-expanded] .x-govuk-ui-countdown,
 .x-govuk-ui-toast-scope[data-window-away] .x-govuk-ui-countdown {
   animation-play-state: paused;
+}
+@media (hover: hover) {
+  .x-govuk-ui-callout:hover .x-govuk-ui-countdown {
+    animation-play-state: paused;
+  }
 }
 /* A toast's line takes the colour of its type, close to its foot. */
 .x-govuk-ui-toast .x-govuk-ui-countdown {
@@ -47,9 +60,15 @@
   .x-govuk-ui-countdown.x-govuk-ui-countdown {
     animation: x-govuk-ui-countdown var(--x-govuk-ui-countdown-time, 0ms) linear forwards !important;
   }
-  .x-govuk-ui-callout[data-held] .x-govuk-ui-countdown.x-govuk-ui-countdown,
+  .x-govuk-ui-callout:is(:focus-within, :has([data-popup-open]))
+    .x-govuk-ui-countdown.x-govuk-ui-countdown,
   .x-govuk-ui-toast-viewport[data-expanded] .x-govuk-ui-countdown.x-govuk-ui-countdown,
   .x-govuk-ui-toast-scope[data-window-away] .x-govuk-ui-countdown.x-govuk-ui-countdown {
+    animation-play-state: paused !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) and (hover: hover) {
+  .x-govuk-ui-callout:hover .x-govuk-ui-countdown.x-govuk-ui-countdown {
     animation-play-state: paused !important;
   }
 }

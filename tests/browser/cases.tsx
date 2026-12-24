@@ -1,6 +1,18 @@
 import { type ComponentType, StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Button, Form, Input, ReasoningStep, ReasoningSteps } from "x-govuk-ui";
+import {
+  Button,
+  Callout,
+  CalloutContent,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  Form,
+  Input,
+  MenuContent,
+  MenuItem,
+  ReasoningStep,
+  ReasoningSteps,
+} from "x-govuk-ui";
 
 /*
  * Pages that a test needs and that no example shows. In each, a service does what an example never
@@ -42,8 +54,72 @@ function ReasoningOpen() {
   );
 }
 
+/** A notice that closes itself, with a button that goes once it is pressed. */
+function NoticeButtonGoes() {
+  const [saved, setSaved] = useState(false);
+  return (
+    <>
+      <p id="reference">Your reference is LIC 4821 7730 21</p>
+      <Callout anchor="#reference" defaultOpen>
+        <CalloutContent
+          title="Keep your reference"
+          timeout={2000}
+          closeButton={false}
+          actions={saved ? <p>Saved</p> : <Button onClick={() => setSaved(true)}>Save</Button>}
+        />
+      </Callout>
+    </>
+  );
+}
+
+/** A notice that opens again from a button, with a menu of its own and no line for its time. */
+function NoticeAgain() {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <p id="reference">Your reference is LIC 4821 7730 21</p>
+      <Button id="open-notice" onClick={() => setOpen(true)}>
+        Show the notice
+      </Button>
+      <Callout anchor="#reference" open={open} onOpenChange={setOpen}>
+        <CalloutContent
+          title="Keep your reference"
+          timeout={2000}
+          countdown={false}
+          actions={
+            <DropdownMenu>
+              <DropdownMenuTrigger>Options</DropdownMenuTrigger>
+              <MenuContent>
+                <MenuItem>Copy it</MenuItem>
+              </MenuContent>
+            </DropdownMenu>
+          }
+        />
+      </Callout>
+    </>
+  );
+}
+
+/** A notice whose page is drawn again, with a new `ref` function each time, as users read it. */
+function NoticeDrawnAgain() {
+  const [draws, setDraws] = useState(1);
+  return (
+    <>
+      <p id="reference">Your reference is LIC 4821 7730 21</p>
+      <Button onClick={() => setDraws(draws + 1)}>Draw again</Button>
+      <p role="status">Drawn {draws} times</p>
+      <Callout anchor="#reference" defaultOpen>
+        <CalloutContent title="Keep your reference" timeout={2000} ref={() => {}} />
+      </Callout>
+    </>
+  );
+}
+
 const cases = {
   "form-fails": FormFails,
+  "notice-again": NoticeAgain,
+  "notice-button-goes": NoticeButtonGoes,
+  "notice-drawn-again": NoticeDrawnAgain,
   "reasoning-open": ReasoningOpen,
 } satisfies Record<string, ComponentType>;
 

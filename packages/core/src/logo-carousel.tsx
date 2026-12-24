@@ -11,7 +11,6 @@ import {
   useState,
 } from "react";
 import { Button } from "./button";
-import { chain } from "./events";
 import { useLabels } from "./labels";
 import { duration, useMotionTiming } from "./motion";
 import { OrganisationName } from "./organisation-name";
@@ -71,7 +70,8 @@ export type LogoCarouselProps = ComponentPropsWithRef<"section"> & {
  * with. Every few seconds, one place turns over. The logo there rolls up and away as the next rises
  * in, and each place takes its turn. It stops while the pointer is over it or something in it has
  * focus, and waits while it is off screen or the page is hidden. A button pauses it, as moving
- * content must offer. With reduced motion, it starts paused.
+ * content must offer. Once users press the button to play it, it stops only for the button. With
+ * reduced motion, it starts paused.
  * Screen readers hear every organisation, in a list.
  */
 export function LogoCarousel({
@@ -81,10 +81,6 @@ export function LogoCarousel({
   interval = 2600,
   className = "",
   ref,
-  onPointerEnter,
-  onPointerLeave,
-  onFocus,
-  onBlur,
   labels: ownLabels,
   ...props
 }: LogoCarouselProps) {
@@ -138,8 +134,12 @@ export function LogoCarousel({
       return { ...current, slots: filled };
     });
   }, [count, items.length]);
-  const [paused, setPaused] = useState(timing.reduced);
-  const [held, setHeld] = useState(false);
+  // Users who press Play have asked for the logos to turn, and are still on the button, so `asked`
+  // waits for nothing. Until they do, `auto` waits while they are on the logos.
+  const [playing, setPlaying] = useState<"auto" | "asked" | "paused">(
+    timing.reduced ? "paused" : "auto",
+  );
+  const paused = playing === "paused";
   // The wall turns over only while users can see it. Off screen or in a hidden tab, each turn
   // would still render the wall and start its animations, every few seconds, for no one.
   const [seen, setSeen] = useState(true);
@@ -163,10 +163,13 @@ export function LogoCarousel({
   }, []);
 
   useEffect(() => {
-    if (paused || held || !seen || items.length <= count) {
+    if (playing === "paused" || !seen || items.length <= count) {
       return;
     }
     const timer = setInterval(() => {
+      if (playing === "auto" && root.current?.matches(":hover, :focus-within")) {
+        return;
+      }
       setState(({ slots, turn, next }) => {
         // The next logo not already on show takes the next place.
         let candidate = next % items.length;
@@ -182,7 +185,7 @@ export function LogoCarousel({
       });
     }, interval);
     return () => clearInterval(timer);
-  }, [paused, held, seen, items.length, count, interval]);
+  }, [playing, seen, items.length, count, interval]);
 
   return (
     <section
@@ -190,14 +193,6 @@ export function LogoCarousel({
       ref={merged}
       className={`x-govuk-ui-logo-carousel ${className}`.trim()}
       aria-label={label}
-      onPointerEnter={chain(onPointerEnter, () => setHeld(true))}
-      onPointerLeave={chain(onPointerLeave, () => setHeld(false))}
-      onFocus={chain(onFocus, () => setHeld(true))}
-      onBlur={chain(onBlur, (event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) {
-          setHeld(false);
-        }
-      })}
     >
       <div className="x-govuk-ui-logo-carousel-header">
         <p className="x-govuk-ui-logo-carousel-label">{label}</p>
@@ -207,7 +202,7 @@ export function LogoCarousel({
             size="small"
             className="x-govuk-ui-logo-carousel-pause"
             aria-pressed={paused}
-            onClick={() => setPaused(!paused)}
+            onClick={() => setPlaying(paused ? "asked" : "paused")}
           >
             {paused ? labels.play : labels.pause}
           </Button>

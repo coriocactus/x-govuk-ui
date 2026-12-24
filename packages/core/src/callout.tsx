@@ -401,10 +401,6 @@ export function CalloutContent({
   closeButton = true,
   className = "",
   ref,
-  onPointerEnter,
-  onPointerLeave,
-  onFocus,
-  onBlur,
   ...props
 }: CalloutContentProps) {
   const { open, setOpen, anchor, asked, askedNow, trigger, words } = useCallout("CalloutContent");
@@ -479,39 +475,6 @@ export function CalloutContent({
     return () => clearTimeout(timer);
   }, [asked, open, card]);
 
-  // A notice with a timeout closes itself, but not while someone is reading or using it. The time
-  // stops while the pointer or focus is on it, and continues from there afterwards, as a toast's
-  // does.
-  const [pointed, setPointed] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const held = pointed || focused;
-  // A card closed from inside, such as by its own button, gets no event for the pointer or focus
-  // leaving it, so the pause is released here.
-  useEffect(() => {
-    if (open) {
-      return;
-    }
-    setPointed(false);
-    setFocused(false);
-  }, [open]);
-  const closeRef = useLatest(setOpen);
-  const left = useRef(timeout);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: each opening starts the time in full.
-  useEffect(() => {
-    left.current = timeout;
-  }, [open, timeout]);
-  useEffect(() => {
-    if (!open || timeout <= 0 || held) {
-      return;
-    }
-    const started = performance.now();
-    const timer = setTimeout(() => closeRef.current(false), left.current);
-    return () => {
-      clearTimeout(timer);
-      left.current = Math.max(0, left.current - (performance.now() - started));
-    };
-  }, [open, timeout, held]);
-
   return (
     <>
       {!asked && (
@@ -548,29 +511,10 @@ export function CalloutContent({
             ref={cardRef}
             className={`x-govuk-ui-floating x-govuk-ui-callout ${className}`.trim()}
             data-variant={variant}
-            data-held={held || undefined}
             // Help that users asked for takes focus, and gives it back. A notice leaves it where it
             // is. Base UI reads this as the callout opens, by when its trigger has registered.
             initialFocus={() => askedNow.current}
             finalFocus={() => askedNow.current}
-            onPointerEnter={(event) => {
-              onPointerEnter?.(event);
-              setPointed(true);
-            }}
-            onPointerLeave={(event) => {
-              onPointerLeave?.(event);
-              setPointed(false);
-            }}
-            onFocus={(event) => {
-              onFocus?.(event);
-              setFocused(true);
-            }}
-            onBlur={(event) => {
-              onBlur?.(event);
-              if (!event.currentTarget.contains(event.relatedTarget)) {
-                setFocused(false);
-              }
-            }}
           >
             <Primitive.Arrow className="x-govuk-ui-floating-arrow">
               <ArrowShape />
@@ -591,8 +535,18 @@ export function CalloutContent({
                 }
               />
             )}
-            {/* A new timeout starts the line again. */}
-            {countdown && timeout > 0 && <Countdown key={timeout} time={timeout} />}
+            {/* The line is the notice's clock. The notice closes as the line runs out, and the line
+                stops while users are on the notice, as countdown.css says. A new timeout starts it
+                again. */}
+            {timeout > 0 && (
+              <Countdown
+                key={timeout}
+                time={timeout}
+                open={open}
+                hidden={!countdown}
+                onEnd={() => open && setOpen(false)}
+              />
+            )}
           </Primitive.Popup>
         </Primitive.Positioner>
       </Primitive.Portal>

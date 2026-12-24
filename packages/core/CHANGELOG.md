@@ -64,6 +64,8 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed Lightbox's photo stalling on its way to and from its thumbnail while the page was busy, such as for about 80ms as the page makes its first sound. The photo's movement now runs on the browser's compositor, apart from its corners and shadow.
 - Fixed ReasoningSteps ignoring `defaultOpen`. Steps that were not `active` folded away as soon as the page loaded. They now start as `defaultOpen` says, and still open as work starts and fold away as it ends.
 - Fixed ExitThisPage telling screen readers to press Shift again once another key had ended the count. The words stayed until the next press. Screen readers now hear the `timedOut` label, which goes after five seconds, as in GOV.UK's.
+- Fixed LogoCarousel turning its logos over while something in it had focus, once the pointer had passed over it. The logos now wait until both the pointer and focus have left. Once users have pressed Play, the logos turn whatever the pointer and focus are on.
+- Fixed a Callout with a `timeout` staying open for good, in Firefox and Safari, once a control with focus had gone from it, such as a button that its own press replaces. The time now goes on. The line that shows the time left is now what keeps it, so `.x-govuk-ui-countdown` is on the page with `countdown` off too, hidden.
 
 ## [0.8.0] - 2026-11-29
 

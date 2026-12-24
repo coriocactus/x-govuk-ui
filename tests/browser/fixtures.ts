@@ -67,6 +67,12 @@ type Fixtures = {
   pageErrors: string[];
 };
 
+/** Serves the cases to a page, which the site does not have. `openCase` does it for a test's own. */
+export const serveCases = (page: Page) =>
+  page.route("**/cases/*", (route) =>
+    route.fulfill({ path: join(casesFolder, basename(new URL(route.request().url()).pathname)) }),
+  );
+
 export const test = base.extend<Fixtures>({
   // A headless browser plays sounds through the speakers. Every page's Web Audio plays into
   // silence instead. Its destination is a gain of zero on the way to the speakers, and each voice
@@ -125,9 +131,7 @@ export const test = base.extend<Fixtures>({
     });
   },
   openCase: async ({ page }, use) => {
-    await page.route("**/cases/*", (route) =>
-      route.fulfill({ path: join(casesFolder, basename(new URL(route.request().url()).pathname)) }),
-    );
+    await serveCases(page);
     await use(async (name) => {
       await page.goto(`/cases/cases.html#${name}`);
     });

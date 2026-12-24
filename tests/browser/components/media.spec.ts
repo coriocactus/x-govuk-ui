@@ -41,6 +41,35 @@ test("a logo carousel lists each logo once, shows as many as have room, and paus
   );
 });
 
+test("a logo carousel stays still while focus is in it, as the pointer comes and goes", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await page.clock.install();
+  await open("logo-carousel");
+  const wall = frame.locator(".x-govuk-ui-logo-carousel-wall");
+  const pause = frame.getByRole("button", { name: "Pause the logos" });
+  await pause.focus();
+  const still = await wall.textContent();
+  await wall.hover();
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(10_000);
+  expect(await wall.textContent()).toBe(still);
+  // It turns again once focus has left too.
+  await pause.blur();
+  await page.clock.runFor(10_000);
+  expect(await wall.textContent()).not.toBe(still);
+  // Users who press Play are still on the button, which Chrome and Firefox leave with focus.
+  await pause.click();
+  const paused = await wall.textContent();
+  await page.clock.runFor(10_000);
+  expect(await wall.textContent()).toBe(paused);
+  await frame.getByRole("button", { name: "Play the logos" }).click();
+  await page.clock.runFor(10_000);
+  expect(await wall.textContent()).not.toBe(paused);
+});
+
 test("an organisation's name is set as GOV.UK's organisation logo sets it, in the regular weight beside a thin bar, or small", async ({
   frame,
   open,

@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -41,9 +42,19 @@ export type ImageGenerationProps = ComponentPropsWithRef<"figure"> & {
   label?: ReactNode;
 };
 
-type Phase = "making" | "forming" | "made" | "breaking";
+/**
+ * What the frame shows. An image is in the frame, beneath any cells, in every phase but `making`,
+ * and `src` is the image. A `failed` image did not load.
+ */
+type Phase =
+  | { name: "making"; src?: undefined }
+  | { name: "forming"; src: string; image: HTMLImageElement }
+  | { name: "made" | "breaking" | "failed"; src: string };
 
-/** Loads an image once, and keeps it for the mosaic to read. */
+/**
+ * Loads an image once, and keeps it for the mosaic to read. An image that fails is loaded again
+ * when it is next asked for.
+ */
 function load(src: string, cache: Map<string, Promise<HTMLImageElement>>) {
   let image = cache.get(src);
   if (!image) {
@@ -59,6 +70,7 @@ function load(src: string, cache: Map<string, Promise<HTMLImageElement>>) {
       picture.src = src;
     });
     cache.set(src, image);
+    image.catch(() => cache.delete(src));
   }
   return image;
 }
@@ -82,7 +94,8 @@ export const defaultImageGenerationLabels: ImageGenerationLabels = {
  * sound. Making another breaks it back into cells, which keep its colours while the next is made.
  * A band at the foot shows the label in Text shimmer. If the service reports progress, the band
  * also shows a bar and the share done. Screen readers hear a progress bar while the work goes on,
- * and the image's description once it is made.
+ * and the image's description once it is made. An image that cannot load ends the work without the
+ * sound, and shows its description, as the browser shows it.
  */
 export function ImageGeneration({
   src,
@@ -104,18 +117,39 @@ export function ImageGeneration({
   const images = useRef(new Map<string, Promise<HTMLImageElement>>());
   const { reduced } = useMotionTiming();
   // An image given from the start is shown as it is, such as one made earlier in a conversation.
-  const [phase, setPhase] = useState<Phase>(src ? "made" : "making");
-  // The image in the frame, beneath any cells.
-  const [shown, setShown] = useState(src);
+  const [phase, setPhase] = useState<Phase>(src ? { name: "made", src } : { name: "making" });
   const share = progress === undefined ? null : Math.max(0, Math.min(1, progress));
+
+  // An image arriving forms out of the cells, once it has loaded. Taking the image away breaks it
+  // into cells, which keep its colours while the next is made.
+  useEffect(() => {
+    if (!src) {
+      if (phase.src !== undefined && phase.name !== "breaking") {
+        setPhase({ name: "breaking", src: phase.src });
+      }
+      return;
+    }
+    if (phase.src === src && phase.name !== "breaking") {
+      return;
+    }
+    let live = true;
+    load(src, images.current).then(
+      (image) => live && setPhase({ name: "forming", src, image }),
+      () => live && setPhase({ name: "failed", src }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [src, phase]);
 
   // The mosaic lasts as long as the frame, and starts again if motion preferences change.
   const current = useLatest(phase);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!canvas.current || !tones.current) {
       return;
     }
-    const drawing = new Mosaic(canvas.current, tones.current, reduced, current.current === "made");
+    const resting = current.current.name === "made" || current.current.name === "failed";
+    const drawing = new Mosaic(canvas.current, tones.current, reduced, resting);
     mosaic.current = drawing;
     return () => {
       drawing.destroy();
@@ -123,59 +157,40 @@ export function ImageGeneration({
     };
   }, [reduced]);
 
-  // An image arriving forms out of the cells.
-  useEffect(() => {
-    if (!src || src === shown) {
-      return;
-    }
+  // The mosaic draws each phase as it comes, before the browser paints it, so an image never shows
+  // through the cells it forms out of. The mosaic says when a sweep has ended. A phase that another
+  // has taken over from goes no further.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: A mosaic that starts again draws the phase from its start.
+  useLayoutEffect(() => {
     let live = true;
-    load(src, images.current).then(
-      (image) => {
-        if (!live) {
-          return;
-        }
-        setShown(src);
-        setPhase("forming");
-        mosaic.current?.form(image, () => setPhase("made"));
-      },
-      () => {},
-    );
+    const go = (next: Phase) => () => live && setPhase(next);
+    switch (phase.name) {
+      case "making":
+        mosaic.current?.start();
+        break;
+      case "forming":
+        mosaic.current?.form(phase.image, go({ name: "made", src: phase.src }));
+        break;
+      case "breaking": {
+        const broken = go({ name: "making" });
+        load(phase.src, images.current).then(
+          (image) => live && mosaic.current?.break(image, broken),
+          broken,
+        );
+        break;
+      }
+      default:
+        mosaic.current?.rest();
+    }
     return () => {
       live = false;
     };
-  }, [src, shown]);
-
-  // Taking the image away breaks it into cells, which keep its colours while the next is made.
-  useEffect(() => {
-    if (src || !shown) {
-      return;
-    }
-    let live = true;
-    setPhase("breaking");
-    load(shown, images.current).then(
-      (image) => {
-        if (!live) {
-          return;
-        }
-        mosaic.current?.break(image, () => {
-          setShown(undefined);
-          setPhase("making");
-        });
-      },
-      () => {},
-    );
-    return () => {
-      live = false;
-    };
-  }, [src, shown]);
+  }, [phase, reduced]);
 
   // A rough preview colours the mosaic while the image is made.
+  const making = phase.name === "making";
   useEffect(() => {
-    if (phase === "made") {
-      mosaic.current?.rest();
-      return;
-    }
-    if (!preview || phase !== "making") {
+    if (!preview || !making) {
       return;
     }
     let live = true;
@@ -190,20 +205,21 @@ export function ImageGeneration({
     return () => {
       live = false;
     };
-  }, [preview, phase]);
+  }, [preview, making]);
 
-  const made = phase === "made";
+  const made = phase.name === "made";
+  const busy = !made && phase.name !== "failed";
   return (
     <figure
       {...props}
       className={`x-govuk-ui-image-generation ${className}`.trim()}
       style={{ ...style, aspectRatio: `${width} / ${height}` } as CSSProperties}
-      data-phase={phase}
+      data-phase={phase.name}
       // SoundScope plays the success sound as an image forms whole.
       data-success={made || undefined}
-      aria-busy={!made}
+      aria-busy={busy}
     >
-      {shown && <img className="x-govuk-ui-image-generation-image" src={shown} alt={alt} />}
+      {phase.src && <img className="x-govuk-ui-image-generation-image" src={phase.src} alt={alt} />}
       {/* A canvas with nothing inside it says nothing to screen readers. */}
       <canvas ref={canvas} className="x-govuk-ui-image-generation-canvas" />
       {/* The mosaic's colours, set by the theme in CSS. */}
@@ -214,7 +230,7 @@ export function ImageGeneration({
         <span />
         <span />
       </span>
-      {!made && (
+      {busy && (
         <figcaption className="x-govuk-ui-image-generation-status">
           <span
             role="progressbar"

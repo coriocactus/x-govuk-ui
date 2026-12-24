@@ -36,6 +36,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Added `.x-govuk-ui-notification-banner-container` and `.x-govuk-ui-notification-banner-close` to NotificationBanner's styling contract, with `data-closing` and `data-dragging` on the container.
 - Added TableActions and TableAction, for a row's actions in a Table, such as View, Change or Remove. They are GOV.UK's link-style actions, as SummaryListActions and SummaryListAction are, with a line between several. A TableAction is a link when it has `href` or `render`, and a button when it has neither. Its `hiddenText` names the row for screen readers, as in "Change North East". A row with actions is exactly as tall as a row without. Each action sits on the line of the row's text, and its target is at least 24 pixels square. TableActions keeps its actions on one line at the row's end, so on a narrow screen the other columns wrap first. Use them in place of a Button in a TableCell. A Button made its row taller, sat below the row's text, and took the full width on a phone. A TableAction also works in a DataTable column's `cell` and in a GroupedTableRow's `cells`.
 - Added fading to PlanCard's `actions`. Give each of them its own `key`, such as on a Fragment, and the card fades from one to the next, as from Approve and Reject to how far the plan has run. Without a `key`, they change at once, as before.
+- Added `failed` to ImageGeneration's `data-phase`, for an image that cannot load.
 
 ### Changed
 
@@ -69,6 +70,8 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed FormSteps, and so QuestionCard, staying busy for good after a step's `onContinue` or the form's `onComplete` rejects, such as when the network drops. The step took no input, and its button kept its spinner. The form now stays where it is, for users to send again.
 - Fixed FormSteps with `history` moving users on from a step they had left. When they pressed the browser's Back while the step's `onContinue` ran, the form went back, and then on past both steps as it ended. It now stays on the step they went back to, which takes focus once `onContinue` has ended.
 - Fixed a Tour forgetting that users had closed it while the page scrolled to its next step. It kept its progress as if they had moved on, and opened again on their next visit. Opened again while the page still scrolled, it skipped to the next step, and its buttons did nothing until then.
+- Fixed ImageGeneration working for good when its `src` cannot load. The work now ends, without the success sound. The frame shows the image's `alt`, as the browser does. An image that had not loaded also broke up for good once a service took it away.
+- Fixed ImageGeneration showing an empty frame as a finished image, under reduced motion, when a service took the image away within 300ms of giving it.
 
 ## [0.8.0] - 2026-11-29
 

@@ -694,6 +694,51 @@ test("an image being made shows a mosaic until it arrives, then forms out of it"
   await expect(frame.getByRole("img")).toHaveCount(0);
 });
 
+test("an image that cannot load ends the work with its description, and the next one still forms", async ({
+  page,
+  openCase,
+}) => {
+  await openCase("image-comes");
+  const figure = page.locator(".x-govuk-ui-image-generation");
+  await page.getByRole("button", { name: "Give one that fails" }).click();
+  await expect(figure).toHaveAttribute("data-phase", "failed");
+  await expect(figure).toHaveAttribute("aria-busy", "false");
+  await expect(figure).not.toHaveAttribute("data-success");
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+  await expect(page.getByRole("img", { name: "Battersea Power Station" })).toBeVisible();
+  // Taken away, it has nothing to break into cells, and the work goes on.
+  await page.getByRole("button", { name: "Take it away" }).click();
+  await expect(figure).toHaveAttribute("data-phase", "making");
+  // The cells flow again meanwhile, with the surface bare between them.
+  const cells = () =>
+    figure.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+      const { width, height } = canvas;
+      const { data } = canvas.getContext("2d")!.getImageData(0, 0, width, height);
+      const drawn = data.filter((_, index) => index % 4 === 3 && data[index] !== 0).length;
+      return drawn > 0 && drawn < width * height;
+    });
+  await expect.poll(cells).toBe(true);
+  await page.getByRole("button", { name: "Give it" }).click();
+  await expect(figure).toHaveAttribute("data-phase", "made");
+});
+
+test("an image taken away as it arrives is not taken for made, with reduced motion", async ({
+  page,
+  openCase,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install();
+  await openCase("image-comes");
+  const figure = page.locator(".x-govuk-ui-image-generation");
+  await page.getByRole("button", { name: "Give it" }).click();
+  await expect(figure).toHaveAttribute("data-phase", "forming");
+  await page.getByRole("button", { name: "Take it away" }).click();
+  await expect(figure).toHaveAttribute("data-phase", "making");
+  await page.clock.runFor(1000);
+  await expect(figure).toHaveAttribute("data-phase", "making");
+  await expect(page.getByRole("img")).toHaveCount(0);
+});
+
 test("a chat input dictates through a service's own recogniser, as well as the browser's", async ({
   frame,
   open,

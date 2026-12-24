@@ -18,8 +18,9 @@
 .x-govuk-ui-image-generation-image {
   object-fit: cover;
 }
-/* Once the image is whole, the mosaic rests out of sight. */
-.x-govuk-ui-image-generation[data-phase="made"] .x-govuk-ui-image-generation-canvas {
+/* Once the image is whole, or has failed to load, the mosaic rests out of sight. */
+.x-govuk-ui-image-generation:is([data-phase="made"], [data-phase="failed"])
+  .x-govuk-ui-image-generation-canvas {
   visibility: hidden;
 }
 /* The mosaic's tones, from the surface behind the cells, through the ridges, to the brightest

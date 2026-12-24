@@ -9,6 +9,7 @@ import {
   Form,
   FormStep,
   FormSteps,
+  ImageGeneration,
   Input,
   MenuContent,
   MenuItem,
@@ -136,6 +137,22 @@ function ReasoningOpen() {
   );
 }
 
+/** An image being made, which a service gives, cannot load, or takes away again at once. */
+function ImageComes() {
+  const photo = "/assets/photos/battersea-power-station.jpg";
+  const [src, setSrc] = useState<string>();
+  return (
+    <>
+      <ImageGeneration src={src} alt="Battersea Power Station" width={300} height={200} />
+      <Button onClick={() => setSrc(photo)}>Give it</Button>
+      <Button onClick={() => setSrc("/assets/photos/no-such-photo.jpg")}>
+        Give one that fails
+      </Button>
+      <Button onClick={() => setSrc(undefined)}>Take it away</Button>
+    </>
+  );
+}
+
 /** A notice that closes itself, with a button that goes once it is pressed. */
 function NoticeButtonGoes() {
   const [saved, setSaved] = useState(false);
@@ -218,6 +235,7 @@ function TourScrolls() {
 
 const cases = {
   "form-fails": FormFails,
+  "image-comes": ImageComes,
   "notice-again": NoticeAgain,
   "notice-button-goes": NoticeButtonGoes,
   "notice-drawn-again": NoticeDrawnAgain,

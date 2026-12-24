@@ -174,20 +174,27 @@ export class Mosaic {
     this.wake(true);
   }
 
+  /** Goes on to what it does next, and drops whatever waited on what it did. */
+  private turn(mode: Mode) {
+    clearTimeout(this.timer);
+    cancelAnimationFrame(this.frame);
+    this.mode = mode;
+  }
+
   /** The image forms out of the cells, which then rest. */
   form(image: HTMLImageElement, done: () => void) {
     this.source = image;
     this.image = this.sample(image);
     // With reduced motion, the mosaic fades away instead, in CSS.
     if (this.still) {
-      this.mode = { name: "rest" };
+      this.turn({ name: "rest" });
       this.timer = window.setTimeout(() => {
         this.clear();
         done();
       }, 300);
       return;
     }
-    this.mode = { name: "form", start: performance.now(), done };
+    this.turn({ name: "form", start: performance.now(), done });
     this.wake(true);
   }
 
@@ -196,16 +203,24 @@ export class Mosaic {
     this.source = image;
     this.image = this.sample(image);
     this.tintWith(image);
-    this.mode = this.still ? { name: "flow" } : { name: "break", start: performance.now(), done };
+    this.turn(this.still ? { name: "flow" } : { name: "break", start: performance.now(), done });
     if (this.still) {
       done();
     }
     this.wake(true);
   }
 
+  /** The cells flow, if they do not already, as while an image is made. */
+  start() {
+    if (this.mode.name !== "flow") {
+      this.turn({ name: "flow" });
+      this.wake(true);
+    }
+  }
+
   /** The flow stops, because the image is whole. */
   rest() {
-    this.mode = { name: "rest" };
+    this.turn({ name: "rest" });
     this.tintWith(null);
     this.clear();
   }
@@ -323,13 +338,13 @@ export class Mosaic {
       this.draw(this.still ? 0 : time / 1000);
     }
     if (mode.name === "form" && time - mode.start >= FORM) {
-      this.mode = { name: "rest" };
+      this.turn({ name: "rest" });
       this.clear();
       mode.done();
       return;
     }
     if (mode.name === "break" && time - mode.start >= BREAK) {
-      this.mode = { name: "flow" };
+      this.turn({ name: "flow" });
       mode.done();
     }
     if (this.still && !moving) {

@@ -453,6 +453,51 @@ test("a tour steps through its targets, and a service chooses its dimming, memor
   await expect(page.getByRole("dialog", { name: "Find an application" })).toBeVisible();
 });
 
+test("a tour closed while the page scrolls to its next step stays closed, and starts again where it was", async ({
+  page,
+  openCase,
+}) => {
+  await openCase("tour-scrolls");
+  const start = page.getByRole("button", { name: "Take the tour" });
+  const card = page.locator(".x-govuk-ui-tour");
+  const progress = () => page.evaluate(() => localStorage.getItem("case-tour"));
+  // Ten still frames are more than the tour waits for, so any move it had left is over.
+  const still = () =>
+    page.evaluate(
+      () =>
+        new Promise<void>((done) => {
+          let [frames, last] = [0, scrollY];
+          const tick = () => {
+            frames = scrollY === last ? frames + 1 : 0;
+            last = scrollY;
+            if (frames > 10) {
+              return done();
+            }
+            requestAnimationFrame(tick);
+          };
+          tick();
+        }),
+    );
+  await start.click();
+  await card.getByRole("button", { name: "Next" }).click();
+  await expect(card).toHaveAttribute("data-moving", "true");
+  await page.keyboard.press("Escape");
+  await still();
+  await expect(card).toHaveCount(0);
+  expect(await progress()).toBe('{"step":0,"ended":"closed"}');
+  // Opened again before the page has reached the step, it starts at the first, and still moves on.
+  await start.click();
+  await card.getByRole("button", { name: "Next" }).click();
+  await expect(card).toHaveAttribute("data-moving", "true");
+  await page.keyboard.press("Escape");
+  await start.evaluate((button: HTMLButtonElement) => button.click());
+  await still();
+  await expect(page.getByRole("dialog", { name: "The first part" })).toBeVisible();
+  await expect(card).not.toHaveAttribute("data-moving");
+  await card.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("dialog", { name: "The second part" })).toBeVisible();
+});
+
 test("an overlay opened during a tour covers its step, as the one opened last is on top", async ({
   page,
   frame,

@@ -286,7 +286,10 @@ export function Tour({
   const [card, setCard] = useState<HTMLDivElement | null>(null);
   const cardRef = useMergedRef(setCard, ref);
   const [positioner, setPositioner] = useState<HTMLDivElement | null>(null);
+  // Whether the card is out of sight while the page scrolls to the next step.
   const [moving, setMoving] = useState(false);
+  // The move to that step, until the page has reached it. A tour that closes drops the move.
+  const move = useRef<AbortController | null>(null);
   const [heard, setHeard] = useState("");
   const id = useId();
   /** The id of the step's title or description, which no other step's shares. */
@@ -318,6 +321,11 @@ export function Tour({
         setStep(firstStep());
       }
       setHeard("");
+      setMoving(false);
+    }
+    if (!open) {
+      move.current?.abort();
+      move.current = null;
     }
     wasOpen.current = open;
   });
@@ -411,7 +419,7 @@ export function Tour({
   }, [open]);
 
   const go = async (index: number) => {
-    if (moving || index < 0 || index >= steps.length) {
+    if (move.current || index < 0 || index >= steps.length) {
       return;
     }
     // Focus on a button among the step's words or its own buttons, which leave with the step, moves
@@ -427,9 +435,15 @@ export function Tour({
     const coming = wanted === undefined ? null : resolveAnchor(wanted);
     // For a step out of sight, the card fades while the page scrolls to it, then appears there.
     if (coming && !inSight(coming)) {
+      const controller = new AbortController();
+      move.current = controller;
       setMoving(true);
       coming.scrollIntoView({ block: "center", behavior: reduced ? "instant" : "smooth" });
       await settled(coming);
+      if (controller.signal.aborted) {
+        return;
+      }
+      move.current = null;
       glideFrom.current = null;
     } else if (card && !reduced) {
       glideFrom.current = { box: card.getBoundingClientRect(), until: performance.now() + 300 };

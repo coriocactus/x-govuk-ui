@@ -14,6 +14,8 @@ import {
   MenuItem,
   ReasoningStep,
   ReasoningSteps,
+  Tour,
+  TourStep,
 } from "x-govuk-ui";
 
 /*
@@ -195,6 +197,25 @@ function NoticeDrawnAgain() {
   );
 }
 
+/** A tour whose second step is far down the page, and which keeps its progress. */
+function TourScrolls() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button id="first" onClick={() => setOpen(true)}>
+        Take the tour
+      </Button>
+      <p id="second" style={{ marginTop: 4000 }}>
+        The second part
+      </p>
+      <Tour open={open} onOpenChange={setOpen} storageKey="case-tour">
+        <TourStep target="#first" title="The first part" />
+        <TourStep target="#second" title="The second part" />
+      </Tour>
+    </>
+  );
+}
+
 const cases = {
   "form-fails": FormFails,
   "notice-again": NoticeAgain,
@@ -203,6 +224,7 @@ const cases = {
   "reasoning-open": ReasoningOpen,
   "steps-refused": StepsRefused,
   "steps-save": StepsSave,
+  "tour-scrolls": TourScrolls,
 } satisfies Record<string, ComponentType>;
 
 export type CaseName = keyof typeof cases;

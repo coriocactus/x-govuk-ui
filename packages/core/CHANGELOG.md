@@ -68,6 +68,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed a Callout with a `timeout` staying open for good, in Firefox and Safari, once a control with focus had gone from it, such as a button that its own press replaces. The time now goes on. The line that shows the time left is now what keeps it, so `.x-govuk-ui-countdown` is on the page with `countdown` off too, hidden.
 - Fixed FormSteps, and so QuestionCard, staying busy for good after a step's `onContinue` or the form's `onComplete` rejects, such as when the network drops. The step took no input, and its button kept its spinner. The form now stays where it is, for users to send again.
 - Fixed FormSteps with `history` moving users on from a step they had left. When they pressed the browser's Back while the step's `onContinue` ran, the form went back, and then on past both steps as it ended. It now stays on the step they went back to, which takes focus once `onContinue` has ended.
+- Fixed a Tour forgetting that users had closed it while the page scrolled to its next step. It kept its progress as if they had moved on, and opened again on their next visit. Opened again while the page still scrolled, it skipped to the next step, and its buttons did nothing until then.
 
 ## [0.8.0] - 2026-11-29
 

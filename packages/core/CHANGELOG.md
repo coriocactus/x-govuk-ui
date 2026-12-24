@@ -86,6 +86,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed a CommandMenu opening on its last page, with its last search, when users opened it again before it had faded out. It now starts at the top level each time.
 - Fixed TreeSelect showing its whole tree as its popup faded out on a search. What the search found now stays until the popup has gone.
 - Fixed ChatInputDictation listening on after its ChatInput was disabled. Words still joined the message, and users could not press the button to turn the microphone off. It now stops as the box is disabled.
+- Fixed Lightbox showing an empty viewer, such as "4 of 2", when a service took away the photo showing, as a button in its caption might. It now shows the last photo left, and closes when there are none.
 
 ## [0.8.0] - 2026-11-29
 

@@ -145,10 +145,19 @@ export function Lightbox({
 }: LightboxProps) {
   const words = useLabels("lightbox", defaultLightboxLabels);
   const label = ownLabel ?? words.photos;
-  const [index, setIndex] = useState<number | null>(null);
+  // The photo showing. It is kept as asked for, and kept within the photos as it is read, because a
+  // service can take one away while it shows, such as by a button in its caption.
+  const [asked, setAsked] = useState<number | null>(null);
+  const count = images.length;
+  const index = asked === null || count === 0 ? null : Math.min(asked, count - 1);
+  // It is then the one asked for, so a photo that comes later is not shown in its place.
+  if (asked !== index) {
+    setAsked(index);
+  }
   const [direction, setDirection] = useState(0);
-  const [closing, setClosing] = useState(false);
-  const [fading, setFading] = useState(false);
+  // How the viewer goes, if it is going. The photo flies back to its thumbnail, and the viewer
+  // closes as it lands. Where the photo cannot, the whole viewer fades.
+  const [leaving, setLeaving] = useState<"flying" | "fading" | null>(null);
   const thumbnails = useRef<(HTMLButtonElement | null)[]>([]);
   const returnTo = useRef<HTMLElement | null>(null);
   const opening = useRef(false);
@@ -160,7 +169,6 @@ export function Lightbox({
   const { reduced } = useMotionTiming();
   const sound = useOverlaySound();
   const play = useScopeSound();
-  const count = images.length;
   const current = index === null ? null : images[index];
 
   const thumbnailRect = (at: number) => {
@@ -209,27 +217,25 @@ export function Lightbox({
     const rect = thumbnailRect(at);
     spread(at);
     opening.current = !reduced && rect !== null;
-    returnTo.current = thumbnails.current[at] ?? null;
-    setClosing(false);
-    setFading(false);
+    setLeaving(null);
     setDirection(0);
-    setIndex(at);
+    setAsked(at);
   };
   const move = (step: number) => {
     // While closing, the photo is on its way back to its place, and another must not take it.
-    if (index === null || count < 2 || closing) {
+    if (index === null || count < 2 || leaving) {
       return;
     }
     const next = (index + step + count) % count;
     spread(next);
     setDirection(step);
-    setIndex(next);
-    returnTo.current = thumbnails.current[next] ?? null;
+    setAsked(next);
   };
   const close = () => {
-    if (index === null || closing) {
+    if (index === null || leaving) {
       return;
     }
+    returnTo.current = thumbnails.current[index] ?? null;
     // The photo's place comes into sight at once, if it is not already, so it has somewhere to go.
     thumbnails.current[index]?.scrollIntoView({ block: "nearest", behavior: "instant" });
     const rect = thumbnailRect(index);
@@ -241,7 +247,7 @@ export function Lightbox({
     );
     const photo = photos.find((each) => each.getAttribute("src") === images[index]?.src);
     if (reduced || !rect || !photo) {
-      setIndex(null);
+      setAsked(null);
       return;
     }
     // A photo with more than half its slide still to go has not arrived, as when the keys are held
@@ -250,14 +256,13 @@ export function Lightbox({
     const { transform } = getComputedStyle(photo);
     const slid = transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m41;
     if (Math.abs(slid) > window.innerWidth / 2) {
-      setFading(true);
-      setIndex(null);
+      setLeaving("fading");
+      setAsked(null);
       return;
     }
-    // The photo goes back to its place as the blur clears and the others return, and the viewer
-    // closes as it lands. It stays closing until it has gone.
-    setClosing(true);
-    fly(photo, rect, true).finished.then(() => setIndex(null));
+    // The photo goes back to its place as the blur clears and the others return.
+    setLeaving("flying");
+    fly(photo, rect, true).finished.then(() => setAsked(null));
     // The photos still sliding away fade out with the veil. Left to finish their slides, they
     // would cross the page as it comes back into sight.
     for (const other of photos) {
@@ -306,7 +311,7 @@ export function Lightbox({
         className={`x-govuk-ui-lightbox ${className}`.trim()}
         aria-label={label}
         style={{ ...style, gap } as CSSProperties}
-        data-viewing={(index !== null && !closing) || undefined}
+        data-viewing={(index !== null && !leaving) || undefined}
       >
         {images.map((image, at) => (
           <li
@@ -349,12 +354,12 @@ export function Lightbox({
         <Primitive.Portal>
           <Primitive.Backdrop
             className="x-govuk-ui-lightbox-backdrop"
-            data-closing={closing || undefined}
+            data-closing={leaving === "flying" || undefined}
           />
           <Primitive.Popup
             className="x-govuk-ui-lightbox-viewer"
-            data-closing={closing || undefined}
-            data-fading={fading || undefined}
+            data-closing={leaving === "flying" || undefined}
+            data-fading={leaving === "fading" || undefined}
             finalFocus={returnTo}
             aria-label={label}
             onKeyDown={(event) => {

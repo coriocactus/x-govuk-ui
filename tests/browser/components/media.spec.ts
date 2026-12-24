@@ -269,3 +269,29 @@ test("a lightbox opens, moves between photos with the keys and buttons, and retu
   await expect(viewer).toBeHidden();
   expect((await landing()).faded).toBe(true);
 });
+
+test("a lightbox goes on to the photo before when the one showing is deleted, and closes with the last", async ({
+  page,
+  openCase,
+}) => {
+  await openCase("lightbox-deletes");
+  const viewer = page.getByRole("dialog", { name: "Photos" });
+  await page.getByRole("button", { name: "green" }).click();
+  await expect(viewer).toContainText("2 of 2");
+  const remove = viewer.getByRole("button", { name: "Delete this photo" });
+  await remove.click();
+  await expect(viewer).toContainText("1 of 1");
+  await expect(viewer.getByRole("img", { name: "red" })).toBeVisible();
+  await remove.click();
+  await expect(viewer).toHaveCount(0);
+  // A photo that comes later stays in the gallery until it is pressed.
+  await page.getByRole("button", { name: "Add a photo" }).click();
+  const blue = page.getByRole("button", { name: "blue" });
+  await expect(blue).toBeVisible();
+  await expect(viewer).toHaveCount(0);
+  await blue.click();
+  await expect(viewer).toContainText("1 of 1");
+  await page.keyboard.press("Escape");
+  await expect(viewer).toHaveCount(0);
+  await expect(blue).toBeFocused();
+});

@@ -22,6 +22,7 @@ import {
   FormSteps,
   ImageGeneration,
   Input,
+  Lightbox,
   MenuContent,
   MenuItem,
   MessageScroller,
@@ -347,6 +348,29 @@ function ImageComes() {
   );
 }
 
+/** A gallery whose photos users can delete from the viewer. */
+function LightboxDeletes() {
+  const [photos, setPhotos] = useState(["red", "green"]);
+  return (
+    <>
+      <Button onClick={() => setPhotos([...photos, "blue"])}>Add a photo</Button>
+      <Lightbox
+        images={photos.map((colour) => ({
+          src: `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="${colour}"/></svg>`,
+          alt: colour,
+          width: 300,
+          height: 200,
+          caption: (
+            <Button onClick={() => setPhotos(photos.filter((each) => each !== colour))}>
+              Delete this photo
+            </Button>
+          ),
+        }))}
+      />
+    </>
+  );
+}
+
 /** A map whose areas change while users read one of them, as when it goes on to smaller areas. */
 function MapChanges() {
   const [codes, setCodes] = useState(["West", "Middle", "East"]);
@@ -461,6 +485,7 @@ const cases = {
   "dictation-disabled": DictationDisabled,
   "form-fails": FormFails,
   "image-comes": ImageComes,
+  "lightbox-deletes": LightboxDeletes,
   "map-changes": MapChanges,
   "notice-again": NoticeAgain,
   "notice-button-goes": NoticeButtonGoes,

@@ -64,7 +64,8 @@ export type FormStepProps = Omit<
   /**
    * Runs once the step's answers pass, before the next step, such as to save the answers as users
    * go. If it returns messages, such as the server's, the form stays on the step and shows them.
-   * The button shows a spinner while it runs.
+   * If it rejects, the form stays on the step too, for users to try again. The button shows a
+   * spinner while it runs.
    */
   onContinue?: (data: FormData) => Outcome;
   /**
@@ -244,7 +245,8 @@ export type FormStepsProps = Omit<FormProps, "onSubmit" | "validate" | "children
   /**
    * Called with every answer once the last step, or Check your answers, is sent. Answers to steps
    * skipped or not asked are left out. If it returns messages, such as the server's, the form goes
-   * back to the first step that has one. Without it, the form is sent as any form is.
+   * back to the first step that has one. If it rejects, the form stays where it is, for users to
+   * send again. Without it, the form is sent as any form is.
    */
   onComplete?: (data: FormData) => Outcome;
   /**
@@ -551,8 +553,10 @@ export function FormSteps({
   const [skipped, setSkipped] = useState(() => new Set(defaultSettled?.skipped));
   const [plan, setPlan] = useState(() => steps.map((_, index) => index));
   const [rows, setRows] = useState<FormStepsAnswer[]>([]);
-  // Whether the answers are being sent, read as a press comes, before the form draws itself busy.
-  const sending = useRef(false);
+  // The step's `onContinue` or the form's `onComplete`, while it runs. It is read as a press comes,
+  // before the form draws itself busy. The form cannot refuse the browser's Back and Forward, which
+  // abort it, so its end does not move users who have left the step.
+  const work = useRef<AbortController | null>(null);
   // The fields each step asks, by the step's id and the field's name, as they register.
   const stepFields = useRef(new Map<string, Map<string, FormField>>());
   const [sent, setSent] = useState(false);
@@ -561,6 +565,7 @@ export function FormSteps({
   const form = useRef<HTMLFormElement | null>(null);
   const formRef = useMergedRef(form, ref);
   const focusNext = useRef<string | null>(null);
+  const here = useLatest(at);
   const titleId = useId();
   const historyKey = `x-govuk-ui-form-steps:${titleId}`;
   // Before any step is known, as when every step is in a wrapper of your own, nothing shows.
@@ -683,11 +688,12 @@ export function FormSteps({
   // Each step takes focus as it comes, so screen readers start at the question. In a card, the
   // step's first answer takes focus, or the chosen answer if there is one. On a page, the step's
   // heading takes focus. Focus moves a frame after the change, once the press that caused it is
-  // over, because Safari focuses the nearest focusable ancestor of a pressed button.
+  // over, because Safari focuses the nearest focusable ancestor of a pressed button. A step that
+  // the browser's Back brings while the form is busy is inert, and takes focus once it is not.
   // biome-ignore lint/correctness/useExhaustiveDependencies: focus moves after each change of place.
   useEffect(() => {
     const wanted = focusNext.current;
-    if (!wanted) {
+    if (!wanted || busy) {
       return;
     }
     focusNext.current = null;
@@ -738,7 +744,7 @@ export function FormSteps({
       ]);
     });
     return () => cancelAnimationFrame(frame);
-  }, [at, sent]);
+  }, [at, sent, busy]);
 
   // Check your answers lists the answers each time the form comes to it, however it does, such as
   // by Continue or by a `step` given by the page. It lists them again as the steps register, such
@@ -768,6 +774,7 @@ export function FormSteps({
     const moved = (event: PopStateEvent) => {
       const where = event.state?.[historyKey];
       if (typeof where === "number") {
+        work.current?.abort();
         goNow.current(where, { push: false });
       }
     };
@@ -775,17 +782,30 @@ export function FormSteps({
     return () => window.removeEventListener("popstate", moved);
   }, [historyOn, historyKey]);
 
+  const begin = () => {
+    const controller = new AbortController();
+    work.current = controller;
+    setBusy(true);
+    return controller.signal;
+  };
+  const end = () => {
+    work.current = null;
+    setBusy(false);
+  };
+
   const finish = async (data: FormData, skipping = skipped) => {
     const element = form.current;
     if (!onComplete) {
       element?.submit();
       return;
     }
-    setBusy(true);
-    sending.current = true;
-    const errors = await onComplete(data);
-    sending.current = false;
-    setBusy(false);
+    begin();
+    let errors: Awaited<Outcome>;
+    try {
+      errors = await onComplete(data);
+    } finally {
+      end();
+    }
     const wrong = Object.entries(errors ?? {}).filter(([, message]) => present(message));
     if (wrong.length > 0) {
       // The form goes back to the first step with something to fix.
@@ -798,8 +818,9 @@ export function FormSteps({
       );
       if (first !== undefined) {
         returning.current = true;
+        // On the step already, the Form moves focus to the errors, and nothing else takes it.
+        focusNext.current = first === here.current ? null : "step";
         setAt(first);
-        focusNext.current = "step";
       }
       return errors;
     }
@@ -810,19 +831,25 @@ export function FormSteps({
   };
 
   const onSubmit = async (data: FormData) => {
-    if (busy) {
+    if (work.current) {
       return;
     }
     if (atReview) {
       return finish(data);
     }
     const own = step?.onContinue;
+    let signal: AbortSignal | undefined;
     if (own) {
-      setBusy(true);
-      const errors = await own(data);
-      setBusy(false);
+      signal = begin();
+      let errors: Awaited<Outcome>;
+      try {
+        errors = await own(data);
+      } finally {
+        end();
+      }
       if (errors && Object.values(errors).some(present)) {
-        return errors;
+        // Users who have left the step meet its errors when they come to continue from it again.
+        return signal.aborted ? undefined : errors;
       }
     }
     const answering = new Set(answered).add(at);
@@ -831,6 +858,9 @@ export function FormSteps({
     setAnswered(answering);
     setSkipped(skipping);
     const route = replan();
+    if (signal?.aborted) {
+      return;
+    }
     const next = following(at, route, answering, skipping);
     if (next >= count && !checkAnswers) {
       // The last step sends the answers, without Check your answers.
@@ -842,7 +872,7 @@ export function FormSteps({
 
   const skip = () => {
     // While the answers are saved or sent, a press would send them again, without this step's.
-    if (busy) {
+    if (work.current) {
       return;
     }
     const skipping = new Set(skipped).add(at);
@@ -866,7 +896,7 @@ export function FormSteps({
 
   const previous = plan.filter((index) => index < at).at(-1);
   const goBack = () => {
-    if (busy) {
+    if (work.current) {
       return;
     }
     returning.current = false;
@@ -877,7 +907,7 @@ export function FormSteps({
   // Change asks the question again, then comes back to Check your answers.
   const change = (row: FormStepsAnswer) => {
     // While the answers are sent, they cannot change.
-    if (sending.current) {
+    if (work.current) {
       return;
     }
     returning.current = true;

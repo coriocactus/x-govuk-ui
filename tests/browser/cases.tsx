@@ -1,4 +1,4 @@
-import { type ComponentType, StrictMode, useState } from "react";
+import { type ComponentType, StrictMode, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Button,
@@ -7,6 +7,8 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
   Form,
+  FormStep,
+  FormSteps,
   Input,
   MenuContent,
   MenuItem,
@@ -20,6 +22,38 @@ import {
  * by its name with the `openCase` fixture. An example is the usage code that services copy, so it
  * is no place for a fault made on purpose.
  */
+
+/**
+ * A service that answers only when the test says, by pressing one of its buttons. Its errors are
+ * numbered, because WebKit reports an error once however often it is thrown again.
+ */
+function useService() {
+  const failures = useRef(0);
+  const waiting = useRef<{ answer: () => void; fail: (error: Error) => void } | null>(null);
+  return {
+    ask: () =>
+      new Promise<void>((answer, fail) => {
+        waiting.current = { answer, fail };
+      }),
+    controls: (
+      // A press leaves focus where it is, as an answer from a service would.
+      <p onMouseDown={(event) => event.preventDefault()}>
+        <button type="button" onClick={() => waiting.current?.answer()}>
+          Service answers
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            failures.current += 1;
+            waiting.current?.fail(new Error(`Failure ${failures.current}`));
+          }}
+        >
+          Service fails
+        </button>
+      </p>
+    ),
+  };
+}
 
 /** A form whose first send fails before it reaches the service. */
 function FormFails() {
@@ -38,6 +72,52 @@ function FormFails() {
       <Button type="submit">Send</Button>
       <p role="status">Sent {sent} times</p>
     </Form>
+  );
+}
+
+/** Steps whose second saves its answer as users go on from it. */
+function StepsSave() {
+  const service = useService();
+  return (
+    <>
+      <FormSteps history checkAnswers onComplete={service.ask}>
+        <FormStep>
+          <Input name="name" label="What is your name?" pageHeading />
+        </FormStep>
+        <FormStep onContinue={service.ask}>
+          <Input name="email" label="What is your email address?" pageHeading />
+        </FormStep>
+        <FormStep>
+          <Input name="phone" label="What is your phone number?" pageHeading />
+        </FormStep>
+      </FormSteps>
+      {service.controls}
+    </>
+  );
+}
+
+/** Steps whose service finds something wrong once all the answers are sent. */
+function StepsRefused() {
+  const service = useService();
+  return (
+    <>
+      <FormSteps
+        history
+        checkAnswers
+        onComplete={async () => {
+          await service.ask();
+          return { phone: "Enter a phone number we can call" };
+        }}
+      >
+        <FormStep>
+          <Input name="name" label="What is your name?" pageHeading />
+        </FormStep>
+        <FormStep>
+          <Input name="phone" label="What is your phone number?" pageHeading />
+        </FormStep>
+      </FormSteps>
+      {service.controls}
+    </>
   );
 }
 
@@ -121,6 +201,8 @@ const cases = {
   "notice-button-goes": NoticeButtonGoes,
   "notice-drawn-again": NoticeDrawnAgain,
   "reasoning-open": ReasoningOpen,
+  "steps-refused": StepsRefused,
+  "steps-save": StepsSave,
 } satisfies Record<string, ComponentType>;
 
 export type CaseName = keyof typeof cases;

@@ -500,3 +500,84 @@ test("a form whose send fails can be sent again", async ({ page, openCase, pageE
   await send.click();
   await expect(page.getByRole("status")).toHaveText("Sent 2 times");
 });
+
+test("a form's step whose save fails, and answers whose sending fails, can be sent again", async ({
+  page,
+  openCase,
+  pageErrors,
+}) => {
+  await openCase("steps-save");
+  const go = page.getByRole("button", { name: "Continue" });
+  await go.click();
+  const email = page.getByRole("textbox", { name: "What is your email address?" });
+  await email.fill("name@example.com");
+  await go.click();
+  await expect(go).toHaveAttribute("aria-busy", "true");
+  await page.getByRole("button", { name: "Service fails" }).click();
+  await expect.poll(() => pageErrors.splice(0)).toEqual(["Failure 1"]);
+  // The step takes input again, and keeps its answer.
+  await expect(go).not.toHaveAttribute("aria-busy", "true");
+  await expect(email).toHaveValue("name@example.com");
+  await email.fill("name@example.org");
+  await go.click();
+  await page.getByRole("button", { name: "Service answers" }).click();
+  await expect(page.getByRole("heading", { name: "What is your phone number?" })).toBeFocused();
+  await go.click();
+  const submit = page.getByRole("button", { name: "Submit" });
+  await submit.click();
+  await page.getByRole("button", { name: "Service fails" }).click();
+  await expect.poll(() => pageErrors.splice(0)).toEqual(["Failure 2"]);
+  await submit.click();
+  await page.getByRole("button", { name: "Service answers" }).click();
+  await expect(page.getByRole("heading", { name: "Your answers have been sent" })).toBeFocused();
+});
+
+test("answers refused as users go back to their step give focus to what is wrong, and leave it there", async ({
+  page,
+  openCase,
+}) => {
+  await openCase("steps-refused");
+  const go = page.getByRole("button", { name: "Continue" });
+  await go.click();
+  const phone = page.getByRole("heading", { name: "What is your phone number?" });
+  await expect(phone).toBeFocused();
+  await go.click();
+  await page.getByRole("button", { name: "Submit" }).click();
+  await page.goBack();
+  await expect(phone).toBeVisible();
+  await page.getByRole("button", { name: "Service answers" }).click();
+  const summary = page.locator(".x-govuk-ui-error-summary");
+  await expect(summary).toBeFocused();
+  // A step takes focus a frame after it comes, so two frames later nothing more would move it.
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+  );
+  await expect(summary).toBeFocused();
+});
+
+test("the browser's Back while a step saves goes back, and the save's end does not move the form", async ({
+  page,
+  openCase,
+}) => {
+  await openCase("steps-save");
+  const go = page.getByRole("button", { name: "Continue" });
+  const answer = page.getByRole("button", { name: "Service answers" });
+  await go.click();
+  const email = page.getByRole("heading", { name: "What is your email address?" });
+  await expect(email).toBeFocused();
+  await go.click();
+  await expect(go).toHaveAttribute("aria-busy", "true");
+  await page.goBack();
+  const name = page.getByRole("heading", { name: "What is your name?" });
+  await expect(name).toBeVisible();
+  await answer.click();
+  // The step it went back to takes focus, once the save is over and it takes input again.
+  await expect(name).toBeFocused();
+  await expect(email).toBeHidden();
+  await go.click();
+  await expect(email).toBeFocused();
+  await go.click();
+  await answer.click();
+  await expect(page.getByRole("heading", { name: "What is your phone number?" })).toBeFocused();
+});

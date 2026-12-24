@@ -7,6 +7,7 @@ import {
   isValidElement,
   type ReactNode,
   type RefObject,
+  useCallback,
   useContext,
   useLayoutEffect,
   useMemo,
@@ -23,11 +24,15 @@ type CarouselContextValue = {
   viewport: RefObject<HTMLDivElement | null>;
   index: number;
   count: number;
-  setIndex: (index: number) => void;
   setCount: (count: number) => void;
-  /** Scrolls to a slide, and the position follows once it arrives. */
-  go: (index: number) => void;
+  /** Follows the slides as they scroll, however they are scrolled. */
+  follow: (index: number) => void;
+  /** Scrolls by a number of slides, and the position follows as they arrive. */
+  go: (by: number) => void;
 };
+
+/** How long the slides stay still before they count as at rest, in milliseconds. */
+const REST = 150;
 
 const CarouselContext = createContext<CarouselContextValue | null>(null);
 const SlideContext = createContext<{ index: number; count: number }>({ index: 0, count: 0 });
@@ -58,18 +63,34 @@ export function Carousel({ label, children, className = "", ...props }: Carousel
   const [index, setIndex] = useState(0);
   const [count, setCount] = useState(0);
   const current = Math.min(index, Math.max(0, count - 1));
+  // The slide a button is scrolling to, so presses in quick succession each count. It is forgotten
+  // once the slides come to rest, wherever users have scrolled them.
+  const heading = useRef<number | null>(null);
+  const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const moving = useCallback(() => {
+    clearTimeout(rest.current);
+    rest.current = setTimeout(() => {
+      heading.current = null;
+    }, REST);
+  }, []);
   const context = useMemo(
     () => ({
       viewport,
       index: current,
       count,
-      setIndex,
       setCount,
-      go: (next: number) => {
+      follow: (at: number) => {
+        setIndex(at);
+        moving();
+      },
+      go: (by: number) => {
         const element = viewport.current;
         if (!element) {
           return;
         }
+        const next = Math.min(count - 1, Math.max(0, (heading.current ?? current) + by));
+        heading.current = next;
+        moving();
         const direction = getComputedStyle(element).direction === "rtl" ? -1 : 1;
         element.scrollTo({
           left: direction * next * element.clientWidth,
@@ -77,7 +98,7 @@ export function Carousel({ label, children, className = "", ...props }: Carousel
         });
       },
     }),
-    [current, count, timing.reduced],
+    [current, count, timing.reduced, moving],
   );
   return (
     <CarouselContext value={context}>
@@ -119,7 +140,7 @@ export function CarouselViewport({
       onScroll={chain(onScroll, (event) => {
         const element = event.currentTarget;
         if (element.clientWidth) {
-          carousel.setIndex(Math.round(Math.abs(element.scrollLeft) / element.clientWidth));
+          carousel.follow(Math.round(Math.abs(element.scrollLeft) / element.clientWidth));
         }
       })}
     >
@@ -217,7 +238,7 @@ export function CarouselPrevious({ label: ownLabel, onClick, ...props }: Carouse
       {...props}
       data-sound="tick"
       disabled={carousel.index === 0}
-      onClick={chain(onClick, () => carousel.go(carousel.index - 1))}
+      onClick={chain(onClick, () => carousel.go(-1))}
     >
       {arrow("M19 12H5m6-6-6 6 6 6")}
     </Button>
@@ -237,7 +258,7 @@ export function CarouselNext({ label: ownLabel, onClick, ...props }: CarouselBut
       {...props}
       data-sound="tick"
       disabled={carousel.index >= carousel.count - 1}
-      onClick={chain(onClick, () => carousel.go(carousel.index + 1))}
+      onClick={chain(onClick, () => carousel.go(1))}
     >
       {arrow("M5 12h14m-6-6 6 6-6 6")}
     </Button>

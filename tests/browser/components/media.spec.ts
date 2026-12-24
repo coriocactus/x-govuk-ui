@@ -12,6 +12,26 @@ test("carousel buttons move between slides and stop at either end", async ({ fra
   await expect(next).toBeDisabled();
 });
 
+test("a carousel's buttons count each press, however quickly they come", async ({
+  frame,
+  open,
+}) => {
+  await open("carousel");
+  const position = frame.locator(".x-govuk-ui-carousel-position");
+  const press = (name: string) =>
+    frame.getByRole("button", { name }).evaluate(
+      (button: HTMLButtonElement) =>
+        new Promise<void>((done) => {
+          button.click();
+          requestAnimationFrame(() => done(button.click()));
+        }),
+    );
+  await press("Next slide");
+  await expect(position).toHaveText("3 of 3");
+  await press("Previous slide");
+  await expect(position).toHaveText("1 of 3");
+});
+
 test("a logo carousel lists each logo once, shows as many as have room, and pauses", async ({
   page,
   frame,

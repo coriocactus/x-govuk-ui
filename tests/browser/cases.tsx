@@ -1,6 +1,6 @@
 import { Editor, EditorContent, EditorPrompt } from "@x-govuk-ui/jorjorwel";
 import { ChoroplethMap } from "@x-govuk-ui/memetics";
-import { type ComponentType, StrictMode, useRef, useState } from "react";
+import { type ComponentType, StrictMode, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Board,
@@ -12,6 +12,9 @@ import {
   Button,
   Callout,
   CalloutContent,
+  ChatInput,
+  ChatInputDictation,
+  type DictationRecogniser,
   DropdownMenu,
   DropdownMenuTrigger,
   Form,
@@ -123,6 +126,33 @@ function BubbleLink() {
       <BubbleContent render={<a href="#followed" />}>Read the guidance</BubbleContent>
       <BubbleReactionPicker options={[{ emoji: "👍", label: "thumbs up" }]} />
     </Bubble>
+  );
+}
+
+/** A message box that a service disables while users dictate to it. */
+function DictationDisabled() {
+  const [disabled, setDisabled] = useState(false);
+  const [microphone, setMicrophone] = useState("off");
+  const recogniser = useMemo<DictationRecogniser>(
+    () => ({
+      start: (_options, { onEnd }) => {
+        setMicrophone("on");
+        return () => {
+          setMicrophone("off");
+          onEnd();
+        };
+      },
+    }),
+    [],
+  );
+  return (
+    <>
+      <ChatInput disabled={disabled}>
+        <ChatInputDictation recogniser={recogniser} />
+      </ChatInput>
+      <Button onClick={() => setDisabled(!disabled)}>{disabled ? "Enable" : "Disable"}</Button>
+      <p role="status">The microphone is {microphone}</p>
+    </>
   );
 }
 
@@ -428,6 +458,7 @@ function TourScrolls() {
 const cases = {
   "board-answers": BoardAnswers,
   "bubble-link": BubbleLink,
+  "dictation-disabled": DictationDisabled,
   "form-fails": FormFails,
   "image-comes": ImageComes,
   "map-changes": MapChanges,

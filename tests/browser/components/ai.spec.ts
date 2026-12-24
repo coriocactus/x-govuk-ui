@@ -852,6 +852,25 @@ test("a chat input dictates through a service's own recogniser, as well as the b
   await expect(dictate).toHaveAttribute("aria-pressed", "false");
 });
 
+test("a chat input that is disabled turns off the microphone it was dictated through", async ({
+  page,
+  openCase,
+}) => {
+  await openCase("dictation-disabled");
+  const status = page.getByRole("status");
+  const dictate = page.getByRole("button", { name: "Dictate" });
+  await dictate.click();
+  await expect(status).toHaveText("The microphone is on");
+  await page.getByRole("button", { name: "Disable" }).click();
+  await expect(status).toHaveText("The microphone is off");
+  await expect(dictate).toHaveAttribute("aria-pressed", "false");
+  // Enabled again, it listens only once it is asked to.
+  await page.getByRole("button", { name: "Enable" }).click();
+  await expect(status).toHaveText("The microphone is off");
+  await dictate.click();
+  await expect(status).toHaveText("The microphone is on");
+});
+
 test("a chat input sends nothing on the Enter that confirms an input method's word", async ({
   frame,
   open,

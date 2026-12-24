@@ -567,8 +567,8 @@ export type ChatInputDictationProps = Omit<ComponentPropsWithRef<"button">, "lan
 /**
  * Dictates the message, with the browser's own speech recognition or a service's own recogniser.
  * It is a quiet icon Button that turns brand blue and pulses while it listens. Each phrase joins
- * the end of the message. Where the recogniser cannot listen, such as the browser's own in Firefox,
- * the button is unavailable, and its tooltip says so.
+ * the end of the message. It stops listening if the box is disabled. Where the recogniser cannot
+ * listen, such as the browser's own in Firefox, the button is unavailable, and its tooltip says so.
  */
 export function ChatInputDictation({
   lang,
@@ -585,6 +585,14 @@ export function ChatInputDictation({
   const insertLatest = useLatest(insert);
   // Whether it can listen is known only in the browser, so the server renders it unavailable.
   useEffect(() => setSupported(recogniser.available?.() ?? true), [recogniser]);
+  // A box that takes no words listens to none. Its button cannot be pressed, so users could not
+  // turn the microphone off themselves.
+  const off = disabled || Boolean(props.disabled);
+  useEffect(() => {
+    if (off) {
+      stop.current?.();
+    }
+  }, [off]);
   useEffect(() => () => stop.current?.(), []);
   let label = listening ? labels.stopDictating : labels.dictate;
   if (!supported) {

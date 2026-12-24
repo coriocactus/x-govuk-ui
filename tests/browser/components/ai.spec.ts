@@ -359,6 +359,19 @@ test("reasoning steps open while active, fold away after without moving, and rep
   );
 });
 
+test("reasoning steps with defaultOpen stay open until work starts and ends", async ({
+  page,
+  openCase,
+}) => {
+  await openCase("reasoning-open");
+  const steps = page.getByRole("button", { name: /Checked 3 pages|Thinking/u });
+  await expect(steps).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(steps).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(steps).toHaveAttribute("aria-expanded", "false");
+});
+
 test("a citation stack opens from the keyboard, takes focus, and steps through its sources", async ({
   page,
   frame,

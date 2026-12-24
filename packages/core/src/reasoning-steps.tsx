@@ -1,7 +1,7 @@
 "use client";
 
 import { Collapsible } from "@base-ui/react/collapsible";
-import { type ComponentPropsWithRef, type ReactNode, useEffect, useState } from "react";
+import { type ComponentPropsWithRef, type ReactNode, useState } from "react";
 import { ChevronIcon, TickIcon } from "./icons";
 import { useLabels } from "./labels";
 import { Spinner } from "./spinner";
@@ -14,6 +14,7 @@ export type ReasoningStepsProps = Omit<ComponentPropsWithRef<"div">, "title" | "
   activeTitle?: ReactNode;
   title?: ReactNode;
   open?: boolean;
+  /** Whether the steps are open as they first show. By default, they are while `active`. */
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   children: ReactNode;
@@ -64,8 +65,12 @@ export function ReasoningSteps({
   const title = ownTitle ?? words.showSteps;
   const [own, setOwn] = useState(defaultOpen ?? active);
   // The steps open when work starts, and fold away when it ends, unless the reader opens or closes
-  // them.
-  useEffect(() => setOwn(active), [active]);
+  // them. Work neither starts nor ends as they first show, so they start as `defaultOpen` says.
+  const [was, setWas] = useState(active);
+  if (was !== active) {
+    setWas(active);
+    setOwn(active);
+  }
   return (
     <Collapsible.Root
       {...props}

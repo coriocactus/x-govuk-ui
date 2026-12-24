@@ -1,6 +1,6 @@
 import { type ComponentType, StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Button, Form, Input } from "x-govuk-ui";
+import { Button, Form, Input, ReasoningStep, ReasoningSteps } from "x-govuk-ui";
 
 /*
  * Pages that a test needs and that no example shows. In each, a service does what an example never
@@ -29,8 +29,22 @@ function FormFails() {
   );
 }
 
+/** Reasoning steps that a reply from an earlier visit shows open, with the work long done. */
+function ReasoningOpen() {
+  const [active, setActive] = useState(false);
+  return (
+    <>
+      <ReasoningSteps defaultOpen active={active} title="Checked 3 pages">
+        <ReasoningStep>Read the question</ReasoningStep>
+      </ReasoningSteps>
+      <Button onClick={() => setActive(!active)}>{active ? "Finish" : "Start"}</Button>
+    </>
+  );
+}
+
 const cases = {
   "form-fails": FormFails,
+  "reasoning-open": ReasoningOpen,
 } satisfies Record<string, ComponentType>;
 
 export type CaseName = keyof typeof cases;

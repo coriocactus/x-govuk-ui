@@ -4,6 +4,10 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed ChoroplethMap showing no more cards once the area under a card had gone while the pointer was on the card, such as when a service changed `areas`.
+
 ## [0.8.0] - 2026-11-29
 
 No changes of its own.

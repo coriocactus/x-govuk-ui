@@ -363,3 +363,19 @@ test("a choropleth map shows an area's figure under the pointer, and hatches one
   await expect(frame.locator('[data-code="E12000007"]')).toHaveAttribute("fill", /^url\(#/u);
   await expect(frame.locator(".x-govuk-ui-chart-key")).toContainText("No figure");
 });
+
+test("a map's card still shows over its other areas once the area under it has gone", async ({
+  page,
+  openCase,
+}) => {
+  await openCase("map-changes");
+  const card = page.locator(".x-govuk-ui-chart-float");
+  await page.locator('[data-code="Middle"]').hover();
+  await expect(card).toContainText("Middle");
+  // With the pointer on the card, the area it is over goes, and the card with it.
+  await card.hover();
+  await page.getByRole("button", { name: "Leave Middle out" }).press("Enter");
+  await expect(card).toHaveCount(0);
+  await page.locator('[data-code="West"]').hover();
+  await expect(card).toContainText("West");
+});

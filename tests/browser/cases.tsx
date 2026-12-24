@@ -1,5 +1,5 @@
 import { Editor, EditorContent, EditorPrompt } from "@x-govuk-ui/jorjorwel";
-
+import { ChoroplethMap } from "@x-govuk-ui/memetics";
 import { type ComponentType, StrictMode, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -317,6 +317,34 @@ function ImageComes() {
   );
 }
 
+/** A map whose areas change while users read one of them, as when it goes on to smaller areas. */
+function MapChanges() {
+  const [codes, setCodes] = useState(["West", "Middle", "East"]);
+  return (
+    <>
+      <Button onClick={() => setCodes(["West", "East"])}>Leave Middle out</Button>
+      <ChoroplethMap
+        title="The East has the most"
+        description="The East has the most."
+        label="Licences"
+        height={200}
+        data={{ West: 1, Middle: 2, East: 3 }}
+        areas={codes.map((code) => {
+          const x = ["West", "Middle", "East"].indexOf(code);
+          const ring = [
+            [x, 0],
+            [x + 1, 0],
+            [x + 1, 1],
+            [x, 1],
+            [x, 0],
+          ];
+          return { code, name: code, geometry: { type: "Polygon", coordinates: [ring] } };
+        })}
+      />
+    </>
+  );
+}
+
 /** A notice that closes itself, with a button that goes once it is pressed. */
 function NoticeButtonGoes() {
   const [saved, setSaved] = useState(false);
@@ -402,6 +430,7 @@ const cases = {
   "bubble-link": BubbleLink,
   "form-fails": FormFails,
   "image-comes": ImageComes,
+  "map-changes": MapChanges,
   "notice-again": NoticeAgain,
   "notice-button-goes": NoticeButtonGoes,
   "notice-drawn-again": NoticeDrawnAgain,

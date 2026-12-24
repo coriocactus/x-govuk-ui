@@ -321,8 +321,6 @@ export function useHoverCard(width: () => number) {
         return;
       }
       dismissed.current = shown.id;
-      // The card goes from under the pointer without the pointer leaving it, so that is noted here.
-      onCard.current = false;
       setShown(null);
     };
     document.addEventListener("keydown", putAway);
@@ -350,7 +348,16 @@ export function useHoverCard(width: () => number) {
       setShown(null);
     }
   }, []);
+  // A card that goes from under the pointer, by Escape or as what it is over goes, reports no
+  // leaving, so its own going is noted.
+  const cardRef = useCallback(
+    () => () => {
+      onCard.current = false;
+    },
+    [],
+  );
   const card = {
+    ref: cardRef,
     onPointerEnter: () => {
       onCard.current = true;
     },

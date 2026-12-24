@@ -12,7 +12,7 @@ import {
 } from "lexical";
 import { type CSSProperties, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Textarea } from "x-govuk-ui";
-import { composing } from "x-govuk-ui/internal";
+import { composing, focusIsFree } from "x-govuk-ui/internal";
 import { select } from "./editor-attachment-figure";
 import { attachmentState } from "./editor-attachment-state";
 import {
@@ -239,8 +239,7 @@ function AltTextPopover({
             // by the time the popover has closed, such as by pressing the text.
             finalFocus={() => {
               requestAnimationFrame(() => {
-                const active = document.activeElement;
-                if (!active || active === document.body) {
+                if (focusIsFree(document)) {
                   onClosed(shown);
                 }
               });

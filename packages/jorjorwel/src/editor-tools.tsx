@@ -50,7 +50,7 @@ import {
   TooltipGroup,
   useMergedRef,
 } from "x-govuk-ui";
-import { codeLanguage, codeLanguages } from "x-govuk-ui/internal";
+import { codeLanguage, codeLanguages, focusIsFree } from "x-govuk-ui/internal";
 import { $linkAtCaret } from "./editor-commands";
 import { focusDocument, useEditorContext } from "./editor-context";
 import { controlIcons } from "./editor-controls";
@@ -295,10 +295,7 @@ export function finalFocusFor(
   done: { current: boolean },
   fromDocument?: { current: boolean },
 ) {
-  const lost = () => {
-    const page = editor.getRootElement()?.ownerDocument;
-    return !page?.activeElement || page.activeElement === page.body;
-  };
+  const lost = () => focusIsFree(editor.getRootElement()?.ownerDocument ?? document);
   return (closeType: string) => {
     if (closeType === "keyboard" && !done.current && !fromDocument?.current) {
       return true;

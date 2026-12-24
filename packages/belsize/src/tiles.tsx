@@ -40,7 +40,7 @@ import {
   useMergedRef,
   useScopeSound,
 } from "x-govuk-ui";
-import { chain, useLatest, useMediaQuery, useStoredState } from "x-govuk-ui/internal";
+import { chain, focusIsFree, useLatest, useMediaQuery, useStoredState } from "x-govuk-ui/internal";
 import {
   balanceTiles,
   dividerPixels,
@@ -867,12 +867,9 @@ export function TilesProvider({
     // A tile made by a server can take a while. Focus moved elsewhere meanwhile is left there.
     // Focus still where it was, which a press does not move in Safari, moves to the new tile, as
     // does focus back in the split tile, where a menu returns it on closing.
-    const now = document.activeElement;
     if (
-      !now ||
-      now === pressed ||
-      now === document.body ||
-      document.getElementById(domId(id))?.contains(now)
+      document.activeElement === pressed ||
+      focusIsFree(document, document.getElementById(domId(id)))
     ) {
       focus(added);
     }

@@ -62,7 +62,14 @@ import {
   useLabels,
   useMergedRef,
 } from "x-govuk-ui";
-import { chain, parseHtmlTree, present, treeText, useLatest } from "x-govuk-ui/internal";
+import {
+  chain,
+  focusIsFree,
+  parseHtmlTree,
+  present,
+  treeText,
+  useLatest,
+} from "x-govuk-ui/internal";
 import { registerAttachments } from "./editor-attachment-behaviour";
 import { attachmentState } from "./editor-attachment-state";
 import { AttachmentNode, EmbedNode, GalleryNode } from "./editor-attachments";
@@ -829,7 +836,7 @@ function EditorCore({
       return;
     }
     const frame = requestAnimationFrame(() => {
-      if (document.activeElement === document.body || !document.activeElement) {
+      if (focusIsFree(document)) {
         editor.focus();
       }
     });

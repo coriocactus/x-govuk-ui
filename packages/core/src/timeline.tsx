@@ -22,6 +22,7 @@ import {
   useRef,
 } from "react";
 import { Button, type ButtonProps } from "./button";
+import { focusIsFree } from "./focus";
 import { formatDateTime } from "./helpers";
 import { useLabels } from "./labels";
 import { duration, useMotionTiming } from "./motion";
@@ -110,9 +111,7 @@ export function Timeline({
     }
     // Focus moves only from the button, or from nowhere once the last earlier events take the
     // button away. Users who moved on while the events loaded stay where they are.
-    const page = title.ownerDocument;
-    const active = page.activeElement;
-    if (active && active !== page.body && !foot.current?.contains(active)) {
+    if (!focusIsFree(title.ownerDocument, foot.current)) {
       return;
     }
     title.tabIndex = -1;

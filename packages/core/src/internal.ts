@@ -9,6 +9,7 @@ export { CharacterCountNote, countWords } from "./character-count";
 export { codeLanguage, codeLanguages, codeTokens } from "./code-tokens";
 export { chain, composing } from "./events";
 export { present } from "./field";
+export { focusIsFree } from "./focus";
 export { trackHighlight } from "./highlight";
 export { parseHtmlTree, safeAddress, safeStyle, treeText, treeToDom } from "./html-tree";
 export { useMediaQuery } from "./media-query";

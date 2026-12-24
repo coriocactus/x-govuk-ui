@@ -22,6 +22,7 @@ import {
 } from "react";
 import { Button, type ButtonProps } from "./button";
 import { chain } from "./events";
+import { focusIsFree } from "./focus";
 import { isOneGlyph } from "./glyph";
 import { MoreIcon, SearchIcon } from "./icons";
 import { Input, type InputProps } from "./input";
@@ -359,9 +360,7 @@ export function Sidebar({
     if (!hasGutter) {
       return;
     }
-    const active = document.activeElement;
-    const from = collapsed ? panel.current : gutter.current;
-    if (active && active !== document.body && !from?.contains(active)) {
+    if (!focusIsFree(document, collapsed ? panel.current : gutter.current)) {
       return;
     }
     const to = collapsed ? gutter.current : panel.current;

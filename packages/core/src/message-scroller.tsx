@@ -123,6 +123,7 @@ export function MessageScroller({
   const timing = useMotionTiming();
   // Whether the log follows its newest message. Only the reader's own scrolling changes it.
   const pinned = useRef(true);
+  // When the reader last scrolled the log, or pressed in it, since the log last moved itself.
   const readerScrolled = useRef(Number.NEGATIVE_INFINITY);
   const steering = useRef<AnimationPlaybackControls | null>(null);
   // The anchor of the newest turn started while the log is open, which the spacer makes room for.
@@ -181,6 +182,9 @@ export function MessageScroller({
       return;
     }
     steering.current?.stop();
+    // The log moves itself from here. A press that asked for the move, such as on a suggested
+    // question in the log, is no scrolling of the reader's.
+    readerScrolled.current = Number.NEGATIVE_INFINITY;
     const end = Math.max(0, Math.min(top, scroller.scrollHeight - scroller.clientHeight));
     if (timing.reduced || Math.abs(end - scroller.scrollTop) < 1) {
       scroller.scrollTop = end;

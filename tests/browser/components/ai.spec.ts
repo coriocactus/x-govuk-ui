@@ -290,6 +290,49 @@ test("a message scroller anchors turns, loads earlier messages in place, and fol
   await expect(log).toBeVisible();
 });
 
+test("a message scroller follows a long reply to a question pressed in the log", async ({
+  page,
+  openCase,
+}) => {
+  await openCase("scroller-reply");
+  const log = page.getByRole("log", { name: "Messages" });
+  const latest = page.locator(".x-govuk-ui-message-scroller-latest");
+  // The reader has scrolled nowhere, so the button to the newest message never shows.
+  await latest.evaluate((button) => {
+    const seen = { shown: false };
+    Object.assign(window, { seen });
+    new MutationObserver(() => {
+      seen.shown ||= button.hasAttribute("data-shown");
+    }).observe(button, { attributeFilter: ["data-shown"] });
+  });
+  await log.getByRole("button", { name: "Ask about a licence" }).click();
+  // The question rises to near the top of the log, and comes to rest there.
+  const question = log.locator("[data-message-id=question]");
+  await expect(log.getByText("A long reply")).toBeAttached();
+  await expect
+    .poll(() =>
+      question.evaluate((row) => {
+        const box = row.closest(".x-govuk-ui-message-scroller")!.getBoundingClientRect();
+        return row.getBoundingClientRect().top - box.top;
+      }),
+    )
+    .toBeLessThan(100);
+  // The reply is longer than the log, which follows it to its end as it grows, once the question is
+  // in its place.
+  const left = () =>
+    log.evaluate((element) => {
+      const box = element.closest<HTMLElement>(".x-govuk-ui-scroll-area-viewport")!;
+      return Math.round(box.scrollHeight - box.clientHeight - box.scrollTop);
+    });
+  await expect(async () => {
+    await page.getByRole("button", { name: "Add to the reply" }).click();
+    await expect.poll(left, { timeout: 500 }).toBe(0);
+  }).toPass();
+  expect(await page.evaluate(() => (window as unknown as { seen: object }).seen)).toEqual({
+    shown: false,
+  });
+});
+
 test("bubbles take reactions when held, and a failed message sends again", async ({
   page,
   frame,

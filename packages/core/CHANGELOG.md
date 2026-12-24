@@ -74,6 +74,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed ImageGeneration working for good when its `src` cannot load. The work now ends, without the success sound. The frame shows the image's `alt`, as the browser does. An image that had not loaded also broke up for good once a service took it away.
 - Fixed ImageGeneration showing an empty frame as a finished image, under reduced motion, when a service took the image away within 300ms of giving it.
 - Fixed ResizableHandle ending no drag when it went from the page part of the way, such as when Control and B collapsed a Sidebar as users dragged its edge. `onDraggingChange` was never called with `false`, so the Sidebar, or a SidePanel, no longer slid as it opened and closed. The drag now ends where it is, as when the handle is disabled.
+- Fixed MessageScroller, and so Conversation, no longer following a long reply to a question that users pressed in the log, such as a MessageSuggestion. It took the press for scrolling away, and showed the button to the newest message as the question rose into place.
 
 ## [0.8.0] - 2026-11-29
 

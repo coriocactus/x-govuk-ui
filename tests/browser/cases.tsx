@@ -15,6 +15,8 @@ import {
   Input,
   MenuContent,
   MenuItem,
+  MessageScroller,
+  MessageScrollerItem,
   ReasoningStep,
   ReasoningSteps,
   SidePanel,
@@ -82,6 +84,44 @@ function FormFails() {
       <Button type="submit">Send</Button>
       <p role="status">Sent {sent} times</p>
     </Form>
+  );
+}
+
+/** A log with a question to ask in it, whose long reply starts before the log has reached it. */
+function ScrollerReply() {
+  const [asked, setAsked] = useState(false);
+  const [lines, setLines] = useState(0);
+  return (
+    <div style={{ display: "grid", height: 300 }}>
+      <MessageScroller label="Messages">
+        {["one", "two", "three", "four", "five", "six"].map((id) => (
+          <MessageScrollerItem key={id} id={id} anchor>
+            <p style={{ height: 80 }}>Message {id}</p>
+          </MessageScrollerItem>
+        ))}
+        <MessageScrollerItem id="suggestion">
+          <Button
+            onClick={() => {
+              setAsked(true);
+              setTimeout(() => setLines(30), 100);
+            }}
+          >
+            Ask about a licence
+          </Button>
+        </MessageScrollerItem>
+        {asked && (
+          <MessageScrollerItem id="question" anchor>
+            <p>Do I need a licence?</p>
+          </MessageScrollerItem>
+        )}
+        {lines > 0 && (
+          <MessageScrollerItem id="reply">
+            <p style={{ height: lines * 20 }}>A long reply</p>
+          </MessageScrollerItem>
+        )}
+      </MessageScroller>
+      <Button onClick={() => setLines(lines + 10)}>Add to the reply</Button>
+    </div>
   );
 }
 
@@ -306,6 +346,7 @@ const cases = {
   "notice-drawn-again": NoticeDrawnAgain,
   "prompt-searches": PromptSearches,
   "reasoning-open": ReasoningOpen,
+  "scroller-reply": ScrollerReply,
   "side-panel-later": SidePanelLater,
   "side-panel-told": SidePanelTold,
   "steps-refused": StepsRefused,

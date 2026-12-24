@@ -43,6 +43,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Changed Callout to look up a selector `anchor` again each time the page changes while it is open. The callout points at the first element that the selector names now. Before, it looked the selector up again only once the element it pointed at left the page. A selector can now follow a control into a popup and back, such as Source as it moves into the popup of the Editor's More.
 - Changed Lightbox to fade away, with every photo in it, when it closes before the photo showing has arrived, as when the arrow keys are held down. A photo has arrived once it has less than half its slide to go. Before, the photo was sent to its thumbnail from wherever it was, and crossed the page at its full size. When the photo showing does go back, the photos still sliding away now fade out in 150ms. The viewer has `data-fading` while it fades away.
 - Changed Feedback and CookieBanner to draw each stage in a `div` of its own, with no class, which stays on the page for the 150ms the stage takes to fade out. A selector that reaches a stage as the child of the element around it no longer matches, and both stages are on the page for those 150ms.
+- Changed DateInput and TimeInput to take a field's new value as soon as users turn it, instead of as the drum passes each value on the way. `onValueChange` is called once for each turn, such as once for Page Down, which moves five values.
 - Changed SidePanel to be open or closed whatever its room, as it was already where you give `open`. A panel that users open as a sheet stays open beside the work as the page widens, and one that they close as a sheet stays closed. Before, a sheet had a state of its own, which `storageKey` did not keep. It still covers the work only when users open it, so a page that narrows never covers the work by itself.
 
 ### Fixed
@@ -75,6 +76,8 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed ImageGeneration showing an empty frame as a finished image, under reduced motion, when a service took the image away within 300ms of giving it.
 - Fixed ResizableHandle ending no drag when it went from the page part of the way, such as when Control and B collapsed a Sidebar as users dragged its edge. `onDraggingChange` was never called with `false`, so the Sidebar, or a SidePanel, no longer slid as it opened and closed. The drag now ends where it is, as when the handle is disabled.
 - Fixed MessageScroller, and so Conversation, no longer following a long reply to a question that users pressed in the log, such as a MessageSuggestion. It took the press for scrolling away, and showed the button to the newest message as the question rose into place.
+- Fixed DateInput and TimeInput losing what users typed while a field's drum was still turning, such as after an arrow key. The drum wrote its own value over a typed year. Typing now puts the drum away, and the next turn starts from what was typed.
+- Fixed a form sending a DateInput's or TimeInput's earlier value when users sent it within a quarter of a second of turning a field.
 
 ## [0.8.0] - 2026-11-29
 

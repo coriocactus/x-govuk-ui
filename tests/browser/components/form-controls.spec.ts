@@ -4263,6 +4263,36 @@ test("a date input's fields are dials: an empty one starts from today, and a dra
   await expect(frame.locator(".x-govuk-ui-dial[data-showing]")).toHaveCount(0);
 });
 
+test("a date input's field takes its value as it is turned, and typing takes over a turning drum", async ({
+  frame,
+  open,
+}) => {
+  await open("date-input");
+  const year = frame.getByRole("textbox", { name: "Year" });
+  const drum = frame.locator(".x-govuk-ui-dial[data-showing]");
+  await year.fill("2000");
+  // Its value is the new one at once, before the drum has turned to it.
+  const turned = await year.evaluate((field: HTMLInputElement) => {
+    field.focus();
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true }));
+    return new Promise((done) => requestAnimationFrame(() => done(field.value)));
+  });
+  expect(turned).toBe("2005");
+  await expect(drum).toHaveCount(1);
+  // What is typed over the drum stays, and the next turn starts from it.
+  await year.fill("1990");
+  await expect(drum).toHaveCount(0);
+  await expect(year).toHaveValue("1990");
+  await year.press("ArrowDown");
+  await expect(year).toHaveValue("1991");
+  await year.press("ArrowDown");
+  await year.fill("1960");
+  await year.press("ArrowUp");
+  await expect(year).toHaveValue("1959");
+  await expect(drum).toHaveCount(0);
+  await expect(year).toHaveValue("1959");
+});
+
 test("a time input turns like a dial when dragged or stepped, and takes typing", async ({
   page,
   frame,

@@ -55,6 +55,10 @@ export type DialProps = {
  * passes. The drum then fades. Up takes the value above on the drum, which is the one before. Down
  * takes the one below. A press without a drag selects the value, ready to type over. The Dial stays
  * a text field, as GOV.UK's date fields are, so screen readers hear what is typed.
+ *
+ * The field takes its new value as soon as it is turned, and the drum only draws the way there. A
+ * form sent while the drum turns therefore has the new value, and what users type over a turning
+ * drum stays.
  * @internal
  */
 export function Dial({
@@ -104,19 +108,24 @@ export function Dial({
   const drag = useRef<{ y: number; from: number; moved: boolean } | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
-  // Each step the drum passes ticks, higher towards the end of the range, and becomes the value.
-  const place = (position: number, quiet = false) => {
+  // The value last given to the field, which it may not have drawn yet.
+  const written = useLatest(value);
+  const write = (step: number) => {
+    const next = options[wrap(step)]!;
+    if (next !== written.current) {
+      written.current = next;
+      onChange(next);
+    }
+  };
+  // Draws the drum part of the way. Each step it passes ticks, higher towards the end of the range.
+  const place = (position: number) => {
     const before = wrap(turning.current);
     turning.current = position;
     setTurn(position);
     const after = wrap(position);
-    if (after === before && !quiet) {
-      return;
-    }
-    if (!quiet) {
+    if (after !== before) {
       play("sliderTick", { detune: (after / Math.max(1, count - 1)) * 900 });
     }
-    onChange(options[after]!);
   };
   const settle = (delay = 700) => {
     if (hide.current) {
@@ -127,10 +136,11 @@ export function Dial({
     }
     hide.current = setTimeout(() => setShowing(false), delay);
   };
-  // Turns a step or more, clicking through each step between, and settles on the last.
+  // Turns to a step, clicking through each step between.
   const roll = (wanted: number, quick = false) => {
     const to = hold(wanted);
     aim.current = to;
+    write(to);
     if (hide.current) {
       clearTimeout(hide.current);
     }
@@ -144,7 +154,7 @@ export function Dial({
     motion.current = easeNumber(turning.current, to, {
       seconds: quick ? 0.16 : 0.28,
       curve: easeOut,
-      onUpdate: (position) => place(position),
+      onUpdate: place,
       onComplete: () => settle(),
     });
   };
@@ -156,9 +166,18 @@ export function Dial({
     if (current === -1) {
       turning.current = home;
       aim.current = home;
-      place(home, true);
+      setTurn(home);
+      write(home);
     }
     return start();
+  };
+  // Typing puts the drum away at once, over what is typed, wherever it had turned to.
+  const putAway = () => {
+    motion.current?.stop();
+    if (hide.current) {
+      clearTimeout(hide.current);
+    }
+    setShowing(false);
   };
   // At rest, the drum stands at the field's value, ready to turn from there.
   useEffect(() => {
@@ -295,7 +314,10 @@ export function Dial({
         aria-invalid={invalid || undefined}
         disabled={disabled}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          putAway();
+          onChange(event.target.value);
+        }}
         onBlur={(event) => {
           const tidied = tidy?.(event.target.value) ?? event.target.value;
           if (tidied !== event.target.value) {

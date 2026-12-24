@@ -78,6 +78,9 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed MessageScroller, and so Conversation, no longer following a long reply to a question that users pressed in the log, such as a MessageSuggestion. It took the press for scrolling away, and showed the button to the newest message as the question rose into place.
 - Fixed DateInput and TimeInput losing what users typed while a field's drum was still turning, such as after an arrow key. The drum wrote its own value over a typed year. Typing now puts the drum away, and the next turn starts from what was typed.
 - Fixed a form sending a DateInput's or TimeInput's earlier value when users sent it within a quarter of a second of turning a field.
+- Fixed a Board's card losing its fade, and the cards their glides, when users picked the card up again within 400ms of putting it back. The end of the first drag was taken for the end of the second.
+- Fixed a Board taking focus from users who had gone on to something else while a service saved a move they had made from a card's menu. The card's menu now takes focus only if focus is on nothing else.
+- Fixed a Board saying that a card had moved, and giving it focus, when a service refused the move and the card after it later changed for another reason.
 
 ## [0.8.0] - 2026-11-29
 

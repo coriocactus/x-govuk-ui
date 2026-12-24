@@ -978,6 +978,77 @@ test("a board's card moves up, down or to another stage from its menu, keeps foc
   await expect.poll(() => viewport.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
 });
 
+test("a card that a service moves late takes focus only from no one, and a refused move is never said", async ({
+  page,
+  openCase,
+}) => {
+  await openCase("board-answers");
+  const answer = page.getByRole("button", { name: "Service answers" });
+  const said = page.locator(".x-govuk-ui-board > [role=status]");
+  const checked = page.getByRole("group", { name: /^Checked/u });
+  const move = async (card: string, to: string) => {
+    await page.getByRole("button", { name: `Move ${card}` }).click();
+    await page.getByRole("menuitem", { name: `Move to ${to}` }).click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+  };
+  // Focus waits at the card, and goes with it.
+  await move("First", "Checked");
+  await expect(said).toBeEmpty();
+  await answer.click();
+  await expect(said).toHaveText("First moved to Checked, 2 of 2");
+  await expect(checked.getByRole("button", { name: "Move First" })).toBeFocused();
+  // Users who go on with something else meanwhile are left there.
+  await move("Third", "Checked");
+  const search = page.getByRole("textbox", { name: "Search" });
+  await search.fill("lic");
+  await answer.click();
+  await expect(said).toHaveText("Third moved to Checked, 3 of 3");
+  await expect(search).toBeFocused();
+  // The service does not make this move. A colleague's, of the card before it, is not taken for it.
+  await move("Third", "Sent");
+  const colleague = page.getByRole("button", { name: "A colleague moves Second" });
+  await colleague.press("Enter");
+  await expect(checked.getByRole("listitem")).toHaveText(["Fourth", "First", "Third", "Second"]);
+  await expect(said).toHaveText("Third moved to Checked, 3 of 3");
+  await expect(colleague).toBeFocused();
+});
+
+test("a card picked up again as it glides back drags as at first", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("board");
+  const board = frame.locator(".x-govuk-ui-board");
+  const card = frame.locator(".x-govuk-ui-board-card", { hasText: "Fenland Seed Company" });
+  const ghost = page.locator(".x-govuk-ui-board-ghost");
+  const box = (await card.locator("strong").boundingBox())!;
+  const pickUp = async () => {
+    await page.mouse.move(box.x + 10, box.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 20, box.y + 9, { steps: 3 });
+  };
+  await pickUp();
+  await page.mouse.move(box.x + 300, box.y + 60, { steps: 3 });
+  // Put back with Escape, it glides to its place. It is picked up again part of the way.
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  // A press that drags nothing comes between, and changes nothing.
+  await page.mouse.click(box.x + 10, box.y + 5);
+  await pickUp();
+  await expect(ghost).toHaveCount(1);
+  // The first drag would have ended within 400ms.
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 450)));
+  await expect(card).toHaveAttribute("data-dragging", "");
+  await expect(board).toHaveAttribute("data-sorting", "");
+  await expect(ghost).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(ghost).toHaveCount(0);
+  await expect(card).not.toHaveAttribute("data-dragging");
+  await expect(board).not.toHaveAttribute("data-sorting");
+});
+
 test("a board fills the preview, and its cards drag between others, in a stage or another, back with Escape, and past its edge", async ({
   page,
   frame,

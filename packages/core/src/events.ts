@@ -56,3 +56,19 @@ export function both<E extends SyntheticEvent>(first: Handler<E>, second: Handle
 export function composing(event: KeyboardEvent) {
   return event.isComposing || event.keyCode === 229;
 }
+
+/**
+ * Stops the click that a mouse sends after a press, once the press has been something else, such as
+ * a drag or a hold. Call it as the press ends. The click comes in the same task, if it comes at
+ * all, so a later one is never stopped. A finger's click can come later, with the other mouse
+ * events a browser makes up for a tap, and preventing the `touchend` stops them all.
+ * @internal
+ */
+export function swallowClick(view: Window) {
+  const swallow = (click: Event) => {
+    click.preventDefault();
+    click.stopPropagation();
+  };
+  view.addEventListener("click", swallow, { capture: true, once: true });
+  setTimeout(() => view.removeEventListener("click", swallow, true), 0);
+}

@@ -3,6 +3,9 @@ import { Editor, EditorContent, EditorPrompt } from "@x-govuk-ui/jorjorwel";
 import { type ComponentType, StrictMode, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Board,
+  BoardCard,
+  BoardColumn,
   Button,
   Callout,
   CalloutContent,
@@ -65,6 +68,49 @@ function useService() {
       </p>
     ),
   };
+}
+
+/** A board whose service takes its time over a move, and may refuse it. */
+function BoardAnswers() {
+  const service = useService();
+  const [stages, setStages] = useState<Record<string, string[]>>({
+    Sent: ["First", "Second", "Third"],
+    Checked: ["Fourth"],
+  });
+  const move = (card: string, to: string, before: string | null) =>
+    setStages((now) =>
+      Object.fromEntries(
+        Object.entries(now).map(([stage, cards]) => {
+          const rest = cards.filter((each) => each !== card);
+          const at = before ? rest.indexOf(before) : rest.length;
+          return [stage, stage === to ? [...rest.slice(0, at), card, ...rest.slice(at)] : rest];
+        }),
+      ),
+    );
+  return (
+    <>
+      <Board
+        label="Applications"
+        onMove={async (card, to, before) => {
+          await service.ask();
+          move(card, to, before);
+        }}
+      >
+        {Object.entries(stages).map(([stage, cards]) => (
+          <BoardColumn key={stage} value={stage} label={stage}>
+            {cards.map((card) => (
+              <BoardCard key={card} value={card} label={card}>
+                {card}
+              </BoardCard>
+            ))}
+          </BoardColumn>
+        ))}
+      </Board>
+      {service.controls}
+      <Input label="Search" name="search" />
+      <Button onClick={() => move("Second", "Checked", null)}>A colleague moves Second</Button>
+    </>
+  );
 }
 
 /** A form whose first send fails before it reaches the service. */
@@ -339,6 +385,7 @@ function TourScrolls() {
 }
 
 const cases = {
+  "board-answers": BoardAnswers,
   "form-fails": FormFails,
   "image-comes": ImageComes,
   "notice-again": NoticeAgain,

@@ -272,6 +272,29 @@ function StepsSave() {
   );
 }
 
+/** Steps that end once sent, whose service is told of each step. */
+function StepsSent() {
+  const [shown, setShown] = useState<number[]>([]);
+  return (
+    <>
+      <FormSteps
+        history
+        checkAnswers
+        onComplete={() => {}}
+        onStepChange={(step) => setShown((was) => [...was, step])}
+      >
+        <FormStep>
+          <Input name="name" label="What is your name?" pageHeading />
+        </FormStep>
+        <FormStep>
+          <Input name="phone" label="What is your phone number?" pageHeading />
+        </FormStep>
+      </FormSteps>
+      <p role="status">Steps shown: {shown.join(", ")}</p>
+    </>
+  );
+}
+
 /** Steps whose service finds something wrong once all the answers are sent. */
 function StepsRefused() {
   const service = useService();
@@ -497,6 +520,7 @@ const cases = {
   "side-panel-told": SidePanelTold,
   "steps-refused": StepsRefused,
   "steps-save": StepsSave,
+  "steps-sent": StepsSent,
   "tour-scrolls": TourScrolls,
 } satisfies Record<string, ComponentType>;
 

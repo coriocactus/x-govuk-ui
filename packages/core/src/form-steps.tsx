@@ -84,6 +84,14 @@ export type FormStepProps = Omit<
 /** A step as its FormSteps knows it, by an id of its own, which keeps its fields while it moves. */
 type StepEntry = { id: string; props: FormStepProps };
 
+/** What an entry in the browser's history says of a FormSteps with `history`. */
+type Place = {
+  /** The step it shows, or the number of steps for Check your answers. */
+  step: number;
+  /** Which of the form's own entries it is, from 0. */
+  entry: number;
+};
+
 /** What a FormSteps gives its steps, so each can draw itself in its place. */
 type StepsHost = {
   registry: Registry<StepEntry>;
@@ -240,7 +248,10 @@ export type FormStepsProps = Omit<FormProps, "onSubmit" | "validate" | "children
    * `useFormSteps` tells them where the form is, such as for a button that one step needs.
    */
   actions?: ReactNode;
-  /** Each step is a place in the browser's history, so Back in the browser goes back a step. */
+  /**
+   * Each step is a place in the browser's history, so Back in the browser goes back a step. Once the
+   * answers are sent, Back leaves the form.
+   */
   history?: boolean;
   /**
    * Called with every answer once the last step, or Check your answers, is sent. Answers to steps
@@ -568,6 +579,8 @@ export function FormSteps({
   const here = useLatest(at);
   const titleId = useId();
   const historyKey = `x-govuk-ui-form-steps:${titleId}`;
+  // Which of the form's own entries in the browser's history is the current one, from 0.
+  const entry = useRef<number | null>(null);
   // Before any step is known, as when every step is in a wrapper of your own, nothing shows.
   const ready = count > 0;
   // At Check your answers, before the answers are sent and after.
@@ -613,12 +626,18 @@ export function FormSteps({
   };
   useEffect(() => () => cancelAnimationFrame(planning.current), []);
 
+  /** What the current entry in the browser's history says, which is the step it shows. */
+  const placeAt = (step: number) => {
+    const place: Place = { step, entry: entry.current ?? 0 };
+    return { ...window.history.state, [historyKey]: place };
+  };
   /** Shows a step, or Check your answers, and moves focus to it, with its place in history. */
   const moveTo = (where: number, push = true) => {
     setAt(where);
     focusNext.current = where >= count ? "summary" : "step";
     if (historyOn && push) {
-      window.history.pushState({ ...window.history.state, [historyKey]: where }, "");
+      entry.current = (entry.current ?? 0) + 1;
+      window.history.pushState(placeAt(where), "");
     }
   };
   const go = (where: number, { push = true } = {}) => {
@@ -759,23 +778,36 @@ export function FormSteps({
   // With history, the browser's current entry always records the step the form is on. Continue and
   // Back add an entry first. Otherwise the step changes in place, such as when the steps in a
   // wrapper of your own register and the step asked for is known.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: The entry is written again as the step changes.
   useEffect(() => {
     if (historyOn) {
-      window.history.replaceState({ ...window.history.state, [historyKey]: at }, "");
+      // A page that loads again is on the entry it was on.
+      const place: Place | undefined = window.history.state?.[historyKey];
+      entry.current ??= place?.entry ?? 0;
+      window.history.replaceState(placeAt(at), "");
     }
   }, [historyOn, historyKey, at]);
-  // The browser's Back and Forward move between the steps. The listener is set once, and calls the
-  // latest go.
+  // The browser's Back and Forward move between the steps. Once the answers are sent, the form is one
+  // finished thing, and its steps are no places to go back to. Back then passes over them, to
+  // whatever came before the form. The listener is set once, and calls the latest go.
+  const sentNow = useLatest(sent);
   const goNow = useLatest(go);
   useEffect(() => {
     if (!historyOn) {
       return;
     }
     const moved = (event: PopStateEvent) => {
-      const where = event.state?.[historyKey];
-      if (typeof where === "number") {
+      const place: Place | undefined = event.state?.[historyKey];
+      if (!place) {
+        return;
+      }
+      const back = place.entry < (entry.current ?? 0);
+      entry.current = place.entry;
+      if (!sentNow.current) {
         work.current?.abort();
-        goNow.current(where, { push: false });
+        goNow.current(place.step, { push: false });
+      } else if (back) {
+        window.history.go(-place.entry - 1);
       }
     };
     window.addEventListener("popstate", moved);

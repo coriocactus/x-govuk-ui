@@ -45,6 +45,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Changed Feedback and CookieBanner to draw each stage in a `div` of its own, with no class, which stays on the page for the 150ms the stage takes to fade out. A selector that reaches a stage as the child of the element around it no longer matches, and both stages are on the page for those 150ms.
 - Changed DateInput and TimeInput to take a field's new value as soon as users turn it, instead of as the drum passes each value on the way. `onValueChange` is called once for each turn, such as once for Page Down, which moves five values.
 - Changed SidePanel to be open or closed whatever its room, as it was already where you give `open`. A panel that users open as a sheet stays open beside the work as the page widens, and one that they close as a sheet stays closed. Before, a sheet had a state of its own, which `storageKey` did not keep. It still covers the work only when users open it, so a page that narrows never covers the work by itself.
+- Changed the browser's Back to leave FormSteps with `history` once its answers are sent. It passes over the form's steps, to whatever came before the form. Before, each press called `onStepChange` with an earlier step, while the form still said that the answers were sent.
 
 ### Fixed
 

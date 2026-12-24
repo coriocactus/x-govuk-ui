@@ -581,3 +581,42 @@ test("the browser's Back while a step saves goes back, and the save's end does n
   await answer.click();
   await expect(page.getByRole("heading", { name: "What is your phone number?" })).toBeFocused();
 });
+
+test("one press of the browser's Back leaves a form once its answers are sent, and changes no step", async ({
+  page,
+  openCase,
+}) => {
+  await page.goto("/workbench/button");
+  await openCase("steps-sent");
+  const go = page.getByRole("button", { name: "Continue" });
+  const sent = page.getByRole("heading", { name: "Your answers have been sent" });
+  const submit = page.getByRole("button", { name: "Submit" });
+  await go.click();
+  const phone = page.getByRole("heading", { name: "What is your phone number?" });
+  await expect(phone).toBeFocused();
+  // Before then, Back and Forward move between the steps, and leave their count right.
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "What is your name?" })).toBeFocused();
+  await page.goForward();
+  await expect(phone).toBeFocused();
+  await go.click();
+  await submit.click();
+  await expect(sent).toBeFocused();
+  // Users who change an answer are in the form again, where Back goes back.
+  await page.getByRole("button", { name: "Change" }).first().click();
+  await expect(page.getByRole("textbox", { name: "What is your name?" })).toBeFocused();
+  await go.click();
+  await submit.click();
+  await expect(sent).toBeFocused();
+  const steps = page.getByRole("status").filter({ hasText: "Steps shown" });
+  const shown = await steps.textContent();
+  await page.evaluate(() => {
+    const status = [...document.querySelectorAll("[role=status]")].find((each) =>
+      each.textContent?.startsWith("Steps shown"),
+    );
+    addEventListener("pagehide", () => sessionStorage.setItem("shown", status?.textContent ?? ""));
+  });
+  await page.evaluate(() => history.back());
+  await expect(page).toHaveURL(/workbench\/button$/u);
+  expect(await page.evaluate(() => sessionStorage.getItem("shown"))).toBe(shown);
+});

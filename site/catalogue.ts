@@ -947,7 +947,7 @@ const entries = {
         restart: true,
       }),
       toggle("history", false, {
-        note: "The browser's Back goes back a step.",
+        note: "The browser's Back goes back a step, and leaves the form once it is sent.",
         needs: [when("example", "stages")],
         restart: true,
       }),

@@ -17,6 +17,11 @@ import {
   MenuItem,
   ReasoningStep,
   ReasoningSteps,
+  SidePanel,
+  SidePanelClose,
+  SidePanelLayout,
+  SidePanelProvider,
+  SidePanelTrigger,
   Tour,
   TourStep,
 } from "x-govuk-ui";
@@ -77,6 +82,42 @@ function FormFails() {
       <Button type="submit">Send</Button>
       <p role="status">Sent {sent} times</p>
     </Form>
+  );
+}
+
+/** A Side panel whose service is told as it opens and closes, and does not decide it. */
+function SidePanelTold() {
+  const [told, setTold] = useState<boolean[]>([]);
+  return (
+    <SidePanelProvider
+      defaultOpen={false}
+      storageKey="case-notes"
+      onOpenChange={(open) => setTold([...told, open])}
+    >
+      <SidePanelTrigger>Show notes</SidePanelTrigger>
+      <SidePanelLayout>
+        <p role="status">{told.map((open) => (open ? "opened" : "closed")).join(", ")}</p>
+        <SidePanel label="Notes">
+          <SidePanelClose />
+        </SidePanel>
+      </SidePanelLayout>
+    </SidePanelProvider>
+  );
+}
+
+/** A Side panel whose service keeps whether it is open, and takes a moment over it. */
+function SidePanelLater() {
+  const [open, setOpen] = useState(false);
+  return (
+    <SidePanelProvider open={open} onOpenChange={(next) => setTimeout(() => setOpen(next), 100)}>
+      <SidePanelTrigger>Show notes</SidePanelTrigger>
+      <SidePanelLayout>
+        <p>The work</p>
+        <SidePanel label="Notes">
+          <SidePanelClose />
+        </SidePanel>
+      </SidePanelLayout>
+    </SidePanelProvider>
   );
 }
 
@@ -265,6 +306,8 @@ const cases = {
   "notice-drawn-again": NoticeDrawnAgain,
   "prompt-searches": PromptSearches,
   "reasoning-open": ReasoningOpen,
+  "side-panel-later": SidePanelLater,
+  "side-panel-told": SidePanelTold,
   "steps-refused": StepsRefused,
   "steps-save": StepsSave,
   "tour-scrolls": TourScrolls,

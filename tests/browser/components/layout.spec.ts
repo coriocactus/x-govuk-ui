@@ -452,6 +452,63 @@ test("a handle that goes mid-drag ends the drag, so a sidebar and a side panel s
   );
 });
 
+test("a side panel is open or closed whatever its room, and tells its service only what users do", async ({
+  page,
+  openCase,
+}) => {
+  await page.setViewportSize({ width: 600, height: 700 });
+  await openCase("side-panel-told");
+  // The sheet covers the status, which screen readers cannot reach meanwhile.
+  const told = page.locator("[role=status]");
+  const sheet = page.getByRole("dialog", { name: "Notes" });
+  const beside = page.getByRole("complementary", { name: "Notes" });
+  const show = page.getByRole("button", { name: "Show notes" });
+  await show.click();
+  await expect(sheet).toBeVisible();
+  await expect(told).toHaveText("opened");
+  // Opened as a sheet, it stays open beside the work as the page widens.
+  await page.setViewportSize({ width: 1200, height: 700 });
+  await expect(sheet).toHaveCount(0);
+  await expect(beside).toBeVisible();
+  // It covers the work by itself neither as the page narrows, nor the next time it does.
+  await page.setViewportSize({ width: 600, height: 700 });
+  await expect(beside).toHaveCount(0);
+  await expect(sheet).toHaveCount(0);
+  await expect(told).toHaveText("opened");
+  // Closed as a sheet, it stays closed as the page widens.
+  await show.click();
+  // A key finds the button wherever it is as the sheet slides in, where a click can miss it.
+  await sheet.getByRole("button", { name: "Close Notes" }).press("Enter");
+  await expect(sheet).toHaveCount(0);
+  await expect(told).toHaveText("opened, opened, closed");
+  await page.setViewportSize({ width: 1200, height: 700 });
+  await expect(page.locator(".x-govuk-ui-side-panel")).toHaveAttribute("inert", "");
+  await show.click();
+  await expect(beside).toBeVisible();
+  // Closed in another tab, it closes here too. The service in that tab was told, and not this one.
+  await page.evaluate(() => {
+    localStorage.setItem("case-notes-open", "false");
+    dispatchEvent(new StorageEvent("storage", { key: "case-notes-open" }));
+  });
+  await expect(page.locator(".x-govuk-ui-side-panel")).toHaveAttribute("inert", "");
+  await expect(told).toHaveText("opened, opened, closed, opened");
+});
+
+test("a side panel opens and closes as a sheet when its service takes a moment to say so", async ({
+  page,
+  openCase,
+}) => {
+  await page.setViewportSize({ width: 600, height: 700 });
+  await openCase("side-panel-later");
+  const sheet = page.getByRole("dialog", { name: "Notes" });
+  for (let time = 0; time < 2; time++) {
+    await page.getByRole("button", { name: "Show notes" }).click();
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole("button", { name: "Close Notes" }).press("Enter");
+    await expect(sheet).toHaveCount(0);
+  }
+});
+
 test("a side panel resizes, closes out of reach, and its trigger opens it beside the work or as a sheet", async ({
   page,
   frame,

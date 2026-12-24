@@ -59,13 +59,12 @@ export const defaultSidePanelLabels: SidePanelLabels = {
 type SidePanelContextValue = {
   /** The panel's id, which the trigger and the handle name. */
   id: string;
-  /** Whether the panel is open beside the work. */
+  /** Whether users want the panel, which shows beside the work, or as a sheet once asked for. */
   open: boolean;
   /** Whether the layout has room for the panel beside the work. */
   beside: boolean;
   /** Whether the panel is open as a sheet, where there is no room beside the work. */
   sheetOpen: boolean;
-  setSheetOpen: (open: boolean) => void;
   resizing: boolean;
   setResizing: (resizing: boolean) => void;
   setBeside: (beside: boolean) => void;
@@ -129,7 +128,7 @@ export function useSidePanel(): SidePanelState {
 export type SidePanelProviderProps = {
   /**
    * Whether the panel is open, beside the work or as a sheet. Leave it out to let the provider keep
-   * track. Every opening and closing calls `onOpenChange`, as a sheet as well as beside the work.
+   * track. `onOpenChange` is called as users open or close it, either way.
    * Where there is no room beside the work, the panel opens as a sheet only when users open it, so
    * an open panel does not cover the work by itself as the window narrows, and comes back beside
    * the work as it widens.
@@ -149,8 +148,8 @@ export type SidePanelProviderProps = {
    */
   besideFrom?: number;
   /**
-   * Keeps the panel's width between visits, under this key, and whether it is open beside the
-   * work, unless `open` is given. Opening and closing it as a sheet keeps nothing.
+   * Keeps the panel's width between visits, under this key, and whether it is open, unless `open`
+   * is given.
    */
   storageKey?: string;
   /** Where `storageKey` keeps them. By default, local storage. */
@@ -183,10 +182,9 @@ export function SidePanelProvider({
     storage,
   );
   const open = givenOpen ?? ownOpen;
-  // Every change is reported. Only a change beside the work is kept, as users' preference there.
   const change = useCallback(
-    (next: boolean, keep: boolean) => {
-      if (givenOpen === undefined && keep) {
+    (next: boolean) => {
+      if (givenOpen === undefined) {
         setOwnOpen(next);
       }
       onOpenChange?.(next);
@@ -203,19 +201,19 @@ export function SidePanelProvider({
   const width = Math.min(maxWidth, Math.max(minWidth, dragWidth ?? keptWidth));
   const [resizing, setResizing] = useState(false);
   const [beside, setBeside] = useState(true);
-  // The sheet opens only when users open it, so it never covers the work by itself. A change of
-  // room puts it away in the render that brings the change, so it never shows for a frame, and the
-  // panel, still open, comes back beside the work as the window widens. A panel closed by the
-  // service closes its sheet too.
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [roomWas, setRoomWas] = useState(beside);
-  if (roomWas !== beside) {
-    setRoomWas(beside);
-    setSheetOpen(false);
+  // An open panel shows as a sheet only once users have opened it there, so it never covers the work
+  // by itself as the page narrows. A change of room forgets that in the render that brings it, so
+  // the sheet never shows for a frame. So does a panel that closes, but not one that is still to
+  // open, because a service that keeps `open` can take a moment over it.
+  const [asked, setAsked] = useState(false);
+  const [was, setWas] = useState({ beside, open });
+  if (was.beside !== beside || was.open !== open) {
+    setWas({ beside, open });
+    if (was.beside !== beside || !open) {
+      setAsked(false);
+    }
   }
-  if (sheetOpen && givenOpen === false) {
-    setSheetOpen(false);
-  }
+  const sheetOpen = !beside && open && asked;
   const trigger = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLElement | null>(null);
   const layout = useRef<HTMLDivElement | null>(null);
@@ -226,12 +224,12 @@ export function SidePanelProvider({
   // the layout. A sheet moves focus itself.
   const [opened, setOpened] = useState(0);
   const show = useCallback(() => {
-    if (!beside) {
-      setSheetOpen(true);
-      return change(true, false);
+    change(true);
+    if (beside) {
+      setOpened((count) => count + 1);
+    } else {
+      setAsked(true);
     }
-    change(true, true);
-    setOpened((count) => count + 1);
   }, [beside, change]);
   useEffect(() => {
     if (opened === 0) {
@@ -243,12 +241,10 @@ export function SidePanelProvider({
   // Selection bar emptied by the form's save, so a trigger that went from view is passed over.
   const [closed, setClosed] = useState(0);
   const close = useCallback(() => {
-    if (!beside) {
-      setSheetOpen(false);
-      return change(false, false);
+    change(false);
+    if (beside) {
+      setClosed((count) => count + 1);
     }
-    change(false, true);
-    setClosed((count) => count + 1);
   }, [beside, change]);
   useEffect(() => {
     if (closed === 0) {
@@ -260,20 +256,12 @@ export function SidePanelProvider({
     const shown = used?.isConnected && (used.checkVisibility?.() ?? used.offsetParent !== null);
     (shown ? used : layout.current)?.focus({ preventScroll: true });
   }, [closed]);
-  const setSheet = useCallback(
-    (next: boolean) => {
-      setSheetOpen(next);
-      change(next, false);
-    },
-    [change],
-  );
   const context = useMemo<SidePanelContextValue>(
     () => ({
       id,
       open,
       beside,
       sheetOpen,
-      setSheetOpen: setSheet,
       resizing,
       setResizing,
       setBeside,
@@ -285,7 +273,7 @@ export function SidePanelProvider({
       show,
       close,
     }),
-    [id, open, beside, sheetOpen, setSheet, resizing, besideFrom, show, close],
+    [id, open, beside, sheetOpen, resizing, besideFrom, show, close],
   );
   const sizes = useMemo(
     () => ({ width, minWidth, maxWidth, setDragWidth, setKeptWidth }),
@@ -377,7 +365,7 @@ export function SidePanel({
   if (!panel.beside) {
     return (
       <SidePanelNameContext value={label}>
-        <Sheet side="right" open={panel.sheetOpen} onOpenChange={panel.setSheetOpen}>
+        <Sheet side="right" open={panel.sheetOpen} onOpenChange={(open) => !open && panel.close()}>
           <SheetContent
             {...(props as ComponentPropsWithRef<"div">)}
             ref={element as RefCallback<HTMLDivElement>}

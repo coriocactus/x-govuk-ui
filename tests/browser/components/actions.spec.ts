@@ -83,8 +83,26 @@ test("pressing Shift three times exits the page, here to the workbench's overvie
   frame,
   open,
 }) => {
+  await page.clock.install();
   await open("exit-this-page");
   await frame.locator(".preview-hint").click();
+  // Another key ends the count. Screen readers hear so for five seconds, and the dots go.
+  const status = frame.getByRole("status");
+  const counted = frame.locator(".x-govuk-ui-exit-this-page-indicator > [data-on]");
+  await page.keyboard.press("Shift");
+  await expect(status).toHaveText("Shift, press 2 more times to exit.");
+  await expect(counted).toHaveCount(1);
+  await page.keyboard.press("a");
+  await expect(status).toHaveText("Exit this page expired.");
+  await expect(counted).toHaveCount(0);
+  await page.clock.runFor(5000);
+  await expect(status).toBeEmpty();
+  // So does a pause of five seconds.
+  await page.keyboard.press("Shift");
+  await page.keyboard.press("Shift");
+  await expect(status).toHaveText("Shift, press 1 more time to exit.");
+  await page.clock.runFor(5000);
+  await expect(status).toHaveText("Exit this page expired.");
   for (let press = 0; press < 3; press++) {
     await page.keyboard.press("Shift");
   }

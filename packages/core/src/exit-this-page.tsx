@@ -72,49 +72,50 @@ export function ExitThisPage({
   const [presses, setPresses] = useState(0);
   const [status, setStatus] = useState("");
   const [leaving, setLeaving] = useState(false);
-  const pressTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const statusTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // The presses as the keys count them, which does not wait for React to draw each one.
+  const counted = useRef(0);
+  const count = useCallback((next: number) => {
+    counted.current = next;
+    setPresses(next);
+  }, []);
+  // Ends the count while Shift is being counted. After that, it clears the words that say so.
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const lastWasModified = useRef(false);
-  const count = useRef(0);
 
   const exit = useCallback(() => {
-    clearTimeout(pressTimer.current);
-    count.current = 0;
-    setPresses(0);
+    clearTimeout(timer.current);
+    count(0);
     setStatus("");
     if (onExit) {
       return onExit();
     }
     setLeaving(true);
     window.location.href = href;
-  }, [href, onExit]);
+  }, [href, onExit, count]);
 
-  // Shift pressed three times within five seconds leaves the page. Other keys in between start the
-  // count again, so typing a capital letter does not count.
+  // Shift pressed three times, each within five seconds of the last, leaves the page. Another key
+  // ends the count, so typing a capital letter does not count. Screen readers hear that the count
+  // has ended however it ends, as they do in GOV.UK's.
   useEffect(() => {
+    const expire = () => {
+      clearTimeout(timer.current);
+      count(0);
+      setStatus(words.current.timedOut);
+      timer.current = setTimeout(() => setStatus(""), SHIFT_WINDOW);
+    };
     const keyup = (event: KeyboardEvent) => {
       if (event.key === "Shift" && !lastWasModified.current) {
-        count.current += 1;
-        clearTimeout(pressTimer.current);
-        clearTimeout(statusTimer.current);
-        if (count.current >= 3) {
+        const now = counted.current + 1;
+        if (now >= 3) {
           exit();
         } else {
-          setPresses(count.current);
-          setStatus(
-            count.current === 1 ? words.current.pressTwoMoreTimes : words.current.pressOneMoreTime,
-          );
-          pressTimer.current = setTimeout(() => {
-            count.current = 0;
-            setPresses(0);
-            setStatus(words.current.timedOut);
-            statusTimer.current = setTimeout(() => setStatus(""), SHIFT_WINDOW);
-          }, SHIFT_WINDOW);
+          clearTimeout(timer.current);
+          count(now);
+          setStatus(now === 1 ? words.current.pressTwoMoreTimes : words.current.pressOneMoreTime);
+          timer.current = setTimeout(expire, SHIFT_WINDOW);
         }
-      } else if (count.current) {
-        count.current = 0;
-        setPresses(0);
-        clearTimeout(pressTimer.current);
+      } else if (counted.current) {
+        expire();
       }
       lastWasModified.current = event.shiftKey;
     };
@@ -125,10 +126,9 @@ export function ExitThisPage({
     return () => {
       document.removeEventListener("keyup", keyup, true);
       window.removeEventListener("pageshow", shown);
-      clearTimeout(pressTimer.current);
-      clearTimeout(statusTimer.current);
+      clearTimeout(timer.current);
     };
-  }, [exit]);
+  }, [exit, count]);
 
   return (
     <div {...props} className={`x-govuk-ui-exit-this-page ${className}`.trim()}>

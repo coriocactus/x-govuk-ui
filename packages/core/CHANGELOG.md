@@ -63,6 +63,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed Lightbox holding the photo it had opened in its place when users moved on before the photo had arrived. The next photo slid in over it, and it then left in one jump, up to 355ms after the key. It now slides away at once, still growing.
 - Fixed Lightbox's photo stalling on its way to and from its thumbnail while the page was busy, such as for about 80ms as the page makes its first sound. The photo's movement now runs on the browser's compositor, apart from its corners and shadow.
 - Fixed ReasoningSteps ignoring `defaultOpen`. Steps that were not `active` folded away as soon as the page loaded. They now start as `defaultOpen` says, and still open as work starts and fold away as it ends.
+- Fixed ExitThisPage telling screen readers to press Shift again once another key had ended the count. The words stayed until the next press. Screen readers now hear the `timedOut` label, which goes after five seconds, as in GOV.UK's.
 
 ## [0.8.0] - 2026-11-29
 

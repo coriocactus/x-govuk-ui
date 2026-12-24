@@ -6,6 +6,9 @@ import {
   Board,
   BoardCard,
   BoardColumn,
+  Bubble,
+  BubbleContent,
+  BubbleReactionPicker,
   Button,
   Callout,
   CalloutContent,
@@ -110,6 +113,16 @@ function BoardAnswers() {
       <Input label="Search" name="search" />
       <Button onClick={() => move("Second", "Checked", null)}>A colleague moves Second</Button>
     </>
+  );
+}
+
+/** A message that is a link, and takes reactions when it is held. */
+function BubbleLink() {
+  return (
+    <Bubble style={{ marginTop: 80 }}>
+      <BubbleContent render={<a href="#followed" />}>Read the guidance</BubbleContent>
+      <BubbleReactionPicker options={[{ emoji: "👍", label: "thumbs up" }]} />
+    </Bubble>
   );
 }
 
@@ -386,6 +399,7 @@ function TourScrolls() {
 
 const cases = {
   "board-answers": BoardAnswers,
+  "bubble-link": BubbleLink,
   "form-fails": FormFails,
   "image-comes": ImageComes,
   "notice-again": NoticeAgain,

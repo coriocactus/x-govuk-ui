@@ -65,6 +65,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed Lightbox's photo landing off its thumbnail, and too large, when the viewer closed while the photo was still on its way out to its place.
 - Fixed Lightbox holding the photo it had opened in its place when users moved on before the photo had arrived. The next photo slid in over it, and it then left in one jump, up to 355ms after the key. It now slides away at once, still growing.
 - Fixed Lightbox's photo stalling on its way to and from its thumbnail while the page was busy, such as for about 80ms as the page makes its first sound. The photo's movement now runs on the browser's compositor, apart from its corners and shadow.
+- Fixed a Bubble's reactions closing as soon as users lifted the finger that had opened them, when they held it for less than about half a second.
 - Fixed ReasoningSteps ignoring `defaultOpen`. Steps that were not `active` folded away as soon as the page loaded. They now start as `defaultOpen` says, and still open as work starts and fold away as it ends.
 - Fixed ExitThisPage telling screen readers to press Shift again once another key had ended the count. The words stayed until the next press. Screen readers now hear the `timedOut` label, which goes after five seconds, as in GOV.UK's.
 - Fixed LogoCarousel turning its logos over while something in it had focus, once the pointer had passed over it. The logos now wait until both the pointer and focus have left. Once users have pressed Play, the logos turn whatever the pointer and focus are on.
@@ -81,6 +82,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed a Board's card losing its fade, and the cards their glides, when users picked the card up again within 400ms of putting it back. The end of the first drag was taken for the end of the second.
 - Fixed a Board taking focus from users who had gone on to something else while a service saved a move they had made from a card's menu. The card's menu now takes focus only if focus is on nothing else.
 - Fixed a Board saying that a card had moved, and giving it focus, when a service refused the move and the card after it later changed for another reason.
+- Fixed a Bubble that is a link or a button ignoring the next press from the keyboard, after users held it and let go away from it.
 
 ## [0.8.0] - 2026-11-29
 

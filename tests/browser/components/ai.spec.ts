@@ -362,6 +362,56 @@ test("bubbles take reactions when held, and a failed message sends again", async
   await expect(frame.getByRole("button", { name: "React to this message" })).toHaveCount(6);
 });
 
+test("a held bubble's link does not follow its press, and follows the next, wherever the press ended", async ({
+  page,
+  openCase,
+}) => {
+  await openCase("bubble-link");
+  const link = page.getByRole("link", { name: "Read the guidance" });
+  const picker = page.getByRole("menu");
+  const hold = async () => {
+    const box = (await link.boundingBox())!;
+    await page.mouse.move(box.x + 10, box.y + 10);
+    await page.mouse.down();
+    await expect(picker).toBeVisible();
+  };
+  await hold();
+  await page.mouse.up();
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  // Let go away from the bubble, the press sends it no click.
+  await hold();
+  await page.mouse.move(5, 5);
+  await page.mouse.up();
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect(page).not.toHaveURL(/#followed$/u);
+  // For a finger, it stops the mouse's press and click that a browser makes up as the finger lifts.
+  // The press would close the picker, and the click would follow the link.
+  const touch = (type: "pointerdown" | "pointerup" | "touchend") =>
+    link.evaluate(
+      (element, type) =>
+        element.dispatchEvent(
+          type === "touchend"
+            ? new Event(type, { bubbles: true, cancelable: true })
+            : new PointerEvent(type, { bubbles: true, pointerType: "touch" }),
+        ),
+      type,
+    );
+  await touch("pointerdown");
+  await expect(picker).toBeVisible();
+  await touch("pointerup");
+  expect(await touch("touchend")).toBe(false);
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  // A tap that holds nothing is left alone.
+  await touch("pointerdown");
+  await touch("pointerup");
+  expect(await touch("touchend")).toBe(true);
+  await link.press("Enter");
+  await expect(page).toHaveURL(/#followed$/u);
+});
+
 test("streaming text keeps its height as it arrives", async ({ frame, open }) => {
   await open("streaming-text");
   const text = frame.locator(".preview-streaming-text");

@@ -16,6 +16,7 @@ import {
   useState,
 } from "react";
 import { useControllableState } from "./controllable-state";
+import { swallowClick } from "./events";
 import { useLabels } from "./labels";
 import { duration, useMotionTiming } from "./motion";
 import { useMergedRef } from "./refs";
@@ -254,12 +255,12 @@ export function BubbleReactionPicker({
   // cancels the hold. Once the picker opens, a held link or button does not follow its press.
   useEffect(() => {
     const frame = bubble.frame.current;
-    if (!frame) {
+    const view = frame?.ownerDocument.defaultView;
+    if (!frame || !view) {
       return;
     }
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let start: { x: number; y: number } | null = null;
-    let held = false;
+    // The press on the bubble, until it ends. It waits for the hold, and then has opened the picker.
+    let press: "opened" | { x: number; y: number; timer: number } | null = null;
     const onContent = (event: Event) =>
       event.target instanceof Element &&
       Boolean(event.target.closest(".x-govuk-ui-bubble-content"));
@@ -269,44 +270,60 @@ export function BubbleReactionPicker({
       play("open");
     };
     const letGo = () => {
-      clearTimeout(timer);
-      start = null;
+      if (press === null || press === "opened") {
+        return;
+      }
+      clearTimeout(press.timer);
+      press = null;
       frame.removeAttribute("data-holding");
     };
+    const end = () => {
+      letGo();
+      press = null;
+    };
+    // A browser makes up a mouse's press and click for a finger that lifts. The picker would take
+    // the press for one outside it, and close as soon as it had opened.
+    const lift = (event: Event) => event.preventDefault();
     const down = (event: PointerEvent) => {
-      held = false;
+      end();
+      frame.removeEventListener("touchend", lift);
       if (event.button !== 0 || !onContent(event)) {
         return;
       }
-      start = { x: event.clientX, y: event.clientY };
       frame.style.setProperty("--x-govuk-ui-bubble-hold", `${hold}ms`);
       frame.setAttribute("data-holding", "");
-      timer = setTimeout(() => {
-        held = true;
-        start = null;
+      const timer = view.setTimeout(() => {
+        press = "opened";
         show();
+        if (event.pointerType === "touch") {
+          frame.addEventListener("touchend", lift, { passive: false });
+        }
       }, hold);
+      press = { x: event.clientX, y: event.clientY, timer };
     };
     const move = (event: PointerEvent) => {
-      if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) {
+      if (press === null || press === "opened") {
+        return;
+      }
+      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 8) {
         letGo();
       }
     };
-    const click = (event: MouseEvent) => {
-      if (!held) {
-        return;
+    // The press ends wherever the pointer is by then.
+    const up = () => {
+      if (press === "opened") {
+        swallowClick(view);
       }
-      held = false;
-      event.preventDefault();
-      event.stopPropagation();
+      end();
     };
+    // A right-click opens the picker too. So does a phone's own long press, unless the hold has.
     const context = (event: MouseEvent) => {
       if (!onContent(event)) {
         return;
       }
       event.preventDefault();
       letGo();
-      if (!held) {
+      if (press !== "opened") {
         show();
       }
     };
@@ -318,22 +335,21 @@ export function BubbleReactionPicker({
     };
     frame.addEventListener("pointerdown", down);
     frame.addEventListener("pointermove", move);
-    for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
-      frame.addEventListener(type, letGo);
-    }
-    frame.addEventListener("click", click, true);
+    frame.addEventListener("pointerleave", letGo);
     frame.addEventListener("contextmenu", context);
     frame.addEventListener("selectstart", select);
+    view.addEventListener("pointerup", up, true);
+    view.addEventListener("pointercancel", end, true);
     return () => {
-      letGo();
+      end();
+      frame.removeEventListener("touchend", lift);
       frame.removeEventListener("pointerdown", down);
       frame.removeEventListener("pointermove", move);
-      for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
-        frame.removeEventListener(type, letGo);
-      }
-      frame.removeEventListener("click", click, true);
+      frame.removeEventListener("pointerleave", letGo);
       frame.removeEventListener("contextmenu", context);
       frame.removeEventListener("selectstart", select);
+      view.removeEventListener("pointerup", up, true);
+      view.removeEventListener("pointercancel", end, true);
     };
   }, [bubble.frame, hold, play]);
 

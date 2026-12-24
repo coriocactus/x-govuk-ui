@@ -1,5 +1,11 @@
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import type { ComponentName } from "../../site/catalogue";
+import type { CaseName } from "./cases";
+
+/** Where `build-cases.ts` puts the cases for the run. */
+export const casesFolder = join(tmpdir(), "x-govuk-ui-browser-cases");
 
 /** The playground's controls, each labelled with its prop's own name. */
 export class Playground {
@@ -48,9 +54,16 @@ type Fixtures = {
   frame: Locator;
   /** Opens a component's page in the workbench. */
   open: (name: ComponentName) => Promise<void>;
+  /**
+   * Opens a case from `cases.tsx`, alone on its page, for what a service can do and no example does.
+   */
+  openCase: (name: CaseName) => Promise<void>;
   /** The playground beside the preview. */
   playground: Playground;
-  /** Errors the page threw. Every test ends by checking there were none. */
+  /**
+   * Errors the page threw. Every test ends by checking there were none. A test of a service that
+   * fails takes out the service's own error, by `splice`, as it checks for it.
+   */
   pageErrors: string[];
 };
 
@@ -111,13 +124,22 @@ export const test = base.extend<Fixtures>({
       await page.goto(`/workbench/${name}`);
     });
   },
+  openCase: async ({ page }, use) => {
+    await page.route("**/cases/*", (route) =>
+      route.fulfill({ path: join(casesFolder, basename(new URL(route.request().url()).pathname)) }),
+    );
+    await use(async (name) => {
+      await page.goto(`/cases/cases.html#${name}`);
+    });
+  },
   playground: async ({ page }, use) => {
     await use(new Playground(page));
   },
   pageErrors: [
     async ({ page }, use) => {
       const errors: string[] = [];
-      page.on("pageerror", (error) => errors.push(error.message));
+      // WebKit writes the error's name before its message, and the others do not.
+      page.on("pageerror", (error) => errors.push(error.message.replace(/^Error: /u, "")));
       await use(errors);
       expect(errors, "the page threw an error").toEqual([]);
     },

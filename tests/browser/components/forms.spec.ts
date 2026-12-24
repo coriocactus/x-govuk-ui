@@ -489,3 +489,14 @@ test("an application in pages takes its Back link, buttons and answers where it 
   ]);
   await expect(back).toHaveCount(0);
 });
+
+test("a form whose send fails can be sent again", async ({ page, openCase, pageErrors }) => {
+  await openCase("form-fails");
+  const send = page.getByRole("button", { name: "Send" });
+  await send.click();
+  await expect(page.getByRole("status")).toHaveText("Sent 1 times");
+  // The service's error is its own, so it reaches the page's error handler, as from any handler.
+  await expect.poll(() => pageErrors.splice(0)).toEqual(["The service cannot be reached"]);
+  await send.click();
+  await expect(page.getByRole("status")).toHaveText("Sent 2 times");
+});

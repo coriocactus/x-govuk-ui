@@ -27,7 +27,8 @@ export default defineConfig({
   // the changelog's Visual entries can be read against.
   snapshotPathTemplate: "{testDir}/styles/{arg}{ext}",
   // One run at a time on this machine. A run from another checkout waits for this one to finish.
-  globalSetup: "./tests/browser/lock.ts",
+  // The run then builds the cases that no example shows.
+  globalSetup: ["./tests/browser/lock.ts", "./tests/browser/build-cases.ts"],
   use: {
     baseURL: url,
     viewport,

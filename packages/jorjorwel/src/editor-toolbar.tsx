@@ -80,7 +80,7 @@ import {
   type EditorControlKind,
   editorToolbarGroups,
 } from "./editor-controls";
-import { escapeFor, finalFocusFor } from "./editor-tools";
+import { usePopupFocus } from "./editor-popup";
 
 /** What a control does, and when it shows pressed or can run. */
 type ControlSpec = {
@@ -769,22 +769,13 @@ function FormatControl({
   const context = useEditorContext("EditorControl");
   const { editor, labels, options } = context;
   const format = useStore(context.format);
-  const chosen = useRef(false);
-  const pressed = useRef(false);
+  const popup = usePopupFocus(editor);
   const run = (command: () => void) => {
-    chosen.current = true;
     editor.update(command);
-    focusDocument(editor);
+    popup.choose();
   };
   return (
-    <DropdownMenu
-      onOpenChange={(open) => {
-        if (open) {
-          chosen.current = false;
-        }
-        escapeFor(editor, pressed)(open);
-      }}
-    >
+    <DropdownMenu onOpenChange={popup.onOpenChange}>
       <Tooltip content={label}>
         <Toolbar.Button
           disabled={blocked}
@@ -799,22 +790,15 @@ function FormatControl({
                   label={label}
                   icon={controlIcons.format}
                   pressed={format.heading !== null}
-                  onPointerDown={chain(onPointerDown, () => {
-                    pressed.current = true;
-                  })}
-                  onKeyDown={chain(onKeyDown, (event) => {
-                    // Escape that closes the popup is no way of opening it.
-                    if (event.key !== "Escape") {
-                      pressed.current = false;
-                    }
-                  })}
+                  onPointerDown={chain(onPointerDown, popup.control.onPointerDown)}
+                  onKeyDown={chain(onKeyDown, popup.control.onKeyDown)}
                 />
               }
             />
           }
         />
       </Tooltip>
-      <MenuContent aria-label={label} finalFocus={finalFocusFor(editor, chosen, pressed)}>
+      <MenuContent aria-label={label} finalFocus={popup.finalFocus}>
         <MenuRadioGroup value={format.heading ?? "paragraph"}>
           <MenuRadioItem value="paragraph" closeOnClick onClick={() => run(() => $setParagraph())}>
             {labels.normal}
@@ -861,13 +845,11 @@ function ColourControl({
   const { editor, labels, options } = context;
   const format = useStore(context.format);
   const [open, setOpen] = useState(false);
-  const applied = useRef(false);
-  const pressed = useRef(false);
+  const popup = usePopupFocus(editor);
   const apply = (styles: { color?: string | null; "background-color"?: string | null }) => {
     editor.update(() => $toggleColours(styles));
-    applied.current = true;
     setOpen(false);
-    focusDocument(editor);
+    popup.choose();
   };
   const swatches = (
     legend: string,
@@ -895,10 +877,7 @@ function ColourControl({
     <Popover.Root
       open={open}
       onOpenChange={(next) => {
-        if (next) {
-          applied.current = false;
-        }
-        escapeFor(editor, pressed)(next);
+        popup.onOpenChange(next);
         setOpen(next);
       }}
     >
@@ -915,15 +894,8 @@ function ColourControl({
                   className={className}
                   label={label}
                   pressed={format.highlight}
-                  onPointerDown={chain(onPointerDown, () => {
-                    pressed.current = true;
-                  })}
-                  onKeyDown={chain(onKeyDown, (event) => {
-                    // Escape that closes the popup is no way of opening it.
-                    if (event.key !== "Escape") {
-                      pressed.current = false;
-                    }
-                  })}
+                  onPointerDown={chain(onPointerDown, popup.control.onPointerDown)}
+                  onKeyDown={chain(onKeyDown, popup.control.onKeyDown)}
                   icon={
                     <span
                       className="x-govuk-ui-editor-colour-icon"
@@ -952,7 +924,7 @@ function ColourControl({
           <Popover.Popup
             className="x-govuk-ui-floating x-govuk-ui-editor-popup"
             aria-label={label}
-            finalFocus={finalFocusFor(editor, applied, pressed)}
+            finalFocus={popup.finalFocus}
           >
             {swatches(labels.colourText, "color", options.colours.text, format.colour)}
             {swatches(
@@ -1052,8 +1024,7 @@ export function LinkPopover() {
   const format = useStore(context.format);
   const [address, setAddress] = useState("");
   const [invalid, setInvalid] = useState(false);
-  const applied = useRef(false);
-  const fromDocument = useRef(false);
+  const popup = usePopupFocus(editor);
   const close = () => context.link.set({ ...context.link.get(), open: false });
   // Each opening starts from the address the caret is in.
   useEffect(() => {
@@ -1062,9 +1033,8 @@ export function LinkPopover() {
     }
     setAddress(context.format.get().href ?? "");
     setInvalid(false);
-    fromDocument.current = state.anchor === null || state.pressed;
-    applied.current = false;
-  }, [state, context.format]);
+    popup.open({ fromDocument: state.anchor === null || state.pressed });
+  }, [state, context.format, popup]);
   // Mod K opens it from the document.
   useEffect(
     () =>
@@ -1100,9 +1070,8 @@ export function LinkPopover() {
       return;
     }
     editor.update(() => $insertLink(url));
-    applied.current = true;
     close();
-    focusDocument(editor);
+    popup.choose();
   };
   // Placed against the control while it is there, or else where the caret was, because a control
   // behind More goes as More closes.
@@ -1117,7 +1086,7 @@ export function LinkPopover() {
     <Popover.Root
       open={state.open}
       onOpenChange={(next) => {
-        escapeFor(editor, fromDocument)(next);
+        popup.onOpenChange(next);
         if (!next) {
           close();
         }
@@ -1135,7 +1104,7 @@ export function LinkPopover() {
           <Popover.Popup
             className="x-govuk-ui-floating x-govuk-ui-editor-popup"
             aria-label={labels.link}
-            finalFocus={finalFocusFor(editor, applied, fromDocument)}
+            finalFocus={popup.finalFocus}
           >
             <form onSubmit={apply} className="x-govuk-ui-editor-link-form" noValidate>
               <Input
@@ -1161,9 +1130,8 @@ export function LinkPopover() {
                     variant="link"
                     onClick={() => {
                       editor.update(() => $removeLink());
-                      applied.current = true;
                       close();
-                      focusDocument(editor);
+                      popup.choose();
                     }}
                   >
                     {labels.linkRemove}

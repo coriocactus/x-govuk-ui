@@ -22,7 +22,6 @@ import {
   $isRangeSelection,
   COMMAND_PRIORITY_HIGH,
   KEY_DOWN_COMMAND,
-  type LexicalEditor,
 } from "lexical";
 import {
   type ComponentPropsWithRef,
@@ -50,10 +49,11 @@ import {
   TooltipGroup,
   useMergedRef,
 } from "x-govuk-ui";
-import { codeLanguage, codeLanguages, focusIsFree } from "x-govuk-ui/internal";
+import { codeLanguage, codeLanguages } from "x-govuk-ui/internal";
 import { $linkAtCaret } from "./editor-commands";
 import { focusDocument, useEditorContext } from "./editor-context";
 import { controlIcons } from "./editor-controls";
+import { usePopupFocus } from "./editor-popup";
 import { tableCommands } from "./editor-tables";
 
 // The tools that come up over what the caret is in, after Lexxy's. These are a table's rows and
@@ -272,62 +272,6 @@ export function EditorTools({
   );
 }
 
-/**
- * Where focus goes as a control's menu or popover closes. It goes back to the document, with the
- * caret where it was. If the user came by the keyboard and pressed Escape, it goes back to the
- * control instead, as Lexxy's do. `fromDocument` says that the user came from the document
- * instead, such as by Mod K or a press on the control, which both leave the caret there. Escape
- * then gives focus back to the document too. The editor restores its own selection, because the
- * browser would put the caret at the document's start.
- *
- * Base UI asks only once the popup has faded out, and the keys typed meanwhile would be lost. A
- * choice therefore gives focus back to the document at once, and so does Escape, by `escapeFor`.
- * When Base UI asks, focus goes back only from the page's body. Focus anywhere else stays. In the
- * document, users may have just moved the caret, and the editor reads a new selection a moment
- * after the browser makes it. Restoring the editor's selection then would put the old one back.
- * Outside the document, users have moved focus elsewhere, such as to another control.
- *
- * The popup's owner sets `done` and `fromDocument` afresh as the popup opens, because the popup can
- * open again while it fades out, before Base UI asks. @internal
- */
-export function finalFocusFor(
-  editor: LexicalEditor,
-  done: { current: boolean },
-  fromDocument?: { current: boolean },
-) {
-  const lost = () => focusIsFree(editor.getRootElement()?.ownerDocument ?? document);
-  return (closeType: string) => {
-    if (closeType === "keyboard" && !done.current && !fromDocument?.current) {
-      return true;
-    }
-    if (lost()) {
-      requestAnimationFrame(() => {
-        if (lost()) {
-          focusDocument(editor);
-        }
-      });
-    }
-    return false;
-  };
-}
-
-/**
- * Gives focus back to the document as soon as Escape starts to close a popup that the user came to
- * from the document, as `finalFocusFor` would once the popup has faded out. Call it from the
- * popup's `onOpenChange`, which Base UI calls inside the key's own event, wherever focus was then.
- * @internal
- */
-export function escapeFor(editor: LexicalEditor, fromDocument: { current: boolean }) {
-  return (open: boolean) => {
-    // Base UI passes the core DropdownMenu no event, so the event is read as Lexical reads it.
-    const event = editor.getRootElement()?.ownerDocument.defaultView?.event;
-    const escaped = event?.type === "keydown" && (event as KeyboardEvent).key === "Escape";
-    if (!open && escaped && fromDocument.current) {
-      focusDocument(editor);
-    }
-  };
-}
-
 type TablePlace = {
   table: string;
   cell: string;
@@ -420,10 +364,7 @@ export function EditorTableTools(props: EditorToolPartProps) {
   const element = place ? editor.getElementByKey(place.table) : null;
   const anchor = useEditorAnchor(element, place);
   const [target, setTarget] = useState<Target | null>(null);
-  // Whether the menu closed as an item was chosen, so focus goes back to the document.
-  const chosen = useRef(false);
-  const pressed = useRef(false);
-  const closing = escapeFor(editor, pressed);
+  const menus = { row: usePopupFocus(editor), column: usePopupFocus(editor) };
   const shown = Boolean(place && anchor && !anchor.hidden && !disabled && !readOnly);
 
   // The cells the tool under the pointer acts on are tinted, to show what it will do.
@@ -483,11 +424,6 @@ export function EditorTableTools(props: EditorToolPartProps) {
     act(command);
     focusDocument(editor);
   };
-  const choose = (command: () => void) => {
-    chosen.current = true;
-    act(command);
-    focusDocument(editor);
-  };
   const hover = (kind: Target) => ({
     onPointerEnter: () => setTarget(kind),
     onPointerLeave: () => setTarget(null),
@@ -496,6 +432,11 @@ export function EditorTableTools(props: EditorToolPartProps) {
   });
   const group = (kind: "row" | "column") => {
     const row = kind === "row";
+    const menu = menus[kind];
+    const choose = (command: () => void) => {
+      act(command);
+      menu.choose();
+    };
     const count = row ? place.rows : place.columns;
     return (
       // biome-ignore lint/a11y/useSemanticElements: A group of a toolbar's controls, as WAI-ARIA's toolbar groups them, where a fieldset would bring a border and a legend.
@@ -511,14 +452,7 @@ export function EditorTableTools(props: EditorToolPartProps) {
           {...hover(kind)}
           onClick={() => run(row ? tableCommands.$removeRow : tableCommands.$removeColumn)}
         />
-        <DropdownMenu
-          onOpenChange={(open) => {
-            if (open) {
-              chosen.current = false;
-            }
-            closing(open);
-          }}
-        >
+        <DropdownMenu onOpenChange={menu.onOpenChange}>
           <Toolbar.Button
             render={
               <Menu.Trigger
@@ -528,15 +462,7 @@ export function EditorTableTools(props: EditorToolPartProps) {
                     size="small"
                     className="x-govuk-ui-editor-tool x-govuk-ui-editor-tool-count"
                     {...hover(kind)}
-                    onPointerDown={() => {
-                      pressed.current = true;
-                    }}
-                    onKeyDown={(event) => {
-                      // Escape that closes the menu is no way of opening it.
-                      if (event.key !== "Escape") {
-                        pressed.current = false;
-                      }
-                    }}
+                    {...menu.control}
                   >
                     {row ? labels.rows(count) : labels.columns(count)}
                   </Button>
@@ -544,7 +470,7 @@ export function EditorTableTools(props: EditorToolPartProps) {
               />
             }
           />
-          <MenuContent align="centre" finalFocus={finalFocusFor(editor, chosen, pressed)}>
+          <MenuContent align="centre" finalFocus={menu.finalFocus}>
             <MenuItem
               icon={icons.before}
               onSelect={() => choose(row ? tableCommands.$rowBefore : tableCommands.$columnBefore)}

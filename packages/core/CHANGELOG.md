@@ -72,6 +72,7 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed a Tour forgetting that users had closed it while the page scrolled to its next step. It kept its progress as if they had moved on, and opened again on their next visit. Opened again while the page still scrolled, it skipped to the next step, and its buttons did nothing until then.
 - Fixed ImageGeneration working for good when its `src` cannot load. The work now ends, without the success sound. The frame shows the image's `alt`, as the browser does. An image that had not loaded also broke up for good once a service took it away.
 - Fixed ImageGeneration showing an empty frame as a finished image, under reduced motion, when a service took the image away within 300ms of giving it.
+- Fixed ResizableHandle ending no drag when it went from the page part of the way, such as when Control and B collapsed a Sidebar as users dragged its edge. `onDraggingChange` was never called with `false`, so the Sidebar, or a SidePanel, no longer slid as it opened and closed. The drag now ends where it is, as when the handle is disabled.
 
 ## [0.8.0] - 2026-11-29
 

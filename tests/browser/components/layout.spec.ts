@@ -410,6 +410,48 @@ test("a tile dropped on the dock closes, one dragged from it opens where it land
   await expect.poll(sizeOf).toBeGreaterThan(start + 40);
 });
 
+test("a handle that goes mid-drag ends the drag, so a sidebar and a side panel still slide", async ({
+  page,
+  frame,
+  open,
+  playground,
+}) => {
+  /** Drags the handle 30 pixels, and leaves it held. */
+  const drag = async (name: string) => {
+    const box = (await frame.getByRole("separator", { name }).boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 30, y, { steps: 3 });
+  };
+  await open("sidebar");
+  await playground.set("resizable", true);
+  const sidebar = frame.locator(".x-govuk-ui-sidebar");
+  await drag("Resize sidebar");
+  await expect(sidebar).toHaveAttribute("data-resizing", "true");
+  // Control B collapses the sidebar, and its handle goes with it.
+  await page.keyboard.press("Control+b");
+  await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+  await expect(sidebar).not.toHaveAttribute("data-resizing");
+  await page.mouse.up();
+  await open("side-panel");
+  const layout = frame.locator(".x-govuk-ui-side-panel-layout");
+  await drag("Resize Case notes");
+  await expect(layout).toHaveAttribute("data-resizing", "true");
+  // With no room beside the work, the panel is a sheet, which has no handle.
+  const wide = page.viewportSize()!;
+  await page.setViewportSize({ width: 420, height: 800 });
+  await expect(frame.getByRole("separator", { name: "Resize Case notes" })).toHaveCount(0);
+  await expect(layout).not.toHaveAttribute("data-resizing");
+  await page.mouse.up();
+  // The size it had reached is kept, 30 pixels narrower than its 300.
+  await page.setViewportSize(wide);
+  await expect(frame.getByRole("separator", { name: "Resize Case notes" })).toHaveAttribute(
+    "aria-valuenow",
+    "270",
+  );
+});
+
 test("a side panel resizes, closes out of reach, and its trigger opens it beside the work or as a sheet", async ({
   page,
   frame,

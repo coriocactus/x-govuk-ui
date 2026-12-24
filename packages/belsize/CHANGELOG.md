@@ -4,6 +4,10 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed Tiles taking no presses once a tile closed while users dragged a divider beside it. The Tiles went on as if the drag had not ended, and each tile ignored the pointer until the next drag.
+
 ## [0.8.0] - 2026-11-29
 
 No changes of its own.

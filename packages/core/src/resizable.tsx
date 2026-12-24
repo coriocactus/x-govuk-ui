@@ -10,7 +10,7 @@ import {
 } from "react";
 import { chain } from "./events";
 import { useLabels } from "./labels";
-import { useMergedRef } from "./refs";
+import { useLatest, useMergedRef } from "./refs";
 import { useScopeSound } from "./sound-scope";
 
 type Orientation = "horizontal" | "vertical";
@@ -158,13 +158,11 @@ export function ResizableHandle({
     }
   };
 
-  // If the handle is disabled mid-drag, the drag ends where it is.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Only a change to disabled ends it.
-  useEffect(() => {
-    if (disabled) {
-      finish();
-    }
-  }, [disabled]);
+  // If the handle is disabled mid-drag, or goes from the page, as when a key collapses what it
+  // sizes, the drag ends where it is. The page is told, so nothing goes on waiting for its end.
+  const ended = useLatest(finish);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: A change to disabled ends it, as leaving the page does.
+  useEffect(() => () => ended.current(), [disabled]);
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (disabled || event.button !== 0) {

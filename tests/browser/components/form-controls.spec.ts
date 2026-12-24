@@ -1360,7 +1360,15 @@ test("the editor takes images and files: stored as they go in, in a gallery, wit
     { name: "back.png", mimeType: "image/png", buffer: square },
   ]);
   await expect(document.locator(".x-govuk-ui-editor-gallery figure")).toHaveCount(2);
+  // Each image goes from its local file to its stored address in the one element, which the
+  // browser goes on drawing meanwhile. A new element would be blank until its image loaded.
+  await document.locator("figure img").evaluateAll((images) => {
+    for (const image of images) {
+      image.setAttribute("data-from-file", "");
+    }
+  });
   await expect(document.locator("figure progress")).toHaveCount(0, { timeout: 5000 });
+  await expect(document.locator('figure img[data-from-file][src^="data:"]')).toHaveCount(2);
   await expect(written).toHaveValue(
     /<div data-gallery=""><figure data-attachment="" data-content-type="image\/png" data-filename="front\.png"[^>]*><img src="data:image\/png;base64,[^"]+" alt="" width="8" height="8"><\/figure><figure[^>]*data-filename="back\.png"/u,
   );

@@ -94,10 +94,11 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
 
   const settle = (key: string, upload: Extract<Upload, { status: "stored" | "failed" }>) => {
     const preview = storing(key)?.preview;
-    setUpload(state, key, upload);
     if (upload.status === "stored") {
       // The node takes its address, without a step in the history, because the upload is not an
-      // edit. A node that Undo brings back finds its address by the same key.
+      // edit. A node that Undo brings back finds its address by the same key. The node takes it
+      // before the store says that the file is stored, so an image goes straight from its local
+      // file to its address. With neither to show for a moment, it would blink.
       const focused = editor.getRootElement()?.contains(document.activeElement);
       editor.update(
         () => {
@@ -106,12 +107,14 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
           }
         },
         {
+          discrete: true,
           tag: focused
             ? [HISTORY_MERGE_TAG, SKIP_SCROLL_INTO_VIEW_TAG]
             : [HISTORY_MERGE_TAG, SKIP_SCROLL_INTO_VIEW_TAG, SKIP_DOM_SELECTION_TAG],
         },
       );
     }
+    setUpload(state, key, upload);
     // The browser shows the file's local image until the stored one has loaded.
     if (preview) {
       setTimeout(() => URL.revokeObjectURL(preview), PREVIEW_MS);

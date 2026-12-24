@@ -1,6 +1,6 @@
 "use client";
 import type { LexicalEditor, NodeKey } from "lexical";
-import { createStore, type EditorUpload, type UploadProgress } from "./editor-context";
+import { createStore, type EditorUpload } from "./editor-context";
 
 // What an attachment is, and what each editor keeps of its attachments outside the document. That
 // is the uploads in progress, each upload's result, and which attachment's caption or description
@@ -91,20 +91,29 @@ export const number = (value: string | null | undefined) => {
 
 // What each editor keeps of its attachments outside the document.
 
-/** The result of storing a file. @internal */
-export type Uploaded = EditorUpload & { failed?: false };
+/**
+ * Where a file given to the editor has got to. A `stored` file is where its store says, and a
+ * `stopped` one's attachment went while it was being stored. Both are kept for an attachment that
+ * Undo brings back, which takes the stored file, or has the stopped one stored again. @internal
+ */
+export type Upload =
+  | {
+      status: "storing";
+      file: File;
+      /** The file's own address in the page, for an image, which shows meanwhile. */
+      preview: string | null;
+      /** How much of the file has been sent, from 0 to 100. */
+      progress: number;
+      controller: AbortController;
+    }
+  | { status: "stored"; result: EditorUpload }
+  | { status: "failed" }
+  | { status: "stopped"; file: File };
+
 /** What an editor keeps of its attachments outside the document. */
 type AttachmentState = {
-  /** Each upload in progress, by its key. */
-  progress: ReturnType<typeof createStore<ReadonlyMap<string, UploadProgress>>>;
-  /** Each upload that has finished, by its key, so a node brought back by Undo finds its file. */
-  results: Map<string, Uploaded | { failed: true }>;
-  controllers: Map<string, AbortController>;
-  /**
-   * Each file whose upload stopped as its node went, by its key, so a node that Undo brings back
-   * can start the upload again.
-   */
-  stopped: Map<string, File>;
+  /** Each file given to the editor, by the key that its attachment waits on. */
+  uploads: ReturnType<typeof createStore<ReadonlyMap<string, Upload>>>;
   /** The attachment whose caption, or description, is being written. */
   caption: ReturnType<typeof createStore<NodeKey | null>>;
   alt: ReturnType<typeof createStore<NodeKey | null>>;
@@ -113,7 +122,7 @@ type AttachmentState = {
   permitted: readonly string[] | null;
   accept: (file: File) => boolean;
   /** Starts storing a file, for a node made to wait on it. */
-  start: (key: string, file: File) => void;
+  start: (key: string) => void;
   /** Stops storing a file, as the last node waiting on it goes. */
   stop: (key: string) => void;
 };
@@ -125,10 +134,7 @@ export function attachmentState(editor: LexicalEditor): AttachmentState {
   let state = states.get(editor);
   if (!state) {
     state = {
-      progress: createStore<ReadonlyMap<string, UploadProgress>>(new Map()),
-      results: new Map(),
-      controllers: new Map(),
-      stopped: new Map(),
+      uploads: createStore<ReadonlyMap<string, Upload>>(new Map()),
       caption: createStore<NodeKey | null>(null),
       alt: createStore<NodeKey | null>(null),
       enabled: false,
@@ -175,19 +181,24 @@ export function keepsPasted(
   state: AttachmentState,
   { contentType, upload }: Pick<AttachmentData, "contentType" | "upload">,
 ) {
-  const own =
-    !upload ||
-    state.progress.get().has(upload) ||
-    state.results.has(upload) ||
-    state.stopped.has(upload);
+  const own = !upload || state.uploads.get().has(upload);
   return own && permits(state, contentType || "application/octet-stream");
+}
+
+/** Says where a file has got to. @internal */
+export function setUpload(state: AttachmentState, key: string, upload: Upload) {
+  state.uploads.set(new Map(state.uploads.get()).set(key, upload));
+}
+
+/** Whether any file is still being stored. @internal */
+export function anyStoring(uploads: ReadonlyMap<string, Upload>) {
+  return [...uploads.values()].some((upload) => upload.status === "storing");
 }
 
 /** Starts storing a file under a key, and shows it from the local file meanwhile. */
 export function beginUpload(state: AttachmentState, key: string, file: File) {
   const preview = isImageType(file.type) ? URL.createObjectURL(file) : null;
-  const progress = new Map(state.progress.get());
-  progress.set(key, { progress: 0, file, preview });
-  state.progress.set(progress);
-  queueMicrotask(() => state.start(key, file));
+  const controller = new AbortController();
+  setUpload(state, key, { status: "storing", file, preview, progress: 0, controller });
+  queueMicrotask(() => state.start(key));
 }

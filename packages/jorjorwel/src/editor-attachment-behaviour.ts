@@ -81,9 +81,9 @@ export function registerAttachments(editor: LexicalEditor, behaviour: Attachment
     editor.registerNodeTransform(AttachmentNode, (node) => {
       // An attachment created again, as a moved one is, finds the result of its upload.
       const key = node.__data.upload;
-      const result = key ? state.results.get(key) : undefined;
-      if (result && !result.failed) {
-        $settle(node, result);
+      const upload = key ? state.uploads.get().get(key) : undefined;
+      if (upload?.status === "stored") {
+        $settle(node, upload.result);
       }
       const parent = node.getParent();
       if (!$isParagraphNode(parent)) {
@@ -109,26 +109,21 @@ export function registerAttachments(editor: LexicalEditor, behaviour: Attachment
         // creates, an attachment that stayed in the document, and that attachment finds the
         // result too.
         if (mutation !== "destroyed") {
-          const upload = editor.getEditorState().read(() => $uploadOf(key));
-          if (!upload || state.controllers.has(upload)) {
-            continue;
-          }
-          const result = state.results.get(upload);
-          if (result && !result.failed) {
+          const waitsOn = editor.getEditorState().read(() => $uploadOf(key));
+          const upload = waitsOn ? state.uploads.get().get(waitsOn) : undefined;
+          if (upload?.status === "stored") {
             editor.update(
               () => {
                 const node = $getNodeByKey(key);
                 if ($isAttachmentNode(node)) {
-                  $settle(node, result);
+                  $settle(node, upload.result);
                 }
               },
               { tag: [HISTORY_MERGE_TAG, SKIP_SCROLL_INTO_VIEW_TAG, SKIP_DOM_SELECTION_TAG] },
             );
           }
-          const file = mutation === "created" ? state.stopped.get(upload) : undefined;
-          if (!result && file) {
-            state.stopped.delete(upload);
-            beginUpload(state, upload, file);
+          if (waitsOn && upload?.status === "stopped" && mutation === "created") {
+            beginUpload(state, waitsOn, upload.file);
           }
           continue;
         }
@@ -156,11 +151,12 @@ export function registerAttachments(editor: LexicalEditor, behaviour: Attachment
         const waiting = editor
           .getEditorState()
           .read(() => $nodesOfType(AttachmentNode).flatMap((node) => node.__data.upload ?? []));
-        for (const key of [...state.stopped.keys(), ...state.results.keys()]) {
-          if (!waiting.includes(key)) {
-            state.stopped.delete(key);
-            state.results.delete(key);
-          }
+        const uploads = state.uploads.get();
+        const needed = [...uploads].filter(
+          ([key, upload]) => upload.status === "storing" || waiting.includes(key),
+        );
+        if (needed.length < uploads.size) {
+          state.uploads.set(new Map(needed));
         }
         return false;
       },

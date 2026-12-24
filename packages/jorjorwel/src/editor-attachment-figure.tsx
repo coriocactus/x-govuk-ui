@@ -9,7 +9,7 @@ import {
   type LexicalEditor,
   type NodeKey,
 } from "lexical";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { parseHtmlTree, renderTree } from "x-govuk-ui/internal";
 import {
   type AttachmentData,
@@ -48,15 +48,11 @@ export function select(editor: LexicalEditor, nodeKey: NodeKey) {
   });
 }
 
-/** An upload's progress, from the editor's store. */
+/** Where the file an attachment waits on has got to, from the editor's store. */
 function useUpload(editor: LexicalEditor, key: string | null) {
-  const state = attachmentState(editor);
-  const progress = useSyncExternalStore(
-    state.progress.subscribe,
-    state.progress.get,
-    state.progress.get,
-  );
-  return key ? (progress.get(key) ?? null) : null;
+  const { uploads } = attachmentState(editor);
+  const all = useSyncExternalStore(uploads.subscribe, uploads.get, uploads.get);
+  return key ? all.get(key) : undefined;
 }
 
 /**
@@ -69,27 +65,17 @@ export function AttachmentFigure({ nodeKey, data }: { nodeKey: NodeKey; data: At
   const state = attachmentState(editor);
   const selected = useSelected(nodeKey);
   const upload = useUpload(editor, data.upload);
-  const result = data.upload ? state.results.get(data.upload) : undefined;
-  const failed = Boolean(result?.failed);
-  const uploading = Boolean(data.upload) && !result;
+  const storing = upload?.status === "storing" ? upload : null;
+  const failed = upload?.status === "failed";
+  const uploading = Boolean(data.upload) && upload?.status !== "stored" && !failed;
   const labels = useLabels();
   const kind = attachmentKind(data);
-  // An uploaded image shows from the local file until the stored one has loaded, so it does not
-  // blink.
-  const [loaded, setLoaded] = useState(false);
-  useEffect(() => {
-    if (kind !== "image" || !data.src || data.upload) {
-      return;
-    }
-    const image = new Image();
-    image.onload = () => setLoaded(true);
-    image.src = data.preview ?? data.src;
-  }, [kind, data.src, data.preview, data.upload]);
-  const local = upload?.preview ?? null;
-  const src = loaded || !local ? (data.preview ?? data.src) : local;
+  // An image shows from the local file while it is stored. As its address then changes, the browser
+  // goes on showing the local file until the stored one has loaded, so it does not blink.
+  const src = storing?.preview ?? data.preview ?? data.src;
   const name = data.fileName || data.src.split("/").pop() || labels.attachment;
   const editable = kind !== "file";
-  const size = data.fileSize ?? upload?.file.size ?? null;
+  const size = data.fileSize ?? storing?.file.size ?? null;
   // What the attachment shows, which is its error, its image or its video, or else its type as an
   // icon.
   const media = () => {
@@ -172,7 +158,7 @@ export function AttachmentFigure({ nodeKey, data }: { nodeKey: NodeKey; data: At
         <progress
           className="x-govuk-ui-editor-attachment-progress"
           max={100}
-          value={upload?.progress ?? 0}
+          value={storing?.progress ?? 0}
           aria-label={name}
         />
       )}

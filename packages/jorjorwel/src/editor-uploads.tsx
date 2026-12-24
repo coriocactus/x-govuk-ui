@@ -22,7 +22,8 @@ import {
   attachmentState,
   keepsPasted,
   permits,
-  type Uploaded,
+  setUpload,
+  type Upload,
 } from "./editor-attachment-state";
 import {
   $createUploadNode,
@@ -76,37 +77,42 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
   // An editor that is removed stops its uploads, because nothing is left to take their addresses.
   useEffect(
     () => () => {
-      for (const controller of state.controllers.values()) {
-        controller.abort();
+      for (const upload of state.uploads.get().values()) {
+        if (upload.status === "storing") {
+          upload.controller.abort();
+        }
       }
-      state.controllers.clear();
     },
     [state],
   );
 
-  const settle = (key: string, result: Uploaded | { failed: true }) => {
-    state.controllers.delete(key);
-    state.results.set(key, result);
-    const progress = new Map(state.progress.get());
-    const preview = progress.get(key)?.preview;
-    progress.delete(key);
-    state.progress.set(progress);
-    // The node takes its address, without a step in the history, because the upload is not an
-    // edit. A node that Undo brings back finds its address by the same key.
-    const focused = editor.getRootElement()?.contains(document.activeElement);
-    editor.update(
-      () => {
-        for (const node of $attachmentsWaitingOn(key)) {
-          $settle(node, result);
-        }
-      },
-      {
-        tag: focused
-          ? [HISTORY_MERGE_TAG, SKIP_SCROLL_INTO_VIEW_TAG]
-          : [HISTORY_MERGE_TAG, SKIP_SCROLL_INTO_VIEW_TAG, SKIP_DOM_SELECTION_TAG],
-      },
-    );
-    // The file's local image stays until the stored one has loaded.
+  /** The file being stored under a key, if it still is. */
+  const storing = (key: string) => {
+    const upload = state.uploads.get().get(key);
+    return upload?.status === "storing" ? upload : null;
+  };
+
+  const settle = (key: string, upload: Extract<Upload, { status: "stored" | "failed" }>) => {
+    const preview = storing(key)?.preview;
+    setUpload(state, key, upload);
+    if (upload.status === "stored") {
+      // The node takes its address, without a step in the history, because the upload is not an
+      // edit. A node that Undo brings back finds its address by the same key.
+      const focused = editor.getRootElement()?.contains(document.activeElement);
+      editor.update(
+        () => {
+          for (const node of $attachmentsWaitingOn(key)) {
+            $settle(node, upload.result);
+          }
+        },
+        {
+          tag: focused
+            ? [HISTORY_MERGE_TAG, SKIP_SCROLL_INTO_VIEW_TAG]
+            : [HISTORY_MERGE_TAG, SKIP_SCROLL_INTO_VIEW_TAG, SKIP_DOM_SELECTION_TAG],
+        },
+      );
+    }
+    // The browser shows the file's local image until the stored one has loaded.
     if (preview) {
       setTimeout(() => URL.revokeObjectURL(preview), PREVIEW_MS);
     }
@@ -114,29 +120,29 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
 
   // The upload stops, and the form can be sent again, but the file is kept for Undo.
   state.stop = (key) => {
-    state.controllers.get(key)?.abort();
-    state.controllers.delete(key);
-    const progress = new Map(state.progress.get());
-    const entry = progress.get(key);
-    if (!entry) {
+    const upload = storing(key);
+    if (!upload) {
       return;
     }
-    progress.delete(key);
-    state.progress.set(progress);
-    state.stopped.set(key, entry.file);
-    if (entry.preview) {
-      URL.revokeObjectURL(entry.preview);
+    upload.controller.abort();
+    setUpload(state, key, { status: "stopped", file: upload.file });
+    if (upload.preview) {
+      URL.revokeObjectURL(upload.preview);
     }
   };
 
-  state.start = (key, file) => {
+  state.start = (key) => {
+    const started = storing(key);
+    if (!started) {
+      return;
+    }
+    const { file, preview, controller } = started;
     const upload = handler.current;
     if (!upload) {
-      return settle(key, { failed: true });
+      return settle(key, { status: "failed" });
     }
     // An image takes its size from the local file at once, so it keeps its space as the stored
     // image loads.
-    const preview = state.progress.get().get(key)?.preview;
     if (preview) {
       const image = new Image();
       image.onload = () =>
@@ -152,21 +158,13 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
         );
       image.src = preview;
     }
-    const controller = new AbortController();
-    state.controllers.set(key, controller);
     const helpers: EditorUploadHelpers = {
       signal: controller.signal,
       onProgress: (percent) => {
-        if (controller.signal.aborted) {
-          return;
+        const now = storing(key);
+        if (now && !controller.signal.aborted) {
+          setUpload(state, key, { ...now, progress: Math.max(0, Math.min(100, percent)) });
         }
-        const progress = new Map(state.progress.get());
-        const current = progress.get(key);
-        if (!current) {
-          return;
-        }
-        progress.set(key, { ...current, progress: Math.max(0, Math.min(100, percent)) });
-        state.progress.set(progress);
       },
     };
     // Called inside a promise, so an `onUpload` that throws before it returns its own promise fails
@@ -178,14 +176,15 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
           if (controller.signal.aborted) {
             return;
           }
-          settle(key, typeof stored === "string" ? { url: stored } : stored);
+          const result = typeof stored === "string" ? { url: stored } : stored;
+          settle(key, { status: "stored", result });
         },
         (error) => {
           if (controller.signal.aborted) {
             return;
           }
           console.warn(`${file.name} could not be uploaded`, error);
-          settle(key, { failed: true });
+          settle(key, { status: "failed" });
         },
       );
   };
@@ -244,7 +243,7 @@ export function useUploads({ editor, enabled, permitted, onUpload, onFileAccept 
     uploadFiles,
     insertAttachment,
     pickFiles: enabled ? pickFiles : null,
-    progress: state.progress,
+    all: state.uploads,
     input: enabled ? (
       <input
         ref={input}
@@ -288,10 +287,7 @@ export function $attachmentsWaitingOn(key: string) {
  * Gives an attachment its upload's result, which is its address and what the store says of it.
  * @internal
  */
-export function $settle(node: AttachmentNode, result: Uploaded | { failed: true }) {
-  if (result.failed) {
-    return;
-  }
+export function $settle(node: AttachmentNode, result: EditorUpload) {
   node.patch({
     src: result.url,
     id: result.id ?? null,

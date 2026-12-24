@@ -140,9 +140,6 @@ export function useStore<T>(store: Store<T>) {
   return useSyncExternalStore(store.subscribe, store.get, store.get);
 }
 
-/** An upload in progress, as its attachment draws it. */
-export type UploadProgress = { progress: number; file: File; preview: string | null };
-
 export type EditorShared = {
   editor: LexicalEditor;
   /**
@@ -199,8 +196,6 @@ export type EditorShared = {
    * Nothing would give that attachment its address, so it would wait for ever.
    */
   insertAttachment: (attachment: EditorAttachment) => void;
-  /** Each upload in progress, by its key, for its attachment to draw. */
-  uploads: Store<ReadonlyMap<string, UploadProgress>>;
   /** Says something to screen readers at once, such as where an attachment moved. */
   announce: (message: string) => void;
   /** The link popover's state, which the link control and its shortcut share. */

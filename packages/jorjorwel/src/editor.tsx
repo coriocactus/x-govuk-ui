@@ -71,7 +71,7 @@ import {
   useLatest,
 } from "x-govuk-ui/internal";
 import { registerAttachments } from "./editor-attachment-behaviour";
-import { attachmentState } from "./editor-attachment-state";
+import { anyStoring, attachmentState } from "./editor-attachment-state";
 import { AttachmentNode, EmbedNode, GalleryNode } from "./editor-attachments";
 import {
   registerDecoratorSelection,
@@ -905,7 +905,7 @@ function EditorCore({
     };
     // Files still uploading stop the form being sent, before any of the page's handlers sees it.
     const onSubmit = (event: SubmitEvent) => {
-      if (uploadsRef.current.get().size === 0) {
+      if (!anyStoring(uploads.all.get())) {
         return;
       }
       event.preventDefault();
@@ -927,17 +927,16 @@ function EditorCore({
       doc?.removeEventListener("visibilitychange", onHidden);
       flush();
     };
-  }, [editor, flush, text, name]);
-  const uploadsRef = useLatest(uploads.progress);
+  }, [editor, flush, text, name, uploads.all]);
   // The field stops saying to wait once every file is stored.
   useEffect(
     () =>
-      uploads.progress.subscribe(() => {
-        if (uploads.progress.get().size === 0) {
+      uploads.all.subscribe(() => {
+        if (!anyStoring(uploads.all.get())) {
           setWaiting(false);
         }
       }),
-    [uploads.progress],
+    [uploads.all],
   );
 
   // The toolbar follows the selection and history.
@@ -1153,7 +1152,6 @@ function EditorCore({
       pickFiles: uploads.pickFiles,
       uploadFiles: uploads.uploadFiles,
       insertAttachment: uploads.insertAttachment,
-      uploads: uploads.progress,
       announce,
       link,
       openLink,
@@ -1183,7 +1181,6 @@ function EditorCore({
       uploads.pickFiles,
       uploads.uploadFiles,
       uploads.insertAttachment,
-      uploads.progress,
       announce,
       link,
       openLink,

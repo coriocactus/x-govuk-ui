@@ -83,6 +83,8 @@ All five x-govuk-ui packages are released together, at one version. A minor vers
 - Fixed a Board taking focus from users who had gone on to something else while a service saved a move they had made from a card's menu. The card's menu now takes focus only if focus is on nothing else.
 - Fixed a Board saying that a card had moved, and giving it focus, when a service refused the move and the card after it later changed for another reason.
 - Fixed a Bubble that is a link or a button ignoring the next press from the keyboard, after users held it and let go away from it.
+- Fixed a CommandMenu opening on its last page, with its last search, when users opened it again before it had faded out. It now starts at the top level each time.
+- Fixed TreeSelect showing its whole tree as its popup faded out on a search. What the search found now stays until the popup has gone.
 
 ## [0.8.0] - 2026-11-29
 

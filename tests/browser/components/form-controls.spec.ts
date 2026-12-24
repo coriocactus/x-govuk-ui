@@ -4727,7 +4727,17 @@ test("a tree select finds an organisation by its name or abbreviation, and choos
   await search.fill("nothing like this");
   await expect(popup.getByRole("status")).toHaveText("No results found");
   await expect(tree).toHaveCount(0);
-  await page.keyboard.press("Escape");
+  // What the search found stays as the popup fades out, so the whole tree never shows for a moment.
+  const shown = await search.evaluate((input) => {
+    const closing = input.closest(".x-govuk-ui-tree-select-popup")!;
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    return new Promise((done) =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => done(closing.querySelectorAll("[role=treeitem]").length)),
+      ),
+    );
+  });
+  expect(shown).toBe(0);
   await expect(popup).toHaveCount(0);
   await expect(field).toBeFocused();
   await expect(field).toHaveText("Animal and Plant Health Agency");

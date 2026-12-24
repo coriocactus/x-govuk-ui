@@ -279,6 +279,17 @@ export function CommandMenu({
   const [stack, setStack] = useState<string[]>([]);
   // False until the user moves to another page, so the first page arrives with the dialog.
   const [navigated, setNavigated] = useState(false);
+  // Each opening starts at the top level, with no search. The menu is made ready as it opens, not
+  // once it has closed, because users can open it again while it fades out.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (open) {
+      setNavigated(false);
+      setStack([]);
+      setQuery("");
+    }
+  }
   const popup = useRef<HTMLDivElement>(null);
   const entries = useRef(new Map<string, Entry>()).current;
   const pages = useRef(new Map<string, Page>()).current;
@@ -379,15 +390,6 @@ export function CommandMenu({
       <Autocomplete.Root
         inline
         open={open}
-        onOpenChangeComplete={(next) => {
-          // The menu opens at the top level each time.
-          if (next) {
-            return;
-          }
-          setNavigated(false);
-          setStack([]);
-          setQuery("");
-        }}
         value={query}
         onValueChange={(next) => setQuery(next)}
         items={visible}

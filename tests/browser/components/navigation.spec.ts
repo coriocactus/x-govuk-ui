@@ -345,6 +345,31 @@ test("command menu groups commands, opens pages and goes back", async ({ page, f
   await expect(frame.getByRole("status")).toContainText("Simulated save complete");
 });
 
+test("a command menu opened again as it closes starts at its top level", async ({
+  page,
+  frame,
+  open,
+}) => {
+  await open("command-menu");
+  const trigger = frame.getByRole("button", { name: "Open command menu" });
+  const popup = page.getByRole("dialog");
+  const search = popup.getByRole("combobox");
+  await trigger.click();
+  await popup.getByRole("option", { name: /Change language/u }).click();
+  await expect(popup.getByRole("option")).toHaveText(["English", "Cymraeg"]);
+  await search.fill("cym");
+  // It opens again before it has faded out.
+  await popup.evaluate((element) => {
+    element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  });
+  await expect(popup).toHaveAttribute("data-closed");
+  await trigger.evaluate((button: HTMLButtonElement) => button.click());
+  await expect(popup).toHaveAttribute("data-open");
+  await expect(search).toHaveValue("");
+  await expect(popup.getByRole("option", { name: /Change language/u })).toBeVisible();
+  await expect(popup.getByRole("option", { name: "Cymraeg" })).toHaveCount(0);
+});
+
 test("a command menu's best matches come first, keep each command's context, and rank as a service asks", async ({
   page,
   frame,

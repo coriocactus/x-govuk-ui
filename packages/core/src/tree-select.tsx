@@ -270,7 +270,8 @@ export function TreeSelectControl(given: TreeSelectControlProps) {
   const change = (next: boolean) => {
     if (next) {
       setOpened({ width: trigger.current?.offsetWidth, name: nameOf(trigger.current) });
-    } else {
+      // A search is cleared for the next opening, not as the popup closes, so what it found stays
+      // while the popup fades out.
       setSearch("");
     }
     setOpen(next);
